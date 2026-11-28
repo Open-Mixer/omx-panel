@@ -194,7 +194,7 @@ install-contract:
 	sh "$(OMX_CONTRACT_INSTALLER)" --domain contract.d/panel "$(DESTDIR)$(CONTRACTDIR)" omx-panel
 	sh "$(OMX_CONTRACT_INSTALLER)" --domain contract.d/gestures "$(DESTDIR)$(CONTRACTDIR)" omx-panel
 	# the panel domain's one codes header (omx-contract render), for C that tables the panel words by code (row V1)
-	install -Dm 0644 include/omxdomain/panel_codes.h "$(DESTDIR)$(INCLUDEDIR)/omxdomain/panel_codes.h"
+	install -Dm 0644 include/omx-panel/codes.h "$(DESTDIR)$(INCLUDEDIR)/omx-panel/codes.h"
 
 install: build install-contract
 	install -d $(DESTDIR)$(PKGDIR) $(DESTDIR)$(BINDIR) $(DESTDIR)$(DATADIR)/omx/skins

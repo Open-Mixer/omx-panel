@@ -25,9 +25,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "omx_panel_render.h"
+#include <omx-panel/render.h>
 #ifdef OMX_PANEL_WINDOW
-#include "omx_panel_window.h"
+#include <omx-panel/window.h>
 #endif
 
 #ifndef OMX_PANEL_DATA_DIR

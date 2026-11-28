@@ -55,7 +55,7 @@ BuildRequires: pkgconfig(libcjson)
 # %%{omx_contract_dir}; %%check validates and formats it with omx-contract and opens it with omx-domain
 BuildRequires: omx-contract-devel
 BuildRequires: libomx-domain-devel
-BuildRequires: pkgconfig(omxdsp)
+BuildRequires: pkgconfig(omx-dsp)
 # the descriptions store (store/Makefile): SQLite at its floor (STRICT, json_valid), cJSON and libomx-domain above
 BuildRequires: sqlite-devel >= 3.38.0
 
@@ -90,7 +90,7 @@ display sources and placements a panel description speaks, with their
 translations, and the gestures domain (contract.d/gestures): the gesture
 words, timings, thresholds, table and codes every surface moves a panel's
 controls with, installed into the contract directory where omx-contract's
-loader reads them, and the panel domain's codes header omxdomain/panel_codes.h.
+loader reads them, and the panel domain's codes header omx-panel/codes.h.
 A program that reads these words requires this package.
 
 %package -n omx-panel-render
@@ -145,7 +145,7 @@ Requires: pkgconfig(libcjson)
 Requires: libomx-domain-devel
 
 %description -n omx-panel-store-devel
-The header omx-panel/omx_panel_store.h, the libomx-panel-store.so link, the
+The header omx-panel/store.h, the libomx-panel-store.so link, the
 omx-panel-store pkg-config file and the store's DDL (panel.sql), to build
 against the descriptions store.
 
@@ -226,8 +226,8 @@ tools/installed-tools-check.sh %{buildroot}%{_datadir}/omx-panel %{buildroot}%{o
 %license LICENSE
 %{omx_contract_dir}/gestures/
 %{omx_contract_dir}/panel/
-%dir %{_includedir}/omxdomain
-%{_includedir}/omxdomain/panel_codes.h
+%dir %{_includedir}/omx-panel
+%{_includedir}/omx-panel/codes.h
 
 %files -n python3-omx-panel
 %license LICENSE
@@ -239,8 +239,8 @@ tools/installed-tools-check.sh %{buildroot}%{_datadir}/omx-panel %{buildroot}%{o
 
 %files -n omx-panel-render-devel
 %{_libdir}/libomx-panel-render.so
-%{_includedir}/omx_panel_render.h
-%{_includedir}/omx_panel_gesture.h
+%{_includedir}/omx-panel/render.h
+%{_includedir}/omx-panel/gesture.h
 %{_libdir}/pkgconfig/omx-panel-render.pc
 
 %files -n omx-panel-store
@@ -257,7 +257,7 @@ tools/installed-tools-check.sh %{buildroot}%{_datadir}/omx-panel %{buildroot}%{o
 %files -n omx-panel-store-devel
 %{_libdir}/libomx-panel-store.so
 %dir %{_includedir}/omx-panel/
-%{_includedir}/omx-panel/omx_panel_store.h
+%{_includedir}/omx-panel/store.h
 %{_libdir}/pkgconfig/omx-panel-store.pc
 %dir %{_datadir}/omx-panel-store/
 %{_datadir}/omx-panel-store/panel.sql

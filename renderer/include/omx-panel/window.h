@@ -17,7 +17,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "omx_panel_render.h"
+#include <omx-panel/render.h>
 
 #ifdef __cplusplus
 extern "C" {

@@ -113,7 +113,7 @@ int32_t omx_panel_view_meter_find(const omx_panel_view_t *view, const char *symb
 bool omx_panel_view_set_meter(omx_panel_view_t *view, uint32_t index, double value, double elapsed);
 
 /** A meter's clip at a draw tick: `clip` whether its source reported a clip since the last tick. The clip word is omx-dsp's view law
- * (omx_meter_view_clip of <omxdsp/mix/omx_meter_view.h>): a clip lights it and it stays lit across ticks until
+ * (omx_meter_view_clip of <omx-dsp/mix/meter_view.h>): a clip lights it and it stays lit across ticks until
  * omx_panel_view_clear_clip(). A meter whose description does not say `clip: true` has no clip word and never lights one, whatever
  * its source says. A meter of the band with a clip word draws it as a lamp at its frame's top right. False for an index past the
  * meters. */

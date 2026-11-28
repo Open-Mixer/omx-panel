@@ -8,7 +8,7 @@
 #ifndef OMX_PANEL_DRAW_H
 #define OMX_PANEL_DRAW_H
 
-#include "omx_panel_render.h"
+#include <omx-panel/render.h>
 #include "raster.h"
 #include "scene.h"
 

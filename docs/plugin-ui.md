@@ -2,7 +2,7 @@
 <!-- Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com> -->
 # The plugin ui library
 
-`libomx-panel-ui.so.0` (`renderer/include/omx_panel_ui.h`) is what a plugin's own GUI is made of, for every host protocol: CLAP's `clap.gui`
+`libomx-panel-ui.so.0` (`renderer/include/omx-panel/ui.h`) is what a plugin's own GUI is made of, for every host protocol: CLAP's `clap.gui`
 and LV2's `ui:X11UI` are each a page of calls into it (omx-plugins `docs/plugin-guis.md`). It has no CLAP or LV2 in it, and a plugin has
 no drawing code of its own: the drawing, the layout, the gestures and the binding of a control to a value are written once, here, in C.
 

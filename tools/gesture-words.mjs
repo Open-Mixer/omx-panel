@@ -4,7 +4,7 @@
 /**
  * gesture-words.mjs — renderer/src/gesture_words.h, the gesture word names of schema/gestures.json in their declared
  * order, the table omx_panel_word_name (the C library) and the omx-panel-render command answer from (#23). The enum
- * omx_panel_word_t of renderer/include/omx_panel_render.h names the same words, OMX_PANEL_WORD_<WORD>, in the same order
+ * omx_panel_word_t of renderer/include/omx-panel/render.h names the same words, OMX_PANEL_WORD_<WORD>, in the same order
  * after OMX_PANEL_WORD_NONE: --check holds both to the words the gestures domain declares (GESTURES_WORDS of
  * contract.d/gestures/gestures.json, which schema/gestures.json is rendered from).
  *

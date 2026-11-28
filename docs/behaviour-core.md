@@ -32,13 +32,13 @@ One C library, `libomx-panel-behaviour`, in this repository. It holds four areas
 - The layout and the pages. `describe` and `pagesOf` (`docs/panel-layout.md`, "Pages") stay in `tools/` and are served
   as JSON. The core reads a served description; it never lays one out.
 - The meter's ballistics. The fall of a peak marker is omx-dsp's view law (`omx_meter_view_step`,
-  `<omxdsp/mix/omx_meter_view.h>`, `docs/renderer.md` "Meters"). The core does not restate it.
+  `<omx-dsp/mix/meter_view.h>`, `docs/renderer.md` "Meters"). The core does not restate it.
 
 ### What it retires
 
 | Copy | Language | Where | What it holds |
 |---|---|---|---|
-| the gesture unit | C | `renderer/src/gesture.c` (1354 lines), `gesture.h`, `renderer/include/omx_panel_gesture.h` | gestures; linear, log and integer travels (`ge_norm_of`, `ge_value_of_norm`, `step_norm`) |
+| the gesture unit | C | `renderer/src/gesture.c` (1354 lines), `gesture.h`, `renderer/include/omx-panel/gesture.h` | gestures; linear, log and integer travels (`ge_norm_of`, `ge_value_of_norm`, `step_norm`) |
 | the JavaScript reference | JS | `tools/gestures.mjs`, the package export `./gestures` (`package.json`) | the same, held equal to the C unit (`renderer/test/gesture-c.test.mjs`) |
 | the Zynthian copy | Python | zynthian-ui `zyngine/zynthian_panel_gestures.py` (716 lines, branch `openmixer`) | gestures and steps on Tk events |
 | the scale law | JS, Python | omx-contract `lib/scale.mjs` (source `src/lib/scale.mts`), `share/omx-contract/omx_contract_scale.py`; read by zynthian-ui `zyngine/zynthian_position_law.py` and by the console | value to position for `linear`, `log`, `stepped`, `map`; its code stays omx-contract's, in C, with wasm and ctypes doors (decision 1) |
@@ -71,7 +71,7 @@ void omx_behaviour_close(omx_behaviour_t *b);
 The context is opened once from the `panel` domain document as text and checks it against the floor the core was built for
 (`info.version`), refusing by name as `omx_domain_open` does. It holds every timing, threshold, table cell and text rule
 after `open`; no other call reads a file, an environment variable or a clock. The settings are a surface's own timings
-and paint switches, checked as `omx_gesture_open` checks them today (`renderer/include/omx_panel_gesture.h`). Taking the
+and paint switches, checked as `omx_gesture_open` checks them today (`renderer/include/omx-panel/gesture.h`). Taking the
 documents as text is what lets one source serve C, ctypes and wasm alike; a browser has no contract directory and is
 handed the documents by the page (omx-contract `docs/consumer-move.md`, step 4). A native client opens `panel` through
 `omx_domain_open` first and hands the core the same file's text (decision 2).
@@ -183,8 +183,8 @@ Modelled on omx-dsp's curve function, which is one C source built natively and a
 
 | | omx-dsp (verified) | the core (proposed) |
 |---|---|---|
-| C source | `include/omxdsp/...`, `omx_curve_json.h` | `core/src/*.c`, `core/include/omx_panel_behaviour.h` (NEW directory) |
-| native library | `libomxdsp`, `omxdsp.pc` | `libomx-panel-behaviour.so.0` and `.a`, `omx-panel-behaviour.pc`; export map and ABI file as the renderer's (`renderer/src/exports.map`, `renderer/abi/`) |
+| C source | `include/omx-dsp/...`, `omx_curve_json.h` | `core/src/*.c`, `core/include/omx_panel_behaviour.h` (NEW directory) |
+| native library | `libomxdsp`, `omx-dsp.pc` | `libomx-panel-behaviour.so.0` and `.a`, `omx-panel-behaviour.pc`; export map and ABI file as the renderer's (`renderer/src/exports.map`, `renderer/abi/`) |
 | wasm recipe | `tools/wasm-build.sh`: distribution clang, lld, wasi-libc, no Emscripten, `-ffp-contract=off` | the same script, called with the core's sources (its header already names omx-panel's gesture module as a user) |
 | wasm door | `wasm/omx_curve_wasm.c`: a request buffer, an answer buffer, a capacity, one call | `core/wasm/omx_behaviour_wasm.c`: the same four exports per call family, plus handles for an opened context and a surface |
 | loader | `loadCurve(source)`, async, `ts/src/wasm.ts`; WASI imports stood in by functions that throw | `loadBehaviour(source, docs)`, async, returns a module synchronous to use; the same stand-ins |
@@ -367,7 +367,7 @@ The owner decided the questions this design raised (2026-11-19).
    written) and renders the schema's enum from it, in its own PR after the current pass. Until then the core reads the
    unit as a plain string and refuses none.
 4. **The gesture table is one words item per control kind.** Each input is `x-group` its word, and the loader's word
-   answer (`omx_domain_word_info`, omx-contract `include/omxcontract/omx_domain.h`) gains `group`: an additive
+   answer (`omx_domain_word_info`, omx-contract `include/omx_domain.h`) gains `group`: an additive
    omx-contract change, in its own PR after the current pass and before step 7.
 5. **The MOD GUI's knob drag stays mod-ui's.** The generated script uses the core for meters and value text only.
 6. **`./gestures` goes in lockstep.** Step 5's omx-panel release and step 6's console change land together, the console

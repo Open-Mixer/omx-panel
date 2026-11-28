@@ -13,7 +13,7 @@ import { test } from 'node:test';
 import { STORE, tmp } from './helpers.mjs';
 
 const SOURCE = readFileSync(join(STORE, 'src', 'store.c'), 'utf8');
-const pkg = execFileSync('pkg-config', ['--cflags', '--libs', 'sqlite3', 'libcjson', 'libomx-domain'], { encoding: 'utf8' }).trim().split(/\s+/);
+const pkg = execFileSync('pkg-config', ['--cflags', '--libs', 'sqlite3', 'libcjson', 'omx-contract-domain'], { encoding: 'utf8' }).trim().split(/\s+/);
 
 /** The reader's tests (the reader's and the writer's files, not this one) run against a command built from `source`: their exit status. */
 function against(t, source, extra = {}) {

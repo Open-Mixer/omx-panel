@@ -27,7 +27,7 @@ const row = (symbol) => METERS.indexOf(symbol);
 /** The frame of a meter: x, y, inner width at scale 1. */
 const frame = (symbol) => ({ x: lay.band.x + g.sectionPad, y: lay.band.y + g.sectionTitleH + row(symbol) * (g.meterH + g.meterGap), w: lay.band.w - 2 * g.sectionPad });
 
-const pc = (variable, pkg = 'omxdsp') => execFileSync('pkg-config', [`--variable=${variable}`, pkg], { encoding: 'utf8' }).trim();
+const pc = (variable, pkg = 'omx-dsp') => execFileSync('pkg-config', [`--variable=${variable}`, pkg], { encoding: 'utf8' }).trim();
 /** The meter law the renderer was compiled against: omx-dsp's header (omxdsp_definitions.h, OMX_METER_VIEW_FALL_DB_PER_SECOND), held
  * equal to the file it is generated from (data/primitives/meter.json in omx-dsp's contract data) and to the version the build checked. */
 function lawFall() {
@@ -38,7 +38,7 @@ function lawFall() {
   assert.equal(fall, JSON.parse(readFileSync(file, 'utf8')).METER_VIEW.value.fallDbPerSecond, 'the header is the file\'s value');
   return fall;
 }
-/** omx-dsp's golden vectors of the view law (vectors/meter-view.json, installed as pkg-config omxdsp's meterviewvectors). */
+/** omx-dsp's golden vectors of the view law (vectors/meter-view.json, installed as pkg-config omx-dsp's meterviewvectors). */
 const VECTORS = JSON.parse(readFileSync(pc('meterviewvectors'), 'utf8'));
 
 /** The picture with `ticks` given to the meter `symbol`; the pixels at scale 1. */

@@ -30,7 +30,7 @@ const BOOST = rgb('--eq-delta-boost'), CUT = rgb('--eq-delta-cut');
 const over = (under, c, a) => under.map((u, k) => Math.round(u + (c[k] - u) * a));
 const DIM = over(BODY, INKDIM, 0.7);
 // omx-dsp's numbers the delta is drawn by, from the header the renderer was compiled against: the deadband and the EQ's gain limit
-const defs = readFileSync(join(execFileSync('pkg-config', ['--variable=includedir', 'omxdsp'], { encoding: 'utf8' }).trim(), 'omxdsp',
+const defs = readFileSync(join(execFileSync('pkg-config', ['--variable=includedir', 'omx-dsp'], { encoding: 'utf8' }).trim(), 'omx-dsp',
   'omxdsp_definitions.h'), 'utf8');
 const define = (name) => Number(defs.match(new RegExp(`#define ${name} (-?[0-9.]+)`))[1]);
 const DEADBAND = define('OMX_RTA_DELTA_DEADBAND_DB_DOUBLE'), EQ_MAX = define('OMX_EQ_GAIN_RANGE_MAX');

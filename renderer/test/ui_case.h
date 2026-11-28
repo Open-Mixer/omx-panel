@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../include/omx_panel_ui.h"
+#include <omx-panel/ui.h>
 
 static inline char *slurp(const char *path) {
   FILE *f = fopen(path, "rb");

@@ -31,8 +31,8 @@ test('(a) the tools\' exports are the golden words, 13/8/5/5/4/4, in code order'
   for (const [item, name] of Object.entries(EXPORT)) assert.deepEqual([...pd[name]], GOLDEN[item], `${name} (${item})`);
 });
 
-test('(a) the renderer reads the widget codes from omx-panel\'s rendered header, omxdomain/panel_codes.h, and no omx-contract vocabulary', () => {
-  const h = readFileSync(join(ROOT, 'include/omxdomain/panel_codes.h'), 'utf8');
+test('(a) the renderer reads the widget codes from omx-panel\'s rendered header, omx-panel/codes.h, and no omx-contract vocabulary', () => {
+  const h = readFileSync(join(ROOT, 'include/omx-panel/codes.h'), 'utf8');
   for (const [item, words] of Object.entries(GOLDEN)) {
     words.forEach((w, i) => assert.match(h, new RegExp(`#define OMX_${item}_${w.toUpperCase().replace(/[^A-Z0-9]/g, '_')} ${i}u\\b`), `${item} ${w}`));
     assert.match(h, new RegExp(`#define OMX_${item}_COUNT ${words.length}u?\\b`), `${item} count`);
@@ -42,7 +42,7 @@ test('(a) the renderer reads the widget codes from omx-panel\'s rendered header,
     const src = readFileSync(join(ROOT, f), 'utf8');
     assert.doesNotMatch(src, /omxcontract\/omx_vocabulary\.h/, `${f} still includes omx-contract's vocabulary`);
   }
-  assert.match(readFileSync(join(ROOT, 'renderer/src/view.h'), 'utf8'), /#include <omxdomain\/panel_codes\.h>/);
+  assert.match(readFileSync(join(ROOT, 'renderer/src/view.h'), 'utf8'), /#include <omx-panel\/panel_codes\.h>/);
 });
 
 test('(b) while omx-contract still holds its copy, the panel domain\'s words are the same', (t) => {

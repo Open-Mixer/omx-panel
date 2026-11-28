@@ -33,7 +33,7 @@ Its words and codes are those omx-contract main held in `data/panel.json` at b2e
 opens it through the loader, `omx_domain_open("panel", "1.0.0", ...)` in C, `openDomainAt` in JavaScript (the tools,
 `tools/vocabulary.mjs` `panelWords`). The six word items and `PANEL_STORE_CODES` are marked `x-c-codes`, the six word
 items `x-c-xmacro` too (sorting pass row V1): C code that tables them by code (the renderer's standard widgets,
-omx-clap-core's panel ABI) includes the one codes header, `include/omxdomain/panel_codes.h`, which `omx-contract render
+omx-clap-core's panel ABI) includes the one codes header, `include/omx-panel/codes.h`, which `omx-contract render
 --target c --package panel --contract-dir contract.d` gives byte for byte; no other render exists.
 
 The refusal codes omx-panel emits are the domain's too (sorting pass row V3, domain 1.2.0; omx-panel#14's two codes at 1.3.0): `PANEL_SKIN_CODES` (7),

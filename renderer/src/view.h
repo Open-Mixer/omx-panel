@@ -6,13 +6,13 @@
 #ifndef OMX_PANEL_VIEW_H
 #define OMX_PANEL_VIEW_H
 
-#include <omxdomain/panel_codes.h>
-#include <omxdsp/analysis/omx_rta_bands.h>
-#include <omxdsp/mix/omx_meter_view.h>
+#include <omx-panel/codes.h>
+#include <omx-dsp/analysis/rta_bands.h>
+#include <omx-dsp/mix/meter_view.h>
 
 #include "draw.h"
 
-/* The standard widgets, omx-panel's panel domain (PANEL_STANDARD_WIDGETS, rendered into omxdomain/panel_codes.h): a
+/* The standard widgets, omx-panel's panel domain (PANEL_STANDARD_WIDGETS, rendered into omx-panel/codes.h): a
  * widget it adds is drawn here before the count below lets this file build. A widget's code is its domain code. */
 typedef enum {
 #define W_OF(code, WORD) W_##WORD = code,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 // The panel domain as its owner ships it (omx-contract docs/consumer-move.md): a conforming document in the one
-// formatting, one codes header (include/omxdomain/panel_codes.h, omx-contract render, for the renderer's widget table and
+// formatting, one codes header (include/omx-panel/codes.h, omx-contract render, for the renderer's widget table and
 // the plugin ABI, row V1), no other render, installed by
 // omx-contract's domain installer where the loader reads it, and packaged alone in omx-panel-contract.
 // The installed omx-contract (validate, fmt) and omx-domain (the C loader) commands run, or OMX_CONTRACT_CLI and
@@ -61,14 +61,15 @@ test('the document is in the one formatting (omx-contract fmt --check)', () => {
   assert.equal(r.status, 0, `omx-contract fmt --check:\n${r.stdout}${r.stderr}`);
 });
 
-test('one render of the domain: omxdomain/panel_codes.h, what omx-contract render gives; the items C reads by code are marked x-c-codes, the six word items x-c-xmacro too, and no other', (t) => {
+test('one render of the domain: omx-panel/codes.h, what omx-contract render gives; the items C reads by code are marked x-c-codes, the six word items x-c-xmacro too, and no other', (t) => {
   const out = mkdtempSync(join(tmpdir(), 'omx-panel-codes-'));
   t.after(() => rmSync(out, { recursive: true, force: true }));
   const r = run([...contractCli(), 'render', '--target', 'c', '--out', out, '--contract-dir', 'contract.d', '--package', 'panel']);
   assert.equal(r.status, 0, `omx-contract render:\n${r.stdout}${r.stderr}`);
-  assert.deepEqual(readdirSync(out), ['panel_codes.h']);
-  assert.equal(read('include/omxdomain/panel_codes.h'), readFileSync(join(out, 'panel_codes.h'), 'utf8'), 'include/omxdomain/panel_codes.h is not what omx-contract render gives: re-render it');
-  assert.deepEqual(readdirSync(join(ROOT, 'include/omxdomain')), ['panel_codes.h']);
+  // the codes header sits under its owner's directory, named without the words omx-panel says (omx-contract's docs/naming.md)
+  assert.deepEqual(readdirSync(out, { recursive: true }).sort(), ['omx-panel', 'omx-panel/codes.h']);
+  assert.equal(read('include/omx-panel/codes.h'), readFileSync(join(out, 'omx-panel/codes.h'), 'utf8'), 'include/omx-panel/codes.h is not what omx-contract render gives: re-render it');
+  assert.deepEqual(readdirSync(join(ROOT, 'include/omx-panel')), ['codes.h']);
   // read from the files: git grep, refused (no .git in a package build, a checkout another user owns in CI), printed
   // nothing on stdout and so passed whatever the tree named
   const named = treeGrep(ROOT, /panel_vocabulary/, ['.'], ['CHANGELOG.md', 'debian/changelog', 'test/panel-domain-contract.test.mjs']);
@@ -117,7 +118,7 @@ test('the domain and its codes header ship alone in omx-panel-contract: noarch i
   const control = read('debian/control');
   assert.match(control, /^Package: omx-panel-contract\nArchitecture: all$/m);
   const lines = read('debian/omx-panel-contract.install').split('\n').filter((l) => l && !l.startsWith('#'));
-  assert.deepEqual(lines, ['usr/share/omx-contract/contract.d/gestures/', 'usr/share/omx-contract/contract.d/panel/', 'usr/include/omxdomain/panel_codes.h']);
-  assert.match(spec, /^%files contract\n(?:.*\n)*?%\{_includedir\}\/omxdomain\/panel_codes\.h$/m);
-  assert.doesNotMatch(mainFiles, /omxdomain/, 'the main package lists the codes header');
+  assert.deepEqual(lines, ['usr/share/omx-contract/contract.d/gestures/', 'usr/share/omx-contract/contract.d/panel/', 'usr/include/omx-panel/codes.h']);
+  assert.match(spec, /^%files contract\n(?:.*\n)*?%\{_includedir\}\/omx-panel\/panel_codes\.h$/m);
+  assert.doesNotMatch(mainFiles, /omx-panel/, 'the main package lists the codes header');
 });

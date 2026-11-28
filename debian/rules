@@ -47,9 +47,9 @@ override_dh_auto_install:
 	mv debian/omx-panel/usr/share/omx-contract/contract.d/panel debian/tmp/usr/share/omx-contract/contract.d/
 	mv debian/omx-panel/usr/share/omx-contract/contract.d/gestures debian/tmp/usr/share/omx-contract/contract.d/
 	# and the panel domain's codes header (row V1)
-	install -d debian/tmp/usr/include/omxdomain
-	mv debian/omx-panel/usr/include/omxdomain/panel_codes.h debian/tmp/usr/include/omxdomain/
-	rmdir -p --ignore-fail-on-non-empty debian/omx-panel/usr/include/omxdomain
+	install -d debian/tmp/usr/include/omx-panel
+	mv debian/omx-panel/usr/include/omx-panel/codes.h debian/tmp/usr/include/omx-panel/
+	rmdir -p --ignore-fail-on-non-empty debian/omx-panel/usr/include/omx-panel
 	rmdir -p --ignore-fail-on-non-empty debian/omx-panel/usr/share/omx-contract/contract.d
 	# the tools as the omx-panel package installs them load and run: their @openmixer/omx-contract resolves through the
 	# package's own node_modules (debian/tests/installed-tools runs the same check on an installed host); the panel domain

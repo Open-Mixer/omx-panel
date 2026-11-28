@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { LIB, STORE } from './helpers.mjs';
 
-const declared = [...new Set([...readFileSync(join(STORE, 'include/omx-panel/omx_panel_store.h'), 'utf8').matchAll(/\b(omx_panel_store_[a-z_]+)\s*\(/g)].map((m) => m[1]))].sort();
+const declared = [...new Set([...readFileSync(join(STORE, 'include/omx-panel/store.h'), 'utf8').matchAll(/\b(omx_panel_store_[a-z_]+)\s*\(/g)].map((m) => m[1]))].sort();
 const nm = execFileSync('nm', ['-D', '--defined-only', LIB], { encoding: 'utf8' }).split('\n').map((l) => l.trim().split(/\s+/)).filter((f) => f.length === 3 && f[1] === 'T').map((f) => f[2].replace(/@.*$/, '')).sort();
 const mapped = [...readFileSync(join(STORE, 'src/exports.map'), 'utf8').matchAll(/^\s+(omx_panel_store_[a-z_]+);/gm)].map((m) => m[1]).sort();
 const abi = readFileSync(join(STORE, 'abi/omx_panel_store.abi'), 'utf8').split('\n').filter((l) => l && !l.startsWith('#')).map((l) => l.split('@@')[0]).sort();

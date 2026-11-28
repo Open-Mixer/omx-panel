@@ -10,7 +10,7 @@
 # The descriptions store's packages, together, carry libomx-panel-store.so.0 under the architecture's library directory
 # as a shared object whose SONAME is libomx-panel-store.so.0 and which exports the C API (omx_panel_store_open,
 # omx_panel_store_get, omx_panel_store_put); the command /usr/bin/omx-panel-store; and the development files: the
-# libomx-panel-store.so link to it, <omx-panel/omx_panel_store.h>, omx-panel-store.pc and
+# libomx-panel-store.so link to it, <omx-panel/store.h>, omx-panel-store.pc and
 # /usr/share/omx-panel-store/panel.sql with its user_version. Red when any is missing. --self-test also holds the check
 # red with each package left out in turn: every package carries a part.
 set -euo pipefail
@@ -39,7 +39,7 @@ check() {
     [ -x "$t/usr/bin/omx-panel-store" ] && readelf -h "$t/usr/bin/omx-panel-store" > /dev/null 2>&1 \
         || { echo "FAIL $names: no command /usr/bin/omx-panel-store"; return 1; }
     [ "$(readlink "$dir/libomx-panel-store.so" 2>/dev/null)" = "$SONAME" ] || { echo "FAIL $names: no libomx-panel-store.so link to $SONAME"; return 1; }
-    [ -f "$t/usr/include/omx-panel/omx_panel_store.h" ] || { echo "FAIL $names: no /usr/include/omx-panel/omx_panel_store.h"; return 1; }
+    [ -f "$t/usr/include/omx-panel/store.h" ] || { echo "FAIL $names: no /usr/include/omx-panel/store.h"; return 1; }
     [ -f "$dir/pkgconfig/omx-panel-store.pc" ] || { echo "FAIL $names: no ${dir#$t}/pkgconfig/omx-panel-store.pc"; return 1; }
     grep -q '^PRAGMA user_version = [0-9][0-9]*;$' "$t/usr/share/omx-panel-store/panel.sql" 2>/dev/null \
         || { echo "FAIL $names: no /usr/share/omx-panel-store/panel.sql with its user_version"; return 1; }

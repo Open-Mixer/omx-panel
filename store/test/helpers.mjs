@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** The derivation's rules version the reader holds (the header's), so a fixture entry is current unless a test says otherwise. */
-export const RULES = Number(/#define OMX_PANEL_RULES_VERSION (\d+)/.exec(readFileSync(new URL('../include/omx-panel/omx_panel_store.h', import.meta.url), 'utf8'))[1]);
+export const RULES = Number(/#define OMX_PANEL_RULES_VERSION (\d+)/.exec(readFileSync(new URL('../include/omx-panel/store.h', import.meta.url), 'utf8'))[1]);
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const STORE = join(ROOT, 'store');

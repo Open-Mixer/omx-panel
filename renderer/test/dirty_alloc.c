@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "omx_panel_render.h"
+#include <omx-panel/render.h>
 
 static size_t calls, fail_at;
 static int armed;

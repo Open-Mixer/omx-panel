@@ -55,7 +55,7 @@ const rgb = (t) => [1, 3, 5].map((i) => parseInt(look[t].slice(i, i + 2), 16));
 const p = modgui.resolvePanel(JSON.parse(readFileSync(join(ROOT, fx.descriptor), 'utf8')), { panel: JSON.parse(readFileSync(join(ROOT, fx.panel), 'utf8')), stem: fx.stem });
 const lay = modgui.layout(p);
 const stream = JSON.parse(readFileSync(join(ROOT, 'test', 'fixtures', 'meters', 'meters.stream.json'), 'utf8'));
-const vectors = execFileSync('pkg-config', ['--variable=meterviewvectors', 'omxdsp'], { encoding: 'utf8' }).trim();
+const vectors = execFileSync('pkg-config', ['--variable=meterviewvectors', 'omx-dsp'], { encoding: 'utf8' }).trim();
 const law = JSON.parse(readFileSync(vectors, 'utf8')).law;
 
 /** Each meter of the band: its frame in panel px at 1x, its range and kind, as the renderer and the MOD GUI lay it out. */
@@ -295,7 +295,7 @@ function against(ref, leg) {
 
 const report = { look: LOOK.name, stream: { ticks: stream.ticks.length, seconds: stream.ticks.reduce((s, t) => s + t.elapsed, 0), meters: meters.map((m) => m.symbol) }, omxDspTwin: dspVersion, sabotage: sabotage || null, legs: {} };
 const ref = rendererLeg();
-report.legs.renderer = { omxdsp: execFileSync('pkg-config', ['--modversion', 'omxdsp'], { encoding: 'utf8' }).trim(), edges: ref.edges, lamps: ref.lamps, ticks: ref.ticks };
+report.legs.renderer = { omx-dsp: execFileSync('pkg-config', ['--modversion', 'omx-dsp'], { encoding: 'utf8' }).trim(), edges: ref.edges, lamps: ref.lamps, ticks: ref.ticks };
 const nonEmpty = ref.ticks.flat().filter((r) => r.bar !== null).length, markers = ref.ticks.flat().filter((r) => r.marker !== null).length;
 // the renderer's lamps follow the law tick by tick, lit and dark both seen, and a meter with no clip word never lit
 const law13 = clipTrack(), litSeen = ref.ticks.flat().filter((r) => r.lit).length;

@@ -6,7 +6,7 @@
  * the renderer's pair is (docs/descriptions-store.md section 5; docs/renderer.md):
  *
  *   spec             omx-panel-store        libomx-panel-store.so.0, /usr/bin/omx-panel-store and its page
- *                    omx-panel-store-devel  the .so link, <omx-panel/omx_panel_store.h>, omx-panel-store.pc, panel.sql
+ *                    omx-panel-store-devel  the .so link, <omx-panel/store.h>, omx-panel-store.pc, panel.sql
  *   debian/control   libomx-panel-store0    libomx-panel-store.so.0 (Multi-Arch: same: no command beside it)
  *                    libomx-panel-store-dev the .so link, the header, the pkg-config file, panel.sql
  *                    omx-panel-store        /usr/bin/omx-panel-store and its page (Multi-Arch: foreign)
@@ -32,19 +32,19 @@ const SQLITE_FLOOR = readFileSync(join(ROOT, 'store/Makefile'), 'utf8').match(/^
 
 const SPEC_FILES = {
   'omx-panel-store': ['%{_libdir}/libomx-panel-store.so.0', '%{_bindir}/omx-panel-store', '%{_mandir}/man1/omx-panel-store.1*'],
-  'omx-panel-store-devel': ['%{_libdir}/libomx-panel-store.so', '%{_includedir}/omx-panel/omx_panel_store.h',
+  'omx-panel-store-devel': ['%{_libdir}/libomx-panel-store.so', '%{_includedir}/omx-panel/store.h',
     '%{_libdir}/pkgconfig/omx-panel-store.pc', '%{_datadir}/omx-panel-store/panel.sql'],
   'omx-panel-descriptions': ['%{_datadir}/omx/panel/panel.sqlite'],
 };
 const DEB_FILES = {
   'libomx-panel-store0': ['usr/lib/*/libomx-panel-store.so.0'],
-  'libomx-panel-store-dev': ['usr/lib/*/libomx-panel-store.so', 'usr/include/omx-panel/omx_panel_store.h',
+  'libomx-panel-store-dev': ['usr/lib/*/libomx-panel-store.so', 'usr/include/omx-panel/store.h',
     'usr/lib/*/pkgconfig/omx-panel-store.pc', 'usr/share/omx-panel-store/panel.sql'],
   'omx-panel-store': ['usr/bin/omx-panel-store', 'usr/share/man/man1/omx-panel-store.1'],
   'omx-panel-descriptions': ['usr/share/omx/panel/panel.sqlite'],
 };
 // store/Makefile's install: each file the packages carry, from the build or the tree
-const STORE_INSTALLS = ['$(B)/$(SONAME)', 'libomx-panel-store.so', 'include/omx-panel/omx_panel_store.h', '$(B)/omx-panel-store.pc',
+const STORE_INSTALLS = ['$(B)/$(SONAME)', 'libomx-panel-store.so', 'include/omx-panel/store.h', '$(B)/omx-panel-store.pc',
   '$(B)/omx-panel-store', '../schema/panel.sql', '../man/omx-panel-store.1'];
 
 const SECTION = /^%(package|description|files|prep|build|install|check|changelog)\b/;
