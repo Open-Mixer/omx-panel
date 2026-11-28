@@ -51,6 +51,9 @@ for now; an xy pad gets its own drawing when a description carries what it needs
 
 A section's `bars` (a bar group, [panel-layout.md](panel-layout.md) "Bars") is a row of faders: each control of a run is drawn as a fader,
 its label the bar's, in its own cell, so `omx_panel_view_control_rect` gives each bar's rectangle for hit-testing as for every control.
+A section with a bar group is never reflowed to fewer controls a row: it keeps the face's own (`rowControls`), so a group that fits
+one row stays one row in every box (omx-multiband's Split, a choice and four crossovers), and a longer one (an organ's nine drawbars)
+wraps where the natural face wraps it. Reflowing it made a staircase of the faders, each bar a row below the one before.
 
 A section of a repeated group (an EQ's bands, a multiband compressor's bands: [group-model.md](group-model.md)) carries `matrix`,
 the group model's served matrix (`servedMatrix`, "The served matrix") exactly as `omx-panel describe --layout` serves it:
