@@ -155,6 +155,7 @@ struct omx_panel_view {
   bool headless; /* omx_panel_view_set_head(view, false): no head, the sections start at `pad` */
   char *word_meters, *word_unheld; /* the description's `words` a surface draws of its own (PANEL_LABELS): NULL when not served */
   int row_controls;
+  double max_scale; /* fill.maxScale of the geometry: how far a panel with room grows; 1 when the data has none */
   geometry g;
   textsizes t;
   palette col;
