@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
- * The shared library exports the C API of include/omx-panel/store.h and nothing else: each function by name
+ * The shared library exports the C API of include/omx-panel/db.h and nothing else: each function by name
  * (test/shared.test.mjs holds the list to the header and to abi/omx_panel_store.abi). */
 OMX_PANEL_STORE_0 {
   global:

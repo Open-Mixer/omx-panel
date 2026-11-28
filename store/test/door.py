@@ -15,11 +15,11 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BUILD = os.path.join(ROOT, "store", "build")
-os.environ.setdefault("OMX_PANEL_STORE_LIB", os.path.join(BUILD, "libomx-panel-store.so.0"))
+os.environ.setdefault("OMX_PANEL_STORE_LIB", os.path.join(BUILD, "libomx-panel-db.so.0"))
 sys.path.insert(0, os.path.join(ROOT, "store", "python"))
 import omx_panel_store as door  # noqa: E402
 
-CMD = os.path.join(BUILD, "omx-panel-store")
+CMD = os.path.join(BUILD, "omx-panel-db")
 SHA, SRC = "a" * 64, "1" * 64
 # the derivation's rules version the reader holds (the header's), so the fixture entry is current
 with open(os.path.join(ROOT, "store", "include", "omx-panel", "omx_panel_store.h"), encoding="utf-8") as f:

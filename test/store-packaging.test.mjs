@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * The descriptions store is packaged (owner ruling, omx-panel 0.15.0): the library libomx-panel-store.so.0, its command
- * omx-panel-store, and its header, .so link, pkg-config file and the DDL schema/panel.sql for a build against it, named as
+ * The descriptions store is packaged (owner ruling, omx-panel 0.15.0): the library libomx-panel-db.so.0, its command
+ * omx-panel-db, and its header, .so link, pkg-config file and the DDL schema/panel.sql for a build against it, named as
  * the renderer's pair is (docs/descriptions-store.md section 5; docs/renderer.md):
  *
- *   spec             omx-panel-store        libomx-panel-store.so.0, /usr/bin/omx-panel-store and its page
- *                    omx-panel-store-devel  the .so link, <omx-panel/store.h>, omx-panel-store.pc, panel.sql
- *   debian/control   libomx-panel-store0    libomx-panel-store.so.0 (Multi-Arch: same: no command beside it)
- *                    libomx-panel-store-dev the .so link, the header, the pkg-config file, panel.sql
- *                    omx-panel-store        /usr/bin/omx-panel-store and its page (Multi-Arch: foreign)
- *   both             omx-panel-descriptions the base, /usr/share/omx/panel/panel.sqlite, noarch (Architecture: all),
+ *   spec             omx-panel-db        libomx-panel-db.so.0, /usr/bin/omx-panel-db and its page
+ *                    omx-panel-db-devel  the .so link, <omx-panel/db.h>, omx-panel-db.pc, panel.sql
+ *   debian/control   libomx-panel-db0    libomx-panel-db.so.0 (Multi-Arch: same: no command beside it)
+ *                    libomx-panel-db-dev the .so link, the header, the pkg-config file, panel.sql
+ *                    omx-panel-db        /usr/bin/omx-panel-db and its page (Multi-Arch: foreign)
+ *   both             omx-panel-db-base the base, /usr/share/omx/panel/panel.sqlite, noarch (Architecture: all),
  *                                          built by make base and installed by make install-base (section 6, lane 5);
- *                                          omx-panel-store recommends it
+ *                                          omx-panel-db recommends it
  *
  * Each is read from the packaging as written: the spec's %package and %files, debian/control's stanzas and each
  * package's debian/<name>.install, the build and install steps of the spec and debian/rules, the Makefile target they
@@ -31,21 +31,21 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SQLITE_FLOOR = readFileSync(join(ROOT, 'store/Makefile'), 'utf8').match(/^SQLITE_FLOOR := (\S+)$/m)[1];
 
 const SPEC_FILES = {
-  'omx-panel-store': ['%{_libdir}/libomx-panel-store.so.0', '%{_bindir}/omx-panel-store', '%{_mandir}/man1/omx-panel-store.1*'],
-  'omx-panel-store-devel': ['%{_libdir}/libomx-panel-store.so', '%{_includedir}/omx-panel/store.h',
-    '%{_libdir}/pkgconfig/omx-panel-store.pc', '%{_datadir}/omx-panel-store/panel.sql'],
-  'omx-panel-descriptions': ['%{_datadir}/omx/panel/panel.sqlite'],
+  'omx-panel-db': ['%{_libdir}/libomx-panel-db.so.0', '%{_bindir}/omx-panel-db', '%{_mandir}/man1/omx-panel-db.1*'],
+  'omx-panel-db-devel': ['%{_libdir}/libomx-panel-db.so', '%{_includedir}/omx-panel/db.h',
+    '%{_libdir}/pkgconfig/omx-panel-db.pc', '%{_datadir}/omx-panel-db/panel.sql'],
+  'omx-panel-db-base': ['%{_datadir}/omx/panel/panel.sqlite'],
 };
 const DEB_FILES = {
-  'libomx-panel-store0': ['usr/lib/*/libomx-panel-store.so.0'],
-  'libomx-panel-store-dev': ['usr/lib/*/libomx-panel-store.so', 'usr/include/omx-panel/store.h',
-    'usr/lib/*/pkgconfig/omx-panel-store.pc', 'usr/share/omx-panel-store/panel.sql'],
-  'omx-panel-store': ['usr/bin/omx-panel-store', 'usr/share/man/man1/omx-panel-store.1'],
-  'omx-panel-descriptions': ['usr/share/omx/panel/panel.sqlite'],
+  'libomx-panel-db0': ['usr/lib/*/libomx-panel-db.so.0'],
+  'libomx-panel-db-dev': ['usr/lib/*/libomx-panel-db.so', 'usr/include/omx-panel/db.h',
+    'usr/lib/*/pkgconfig/omx-panel-db.pc', 'usr/share/omx-panel-db/panel.sql'],
+  'omx-panel-db': ['usr/bin/omx-panel-db', 'usr/share/man/man1/omx-panel-db.1'],
+  'omx-panel-db-base': ['usr/share/omx/panel/panel.sqlite'],
 };
 // store/Makefile's install: each file the packages carry, from the build or the tree
-const STORE_INSTALLS = ['$(B)/$(SONAME)', 'libomx-panel-store.so', 'include/omx-panel/store.h', '$(B)/omx-panel-store.pc',
-  '$(B)/omx-panel-store', '../schema/panel.sql', '../man/omx-panel-store.1'];
+const STORE_INSTALLS = ['$(B)/$(SONAME)', 'libomx-panel-db.so', 'include/omx-panel/db.h', '$(B)/omx-panel-db.pc',
+  '$(B)/omx-panel-db', '../schema/panel.sql', '../man/omx-panel-db.1'];
 
 const SECTION = /^%(package|description|files|prep|build|install|check|changelog)\b/;
 
@@ -88,8 +88,8 @@ export function storePackagingErrors(root) {
     if (!listed) { errors.push(`spec: no %files -n ${pkg}`); continue; }
     for (const f of files) if (!listed.includes(f)) errors.push(`spec: %files -n ${pkg} does not carry ${f}`);
   }
-  if (!/^Requires: omx-panel-store%\{\?_isa\} = %\{version\}-%\{release\}$/m.test(specSection(spec, '%package -n omx-panel-store-devel')?.join('\n') ?? ''))
-    errors.push('spec: omx-panel-store-devel does not require its library at the same version');
+  if (!/^Requires: omx-panel-db%\{\?_isa\} = %\{version\}-%\{release\}$/m.test(specSection(spec, '%package -n omx-panel-db-devel')?.join('\n') ?? ''))
+    errors.push('spec: omx-panel-db-devel does not require its library at the same version');
   if (!(specSection(spec, '%build') ?? []).some((l) => /make_build -C store\b/.test(l))) errors.push('spec: %build does not build store/');
   if (!(specSection(spec, '%install') ?? []).some((l) => /^make install-store\b/.test(l))) errors.push('spec: %install does not run make install-store');
   if (!new RegExp(`^BuildRequires: sqlite-devel >= ${SQLITE_FLOOR.replace(/\./g, '\\.')}$`, 'm').test(spec))
@@ -104,15 +104,15 @@ export function storePackagingErrors(root) {
     if (inst.length === 0) { errors.push(`debian/${pkg}.install: absent or empty`); continue; }
     for (const f of files) if (!inst.includes(f)) errors.push(`debian/${pkg}.install does not carry ${f}`);
   }
-  if (st['libomx-panel-store0'] && !/^Multi-Arch: same$/m.test(st['libomx-panel-store0'])) errors.push('debian/control: libomx-panel-store0 is not Multi-Arch: same');
-  if (st['libomx-panel-store-dev'] && !/libomx-panel-store0 \(= \$\{binary:Version\}\)/.test(st['libomx-panel-store-dev']))
-    errors.push('debian/control: libomx-panel-store-dev does not depend on libomx-panel-store0 at the same version');
+  if (st['libomx-panel-db0'] && !/^Multi-Arch: same$/m.test(st['libomx-panel-db0'])) errors.push('debian/control: libomx-panel-db0 is not Multi-Arch: same');
+  if (st['libomx-panel-db-dev'] && !/libomx-panel-db0 \(= \$\{binary:Version\}\)/.test(st['libomx-panel-db-dev']))
+    errors.push('debian/control: libomx-panel-db-dev does not depend on libomx-panel-db0 at the same version');
   // the domain package is this source's, so it is required at the version built with it
-  for (const pkg of ['libomx-panel-store0', 'omx-panel-store']) {
+  for (const pkg of ['libomx-panel-db0', 'omx-panel-db']) {
     if (st[pkg] && !/omx-panel-contract \(= \$\{source:Version\}\)/.test(st[pkg])) errors.push(`debian/control: ${pkg} does not depend on omx-panel-contract (= \${source:Version})`);
   }
-  if (!/^Requires: omx-panel-contract = %\{version\}-%\{release\}$/m.test(specSection(spec, '%package -n omx-panel-store')?.join('\n') ?? ''))
-    errors.push('spec: omx-panel-store does not require omx-panel-contract = %{version}-%{release}');
+  if (!/^Requires: omx-panel-contract = %\{version\}-%\{release\}$/m.test(specSection(spec, '%package -n omx-panel-db')?.join('\n') ?? ''))
+    errors.push('spec: omx-panel-db does not require omx-panel-contract = %{version}-%{release}');
   const bd = /^Build-Depends:([\s\S]*?)(?=^\S)/m.exec(control)?.[1] ?? '';
   if (!bd.includes(`libsqlite3-dev (>= ${SQLITE_FLOOR}~)`)) errors.push(`debian/control: no Build-Depends libsqlite3-dev (>= ${SQLITE_FLOOR}~)`);
   const rules = read('debian/rules');
@@ -124,15 +124,15 @@ export function storePackagingErrors(root) {
   if (!/\$\(MAKE\) -C store install\b/.test(target(read('Makefile'), 'install-store') ?? '')) errors.push('Makefile: no install-store running make -C store install');
   const storeInstall = target(read('store/Makefile'), 'install') ?? '';
   for (const f of STORE_INSTALLS) if (!storeInstall.includes(f)) errors.push(`store/Makefile: install does not install ${f}`);
-  if (!existsSync(join(root, 'man/omx-panel-store.1'))) errors.push('man/omx-panel-store.1: absent');
+  if (!existsSync(join(root, 'man/omx-panel-db.1'))) errors.push('man/omx-panel-db.1: absent');
 
   // the base (lane 5): noarch, built and installed by its make targets, recommended by the store's command
-  if (!(specSection(spec, '%package -n omx-panel-descriptions') ?? []).includes('BuildArch: noarch')) errors.push('spec: omx-panel-descriptions is not BuildArch: noarch');
-  if (!(specSection(spec, '%package -n omx-panel-store') ?? []).includes('Recommends: omx-panel-descriptions')) errors.push('spec: omx-panel-store does not recommend omx-panel-descriptions');
+  if (!(specSection(spec, '%package -n omx-panel-db-base') ?? []).includes('BuildArch: noarch')) errors.push('spec: omx-panel-db-base is not BuildArch: noarch');
+  if (!(specSection(spec, '%package -n omx-panel-db') ?? []).includes('Recommends: omx-panel-db-base')) errors.push('spec: omx-panel-db does not recommend omx-panel-db-base');
   if (!(specSection(spec, '%build') ?? []).some((l) => /^make base\b/.test(l))) errors.push('spec: %build does not run make base');
   if (!(specSection(spec, '%install') ?? []).some((l) => /^make install-base\b/.test(l))) errors.push('spec: %install does not run make install-base');
-  if (st['omx-panel-descriptions'] && !/^Architecture: all$/m.test(st['omx-panel-descriptions'])) errors.push('debian/control: omx-panel-descriptions is not Architecture: all');
-  if (st['omx-panel-store'] && !/^Recommends:.*\bomx-panel-descriptions\b/m.test(st['omx-panel-store'])) errors.push('debian/control: omx-panel-store does not recommend omx-panel-descriptions');
+  if (st['omx-panel-db-base'] && !/^Architecture: all$/m.test(st['omx-panel-db-base'])) errors.push('debian/control: omx-panel-db-base is not Architecture: all');
+  if (st['omx-panel-db'] && !/^Recommends:.*\bomx-panel-db-base\b/m.test(st['omx-panel-db'])) errors.push('debian/control: omx-panel-db does not recommend omx-panel-db-base');
   if (!/\$\(MAKE\) base\b/.test(target(rules, 'override_dh_auto_build') ?? '')) errors.push('debian/rules: the build does not run make base');
   if (!/\$\(MAKE\) install-base DESTDIR=\$\(CURDIR\)\/debian\/tmp\b/.test(target(rules, 'override_dh_auto_install') ?? '')) errors.push('debian/rules: the install does not run make install-base into debian/tmp');
   if (!target(read('Makefile'), 'base') || !target(read('Makefile'), 'install-base')) errors.push('Makefile: no base or install-base target');
@@ -172,24 +172,24 @@ const rewrite = (dir, rel, fn) => writeFileSync(join(dir, rel), fn(readFileSync(
 
 test('sabotage: the store dropped from the spec is red', () => {
   const errs = sabotaged((d) => rewrite(d, 'packaging/omx-panel.spec', (s) =>
-    s.replace(/^%package -n omx-panel-store\n[\s\S]*?(?=^%package -n omx-panel-store-devel)/m, '').replace(/^%files -n omx-panel-store\n[\s\S]*?(?=^%files -n omx-panel-store-devel)/m, '')));
-  assert.ok(errs.includes('spec: no %package -n omx-panel-store'), errs.join('\n'));
-  assert.ok(errs.includes('spec: no %files -n omx-panel-store'), errs.join('\n'));
+    s.replace(/^%package -n omx-panel-db\n[\s\S]*?(?=^%package -n omx-panel-db-devel)/m, '').replace(/^%files -n omx-panel-db\n[\s\S]*?(?=^%files -n omx-panel-db-devel)/m, '')));
+  assert.ok(errs.includes('spec: no %package -n omx-panel-db'), errs.join('\n'));
+  assert.ok(errs.includes('spec: no %files -n omx-panel-db'), errs.join('\n'));
 });
 
 test('sabotage: a file dropped from a spec %files is red', () => {
-  const errs = sabotaged((d) => rewrite(d, 'packaging/omx-panel.spec', (s) => s.replace('%{_datadir}/omx-panel-store/panel.sql\n', '')));
-  assert.deepEqual(errs, ['spec: %files -n omx-panel-store-devel does not carry %{_datadir}/omx-panel-store/panel.sql']);
+  const errs = sabotaged((d) => rewrite(d, 'packaging/omx-panel.spec', (s) => s.replace('%{_datadir}/omx-panel-db/panel.sql\n', '')));
+  assert.deepEqual(errs, ['spec: %files -n omx-panel-db-devel does not carry %{_datadir}/omx-panel-db/panel.sql']);
 });
 
 test('sabotage: the store dropped from debian/control is red', () => {
-  const errs = sabotaged((d) => rewrite(d, 'debian/control', (s) => s.replace(/^Package: libomx-panel-store0\n[\s\S]*?(?=\n\n)/m, '')));
-  assert.ok(errs.includes('debian/control: no Package: libomx-panel-store0'), errs.join('\n'));
+  const errs = sabotaged((d) => rewrite(d, 'debian/control', (s) => s.replace(/^Package: libomx-panel-db0\n[\s\S]*?(?=\n\n)/m, '')));
+  assert.ok(errs.includes('debian/control: no Package: libomx-panel-db0'), errs.join('\n'));
 });
 
 test('sabotage: an install file dropped is red', () => {
-  const errs = sabotaged((d) => rmSync(join(d, 'debian/libomx-panel-store-dev.install')));
-  assert.deepEqual(errs, ['debian/libomx-panel-store-dev.install: absent or empty']);
+  const errs = sabotaged((d) => rmSync(join(d, 'debian/libomx-panel-db-dev.install')));
+  assert.deepEqual(errs, ['debian/libomx-panel-db-dev.install: absent or empty']);
 });
 
 test('sabotage: the SQLite floor dropped from one side is red', () => {
@@ -200,13 +200,13 @@ test('sabotage: the SQLite floor dropped from one side is red', () => {
 test('sabotage: panel.sql dropped from store/Makefile install, or a package from the release, is red', () => {
   assert.deepEqual(sabotaged((d) => rewrite(d, 'store/Makefile', (s) => s.replace(/^.*\.\.\/schema\/panel\.sql \$\(DESTDIR\).*\n/m, ''))),
     ['store/Makefile: install does not install ../schema/panel.sql']);
-  assert.deepEqual(sabotaged((d) => rewrite(d, '.github/workflows/release.yml', (s) => s.replace(' libomx-panel-store-dev', ''))),
-    ['release.yml: the DEB binary-names lack libomx-panel-store-dev']);
+  assert.deepEqual(sabotaged((d) => rewrite(d, '.github/workflows/release.yml', (s) => s.replace(' libomx-panel-db-dev', ''))),
+    ['release.yml: the DEB binary-names lack libomx-panel-db-dev']);
 });
 
 test('sabotage: the base package made arch-dependent, or no longer recommended, is red', () => {
-  assert.deepEqual(sabotaged((d) => rewrite(d, 'debian/control', (s) => s.replace(/(^Package: omx-panel-descriptions\n(?:.*\n)*?)Architecture: all/m, '$1Architecture: any'))),
-    ['debian/control: omx-panel-descriptions is not Architecture: all']);
-  assert.deepEqual(sabotaged((d) => rewrite(d, 'packaging/omx-panel.spec', (s) => s.replace('Recommends: omx-panel-descriptions\n', ''))),
-    ['spec: omx-panel-store does not recommend omx-panel-descriptions']);
+  assert.deepEqual(sabotaged((d) => rewrite(d, 'debian/control', (s) => s.replace(/(^Package: omx-panel-db-base\n(?:.*\n)*?)Architecture: all/m, '$1Architecture: any'))),
+    ['debian/control: omx-panel-db-base is not Architecture: all']);
+  assert.deepEqual(sabotaged((d) => rewrite(d, 'packaging/omx-panel.spec', (s) => s.replace('Recommends: omx-panel-db-base\n', ''))),
+    ['spec: omx-panel-db does not recommend omx-panel-db-base']);
 });

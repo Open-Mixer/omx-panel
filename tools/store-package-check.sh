@@ -3,18 +3,18 @@
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 #
 #   tools/store-package-check.sh <the store's packages>
-#       RPM: omx-panel-store.rpm omx-panel-store-devel.rpm
-#       DEB: libomx-panel-store0.deb libomx-panel-store-dev.deb omx-panel-store.deb
+#       RPM: omx-panel-db.rpm omx-panel-db-devel.rpm
+#       DEB: libomx-panel-db0.deb libomx-panel-db-dev.deb omx-panel-db.deb
 #   tools/store-package-check.sh --self-test <the same packages>
 #
-# The descriptions store's packages, together, carry libomx-panel-store.so.0 under the architecture's library directory
-# as a shared object whose SONAME is libomx-panel-store.so.0 and which exports the C API (omx_panel_store_open,
-# omx_panel_store_get, omx_panel_store_put); the command /usr/bin/omx-panel-store; and the development files: the
-# libomx-panel-store.so link to it, <omx-panel/store.h>, omx-panel-store.pc and
-# /usr/share/omx-panel-store/panel.sql with its user_version. Red when any is missing. --self-test also holds the check
+# The descriptions store's packages, together, carry libomx-panel-db.so.0 under the architecture's library directory
+# as a shared object whose SONAME is libomx-panel-db.so.0 and which exports the C API (omx_panel_store_open,
+# omx_panel_store_get, omx_panel_store_put); the command /usr/bin/omx-panel-db; and the development files: the
+# libomx-panel-db.so link to it, <omx-panel/db.h>, omx-panel-db.pc and
+# /usr/share/omx-panel-db/panel.sql with its user_version. Red when any is missing. --self-test also holds the check
 # red with each package left out in turn: every package carries a part.
 set -euo pipefail
-SONAME=libomx-panel-store.so.0
+SONAME=libomx-panel-db.so.0
 SYMBOLS="omx_panel_store_open omx_panel_store_get omx_panel_store_put"
 
 check() {
@@ -36,14 +36,14 @@ check() {
         readelf --dyn-syms -W "$so" | awk '$7 != "UND" {print $8}' | sed 's/@.*//' | grep -qx "$s" \
             || { echo "FAIL ${so#$t} does not export $s"; return 1; }
     done
-    [ -x "$t/usr/bin/omx-panel-store" ] && readelf -h "$t/usr/bin/omx-panel-store" > /dev/null 2>&1 \
-        || { echo "FAIL $names: no command /usr/bin/omx-panel-store"; return 1; }
-    [ "$(readlink "$dir/libomx-panel-store.so" 2>/dev/null)" = "$SONAME" ] || { echo "FAIL $names: no libomx-panel-store.so link to $SONAME"; return 1; }
-    [ -f "$t/usr/include/omx-panel/store.h" ] || { echo "FAIL $names: no /usr/include/omx-panel/store.h"; return 1; }
-    [ -f "$dir/pkgconfig/omx-panel-store.pc" ] || { echo "FAIL $names: no ${dir#$t}/pkgconfig/omx-panel-store.pc"; return 1; }
-    grep -q '^PRAGMA user_version = [0-9][0-9]*;$' "$t/usr/share/omx-panel-store/panel.sql" 2>/dev/null \
-        || { echo "FAIL $names: no /usr/share/omx-panel-store/panel.sql with its user_version"; return 1; }
-    echo "ok   $names: ${so#$t} (SONAME $SONAME, exports $SYMBOLS), /usr/bin/omx-panel-store, the .so link, header, pkg-config file, panel.sql"
+    [ -x "$t/usr/bin/omx-panel-db" ] && readelf -h "$t/usr/bin/omx-panel-db" > /dev/null 2>&1 \
+        || { echo "FAIL $names: no command /usr/bin/omx-panel-db"; return 1; }
+    [ "$(readlink "$dir/libomx-panel-db.so" 2>/dev/null)" = "$SONAME" ] || { echo "FAIL $names: no libomx-panel-db.so link to $SONAME"; return 1; }
+    [ -f "$t/usr/include/omx-panel/db.h" ] || { echo "FAIL $names: no /usr/include/omx-panel/db.h"; return 1; }
+    [ -f "$dir/pkgconfig/omx-panel-db.pc" ] || { echo "FAIL $names: no ${dir#$t}/pkgconfig/omx-panel-db.pc"; return 1; }
+    grep -q '^PRAGMA user_version = [0-9][0-9]*;$' "$t/usr/share/omx-panel-db/panel.sql" 2>/dev/null \
+        || { echo "FAIL $names: no /usr/share/omx-panel-db/panel.sql with its user_version"; return 1; }
+    echo "ok   $names: ${so#$t} (SONAME $SONAME, exports $SYMBOLS), /usr/bin/omx-panel-db, the .so link, header, pkg-config file, panel.sql"
 }
 
 pkgs=()

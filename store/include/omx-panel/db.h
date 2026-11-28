@@ -11,8 +11,8 @@
  * Every refusal is a status: omx_panel_store_code() gives its code (`panel-store.absent` ...), and the handle or the
  * error struct names the file and the reason. The loader's own codes (`contract.dir.absent` ...) pass through.
  */
-#ifndef OMX_PANEL_STORE_H
-#define OMX_PANEL_STORE_H
+#ifndef OMX_PANEL_DB_H
+#define OMX_PANEL_DB_H
 
 #include <stddef.h>
 

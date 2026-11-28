@@ -37,7 +37,7 @@ function bin(w) {
   mkdirSync(dir, { recursive: true });
   const script = (name, text) => { writeFileSync(join(dir, name), text); chmodSync(join(dir, name), 0o755); };
   script('omx-panel', `#!/bin/sh\nexec '${process.execPath}' '${join(ROOT, 'dist', 'bin', 'omx-panel.mjs')}' "$@"\n`);
-  symlinkSync(CMD, join(dir, 'omx-panel-store'));
+  symlinkSync(CMD, join(dir, 'omx-panel-db'));
   symlinkSync(join(ROOT, 'bin', 'omx-complement-sync'), join(dir, 'omx-complement-sync'));
   symlinkSync(join(ROOT, 'bin', 'omx-panel-sync'), join(dir, 'omx-panel-sync'));
   script('systemctl', `#!/bin/sh\necho "systemctl $*" >> '${join(w.d, 'systemctl.log')}'\nexit 99\n`);
@@ -53,11 +53,11 @@ function env(w, { store = true } = {}) {
   if (!store) e.PATH = path.split(':').map((d, i) => (i === 0 ? noStore(d) : d)).join(':');
   return e;
 }
-/** The same bin directory less omx-panel-store: no store installed. */
+/** The same bin directory less omx-panel-db: no store installed. */
 function noStore(dir) {
   const other = `${dir}-nostore`;
   mkdirSync(other, { recursive: true });
-  for (const f of readdirSync(dir)) if (f !== 'omx-panel-store') symlinkSync(join(dir, f), join(other, f));
+  for (const f of readdirSync(dir)) if (f !== 'omx-panel-db') symlinkSync(join(dir, f), join(other, f));
   return other;
 }
 
@@ -109,7 +109,7 @@ test('no store installed: the complement infers as before, and says so', OPTS, (
   assert.equal(existsSync(w.places.user), false, 'nothing was stored');
 });
 
-test('omx-panel-store list prints the keys of the layer of the effective uid, one per line', OPTS, (t) => {
+test('omx-panel-db list prints the keys of the layer of the effective uid, one per line', OPTS, (t) => {
   const w = world(t);
   mkStore(w.places.user, { layer: 2, panel: panelVersion(w.places.contract), entries: [entry({ uri: 'urn:a' }), entry({ uri: 'urn:b', format: 'clap', sha: hex('b') })] });
   const r = run(['list', '--base', w.places.base, '--system', w.places.system, '--user', w.places.user, '--contract-dir', w.places.contract]);

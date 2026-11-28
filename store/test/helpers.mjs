@@ -3,7 +3,7 @@
 /*
  * Fixtures for the descriptions store's tests (docs/descriptions-store.md): a contract directory the loader opens
  * (this tree's panel domain and a fixture plugin-db domain), stores built straight from schema/panel.sql with node's
- * SQLite so a test can make a state the writer never would, and the command `omx-panel-store` run over them.
+ * SQLite so a test can make a state the writer never would, and the command `omx-panel-db` run over them.
  */
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -12,12 +12,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** The derivation's rules version the reader holds (the header's), so a fixture entry is current unless a test says otherwise. */
-export const RULES = Number(/#define OMX_PANEL_RULES_VERSION (\d+)/.exec(readFileSync(new URL('../include/omx-panel/store.h', import.meta.url), 'utf8'))[1]);
+export const RULES = Number(/#define OMX_PANEL_RULES_VERSION (\d+)/.exec(readFileSync(new URL('../include/omx-panel/db.h', import.meta.url), 'utf8'))[1]);
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const STORE = join(ROOT, 'store');
-export const CMD = process.env.OMX_PANEL_STORE_TEST_CMD || join(STORE, 'build', 'omx-panel-store');
-export const LIB = join(STORE, 'build', 'libomx-panel-store.so.0');
+export const CMD = process.env.OMX_PANEL_STORE_TEST_CMD || join(STORE, 'build', 'omx-panel-db');
+export const LIB = join(STORE, 'build', 'libomx-panel-db.so.0');
 // a sabotage arm names a schema with one rule dropped
 const SCHEMA = readFileSync(process.env.OMX_PANEL_STORE_TEST_SCHEMA || join(ROOT, 'schema', 'panel.sql'), 'utf8');
 
@@ -25,7 +25,7 @@ const { DatabaseSync } = await import('node:sqlite');
 export { DatabaseSync };
 
 export const hex = (c) => c.repeat(64);
-export const tmp = (t, prefix = 'omx-panel-store-') => {
+export const tmp = (t, prefix = 'omx-panel-db-') => {
   const d = mkdtempSync(join(tmpdir(), prefix));
   t.after(() => rmSync(d, { recursive: true, force: true }));
   return d;

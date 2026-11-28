@@ -3,7 +3,7 @@
 # The base's inputs
 
 `make base` derives the descriptions store's base (`/usr/share/omx/panel/panel.sqlite`, the package
-`omx-panel-descriptions`) from the directories here, in byte order of their names (docs/descriptions-store.md section 6).
+`omx-panel-db-base`) from the directories here, in byte order of their names (docs/descriptions-store.md section 6).
 Each directory is one reference plugin:
 
 - `key.json`: `{ "sha256": "<the binary's SHA-256>", "format": "lv2" | "clap", "uri": "<the LV2 URI or CLAP id>" }`, the

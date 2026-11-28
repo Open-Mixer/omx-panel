@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * store-entry.mjs — the one codec between a derivation and the descriptions store (docs/descriptions-store.md 3.4 and
- * section 6, lane 3). `entryOf` makes the JSON `omx-panel-store put` takes from what `describeStored` keeps and the port
- * groups' verdict; `storedOf` turns an `omx-panel-store get` answer back into what `describeFromStored` reads. A control's
+ * section 6, lane 3). `entryOf` makes the JSON `omx-panel-db put` takes from what `describeStored` keeps and the port
+ * groups' verdict; `storedOf` turns an `omx-panel-db get` answer back into what `describeFromStored` reads. A control's
  * id is stored as text: a CLAP parameter id (an integer) as its decimal digits, read back as a number for a `clap` key; an
  * LV2 id is its symbol. `withStoredGroups` gives a descriptor's ungrouped controls the stored groups, so the sections a
  * surface draws and the groups a host sees are one grouping.
@@ -42,7 +42,7 @@ function idText(c) {
 }
 
 /**
- * The entry `omx-panel-store put` takes for one derivation. `derived` is `describeStored`'s answer: a stored derivation
+ * The entry `omx-panel-db put` takes for one derivation. `derived` is `describeStored`'s answer: a stored derivation
  * is the body, the controls and the repeated groups; a refused one is stored as its refusing code.
  * @param {{ derived: { stored: any, refusals: { code: string }[] }, verdict?: any, source: string, rules: number, madeBy: string }} o
  */
@@ -66,7 +66,7 @@ export function entryOf({ derived, verdict = null, source, rules, madeBy }) {
 }
 
 /**
- * What `describeFromStored` reads, from an `omx-panel-store get` answer of a key of `format`; null for a refused entry
+ * What `describeFromStored` reads, from an `omx-panel-db get` answer of a key of `format`; null for a refused entry
  * (it has no description to serve).
  * @param {any} answer
  * @param {'clap' | 'lv2'} format

@@ -151,9 +151,9 @@ store-check: build store
 	$(MAKE) -C store check
 	python3 store/test/door.py
 
-# The packages ship the store (omx-panel-store and -devel; libomx-panel-store0, libomx-panel-store-dev and the command's
-# omx-panel-store): store/'s install, all of it: the library, its .so link, header and pkg-config file, the command and
-# its page, and the DDL as $(DATADIR)/omx-panel-store/panel.sql. Never the static library: it is not installed.
+# The packages ship the store (omx-panel-db and -devel; libomx-panel-db0, libomx-panel-db-dev and the command's
+# omx-panel-db): store/'s install, all of it: the library, its .so link, header and pkg-config file, the command and
+# its page, and the DDL as $(DATADIR)/omx-panel-db/panel.sql. Never the static library: it is not installed.
 # The descriptions store's base (docs/descriptions-store.md 6, lane 5): base/inputs/ derived by omx-panel base and written
 # by the store's command (built by make store) into base/build/panel.sqlite. The word checks read one contract directory:
 # base/build/contract.d holds the installed domains (BASE_CONTRACTDIR, omx-contract's contractdir: plugin-db's among
@@ -166,7 +166,7 @@ base: build store
 	ln -s $(CURDIR)/contract.d/panel base/build/contract.d/panel
 	PATH=$(CURDIR)/store/build:$$PATH OMX_CONTRACT_PATH=$(CURDIR)/base/build/contract.d node dist/bin/omx-panel.mjs base --in base/inputs --out base/build/panel.sqlite
 
-# omx-panel-descriptions: the base, the one file
+# omx-panel-db-base: the base, the one file
 install-base:
 	install -D -m 0644 base/build/panel.sqlite $(DESTDIR)$(DATADIR)/omx/panel/panel.sqlite
 

@@ -3,8 +3,8 @@
 /*
  * `omx-panel describe --stored <answer.json> --format <lv2|clap>` through the real store (#220, docs/descriptions-store.md
  * section 11, zynthian-ui): the job a client that is not Node.js runs. A plugin's entry is written by the real command
- * (`describe --plugin --store`, or a person's edit through `omx-panel-store put`), read back by the real
- * `omx-panel-store get --json`, and that answer file is all `describe --stored` is given. The oracle is the command that
+ * (`describe --plugin --store`, or a person's edit through `omx-panel-db put`), read back by the real
+ * `omx-panel-db get --json`, and that answer file is all `describe --stored` is given. The oracle is the command that
  * derives: for a derived entry its stdout is byte for byte `describe --descriptor`'s, whole and as pages; for an edited
  * entry the pages carry the edit, which `describe --descriptor` never serves.
  */
@@ -34,7 +34,7 @@ function clapWorld(t) {
   return { w, binary, key: { sha: sha256(binary), format: 'clap', uri: DESCRIPTOR.plugin.id, source: sourceOf('clap', FILE) } };
 }
 
-/** The real `omx-panel-store get --json` answer for `key`, written to a file as a client would hand it over. */
+/** The real `omx-panel-db get --json` answer for `key`, written to a file as a client would hand it over. */
 function answerFile(w, key) {
   const r = get(w.places, key);
   assert.equal(r.status, 0, r.stderr);
@@ -59,7 +59,7 @@ test('the entry the real command put, read back by get, is cut by describe --sto
   }
 });
 
-test('a person\'s edit put through omx-panel-store reaches the pages describe --stored cuts, and describe never serves it', { skip: !unprivileged }, (t) => {
+test('a person\'s edit put through omx-panel-db reaches the pages describe --stored cuts, and describe never serves it', { skip: !unprivileged }, (t) => {
   const { w, key } = clapWorld(t);
   const derived = describeStored(DESCRIPTOR, { where: FILE });
   const entry = entryOf({ derived, source: key.source, rules: RULES, madeBy: 'a person' });

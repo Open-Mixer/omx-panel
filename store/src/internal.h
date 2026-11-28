@@ -4,7 +4,7 @@
 #ifndef OMX_PANEL_STORE_INTERNAL_H
 #define OMX_PANEL_STORE_INTERNAL_H
 
-#include <omx-panel/store.h>
+#include <omx-panel/db.h>
 
 #define OMX_PANEL_STORE_BASE_PATH "/usr/share/omx/panel/panel.sqlite"
 #define OMX_PANEL_STORE_SYSTEM_PATH "/var/lib/omx/panel/panel.sqlite"

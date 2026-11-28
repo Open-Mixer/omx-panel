@@ -5,7 +5,7 @@
  * (docs/descriptions-store.md section 6, lane 3): one plugin, inferred once, the layer by uid.
  *
  * The store first: the key (the binary's SHA-256, the format, the URI or CLAP id) and the plugin's source as installed
- * are asked of `omx-panel-store get`; an entry any layer holds is printed and nothing is written. Else the descriptor (the
+ * are asked of `omx-panel-db get`; an entry any layer holds is printed and nothing is written. Else the descriptor (the
  * one given, else omx-modgui-sync's order: the installed declaration, the newest in DESCRIPTOR_DIRS,
  * `plugin-hostd-probe describe`), the LV2 groups the complement infers (`verdictOf`), the description derived over them,
  * the entry `put` into the layer of the effective uid, and the key read back and printed. One plugin, never a scan. Node
@@ -61,10 +61,10 @@ const sha256Of = (file) => {
 
 /** The store command, run once; its stdout, or a refusal carrying its own code and text. */
 export function storeCommand(args, { input, env } = {}) {
-  const r = spawnSync('omx-panel-store', args, { encoding: 'utf8', input, env, maxBuffer: 64 << 20 });
-  if (r.error?.code === 'ENOENT') throw new PluginRefusal('omx-panel-store is not on PATH: install omx-panel-store');
-  if (r.error) throw new PluginRefusal(`omx-panel-store ${args[0]}: ${r.error.message}`);
-  if (r.status !== 0) throw new PluginRefusal(r.stderr.trim() || `omx-panel-store ${args[0]} exited ${r.status}`);
+  const r = spawnSync('omx-panel-db', args, { encoding: 'utf8', input, env, maxBuffer: 64 << 20 });
+  if (r.error?.code === 'ENOENT') throw new PluginRefusal('omx-panel-db is not on PATH: install omx-panel-db');
+  if (r.error) throw new PluginRefusal(`omx-panel-db ${args[0]}: ${r.error.message}`);
+  if (r.status !== 0) throw new PluginRefusal(r.stderr.trim() || `omx-panel-db ${args[0]} exited ${r.status}`);
   return r.stdout;
 }
 
@@ -201,14 +201,14 @@ export function describePlugin({ target, descriptor: given, sha256, madeBy: made
 /**
  * The complement's verdicts from the store (docs/descriptions-store.md 6, lane 4): a function of an installed bundle and
  * a plugin's URI giving the verdict the store holds for it (derived and written first when no layer holds it), or null
- * when there is no store: no `omx-panel-store` on PATH, or no base (`panel-store.absent`). A plugin with no descriptor has
+ * when there is no store: no `omx-panel-db` on PATH, or no base (`panel-store.absent`). A plugin with no descriptor has
  * no entry: `onNoEntry(uri, message)` is told and the rules infer it. Any other refusal of the store is a Refusal
  * `store-refused` for the bundle.
  * `derive` false reads only (a dry run or a check), and a key no layer holds is inferred.
  * @param {{ env?: NodeJS.ProcessEnv, onNoEntry?: (uri: string, message: string) => void, derive?: boolean }} [o]
  */
 export function storeVerdicts({ env = process.env, onNoEntry = () => {}, derive = true } = {}) {
-  const r = spawnSync('omx-panel-store', ['check'], { encoding: 'utf8', env });
+  const r = spawnSync('omx-panel-db', ['check'], { encoding: 'utf8', env });
   if (r.error?.code === 'ENOENT' || (r.status !== 0 && r.stderr.startsWith('panel-store.absent'))) return null;
   const made = madeBy();
   return (bundle, uri) => {

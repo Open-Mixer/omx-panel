@@ -15,7 +15,7 @@
  *                                                        draws (no skin: a skin reorders the description, not the layout)
  *   describe --stored <answer.json> --format <lv2|clap> [--skin <skin.json>] [--remote <file>] [--pages [--per-page N]]
  *                                                        the same output cut from a descriptions-store entry: the answer
- *                                                        omx-panel-store get --json printed, read by storedOf and cut by
+ *                                                        omx-panel-db get --json printed, read by storedOf and cut by
  *                                                        describeFromStored; no descriptor, no layout (an entry holds none)
  *   describe --plugin <target> [--descriptor <file>] [--sha256 <hex>] --store
  *                                                        tools/describe-plugin.mjs: one plugin's entry in the descriptions
@@ -27,7 +27,7 @@
  *                                                        effective uid pruned of plugins no longer installed
  *   base --in <inputs> --out <file>                      tools/base-build.mjs: the descriptions store's base from the inputs
  *                                                        directory (key.json, descriptor.json, an LV2 bundle/ each),
- *                                                        written by omx-panel-store build
+ *                                                        written by omx-panel-db build
  *   compare switch|copy --to <A..D>, compare undo|redo   tools/compare.mjs over stdin and stdout: { doc, ring, captures, values }
  *   compare describe                                       the document's format, its slots and the ring bound, as JSON (#23)
  *                                                        in, { doc, ring, moves, unknown } out
@@ -235,7 +235,7 @@ function printDescribed(out, pages) {
 
 /**
  * The description cut from a descriptions-store entry (docs/descriptions-store.md section 11, zynthian-ui; #220), for a
- * client that is not node: `<answer.json>` is what `omx-panel-store get --json` printed for a key of `--format`, read by
+ * client that is not node: `<answer.json>` is what `omx-panel-db get --json` printed for a key of `--format`, read by
  * `storedOf` and cut by `describeFromStored`, so the output is `describe`'s for the same inputs. It reads the answer, the
  * skin and the remote pages and nothing else: a descriptor, a panel, a namespace or a plugin beside it is a usage error,
  * and so is `--layout` (an entry holds no layout, so the drawn view stays derived). A refused entry prints its code and
@@ -259,7 +259,7 @@ async function describeStoredCommand(argv, opt) {
     const answer = json(file);
     const stored = storedOf(answer, format, file);
     if (!stored) {
-      if (typeof answer?.refused !== 'string') throw new Error(`${file} is not an omx-panel-store get --json answer: no body and no refused code`);
+      if (typeof answer?.refused !== 'string') throw new Error(`${file} is not an omx-panel-db get --json answer: no body and no refused code`);
       refused([{ code: answer.refused, args: { plugin: file, message: 'the stored entry is a refusal' } }]);
     }
     const out = describeFromStored(stored, {

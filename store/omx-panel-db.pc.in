@@ -4,9 +4,9 @@ prefix=@PREFIX@
 libdir=@LIBDIR@
 includedir=@INCLUDEDIR@
 
-Name: omx-panel-store
+Name: omx-panel-db
 Description: Reads and writes the descriptions store: the base, the system layer and the user layer of panel.sqlite
 Version: @VERSION@
 Requires.private: sqlite3 libcjson omx-contract-domain
 Cflags: -I${includedir}
-Libs: -L${libdir} -lomx-panel-store
+Libs: -L${libdir} -lomx-panel-db

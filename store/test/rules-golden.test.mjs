@@ -4,7 +4,7 @@
  * OMX_PANEL_RULES_VERSION is raised by every change that moves describe's output for the same input (3.6), so a derived
  * entry stored by an older omx-panel is derived again. THIS GOLDEN IS MINIMAL: one fixture descriptor, the SHA-256 of what
  * describe makes of it, held per rules version. Changing describe's output turns it red; the way to green is to raise the
- * version in include/omx-panel/store.h and add the new hash under the new version. A hash recorded under an
+ * version in include/omx-panel/db.h and add the new hash under the new version. A hash recorded under an
  * earlier version stays: it is the history, and no test can stop an edit of it, only the diff shows one.
  */
 import assert from 'node:assert/strict';
@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { describe } from '../../dist/tools/describe.mjs';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
-const rules = Number(/#define OMX_PANEL_RULES_VERSION (\d+)/.exec(readFileSync(join(ROOT, 'store/include/omx-panel/store.h'), 'utf8'))[1]);
+const rules = Number(/#define OMX_PANEL_RULES_VERSION (\d+)/.exec(readFileSync(join(ROOT, 'store/include/omx-panel/db.h'), 'utf8'))[1]);
 const golden = JSON.parse(readFileSync(join(ROOT, 'store/test/rules-golden.json'), 'utf8'));
 const descriptor = JSON.parse(readFileSync(join(ROOT, 'test/fixtures/descriptors/scanned-lv2-lsp-compressor-mono.json'), 'utf8'));
 const hash = (v) => createHash('sha256').update(JSON.stringify(v)).digest('hex');

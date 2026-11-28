@@ -16,7 +16,7 @@ import { binaryOf, installedBundles, readInstalledBundle } from './lv2-complemen
 
 /** The store command once; { status, stdout, stderr }, status null when it is not on PATH. */
 const store = (args, env) => {
-  const r = spawnSync('omx-panel-store', args, { encoding: 'utf8', env, maxBuffer: 64 << 20 });
+  const r = spawnSync('omx-panel-db', args, { encoding: 'utf8', env, maxBuffer: 64 << 20 });
   return r.error?.code === 'ENOENT' ? { status: null, stdout: '', stderr: '' } : r;
 };
 
@@ -53,7 +53,7 @@ export function pass({ lv2Path, env = process.env, log = () => {} }) {
   const result = { described: 0, noDescriptor: 0, pruned: 0, failed: 0, store: true };
   const check = store(['check'], env);
   if (check.status === null || (check.status !== 0 && check.stderr.startsWith('panel-store.absent'))) {
-    log('no descriptions store (no omx-panel-store, or no base): nothing to store or prune');
+    log('no descriptions store (no omx-panel-db, or no base): nothing to store or prune');
     return { ...result, store: false };
   }
   const plugins = installed(lv2Path);

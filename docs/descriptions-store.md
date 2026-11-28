@@ -24,8 +24,8 @@ runs once per plugin and layer, and each host generates its toolkit files from t
 
 ### What it is not
 
-- Not a qualification store. The qualification store (plugin-db-qualification
-  plugin-db-qualification's qualification store spec) holds no description, and this store holds no qualification figure.
+- Not a qualification store. The qualification store (plugin-qualification-db
+  plugin-qualification-db's qualification store spec) holds no description, and this store holds no qualification figure.
 - Not a toolkit file. A MOD GUI, an LV2 complement bundle and an LV2 desktop UI bundle are generated from the store.
   They are shipped, STAGED and key-gated, only for the KNOWN plugin sets of two packages (`omx-plugins-gui`,
   `omx-zynthian-gui`), and a host generates them locally for every other plugin and for a non-default look (section 6).
@@ -47,7 +47,7 @@ runs once per plugin and layer, and each host generates its toolkit files from t
 
 | file | path | shipped or written by | opened |
 | --- | --- | --- | --- |
-| base | `/usr/share/omx/panel/panel.sqlite` | the noarch package `omx-panel-descriptions`, built centrally (section 6) | read only, immutable |
+| base | `/usr/share/omx/panel/panel.sqlite` | the noarch package `omx-panel-db-base`, built centrally (section 6) | read only, immutable |
 | system layer | `/var/lib/omx/panel/panel.sqlite` | a writer run as root or as a system service | read only by readers; read-write by the writer only |
 | user layer | `<home>/.local/share/omx/panel/panel.sqlite`, `<home>` from `getpwuid(geteuid())`; `XDG_DATA_HOME` is not read | a writer run as that user | the same |
 | the DDL | `schema/panel.sql` in this repository | read by the writer when it builds the base or creates a layer | |
@@ -69,7 +69,7 @@ layer reaches every user and a user's own entry sits above it. The owner decided
   `XDG_DATA_HOME`, not `HOME`, not `OMX_CONTRACT_PATH`.
 - `omx_panel_store_open_at(base, system, user, contract_dir)` takes the four places. Its header says TEST AND COMMAND
   ONLY, and no production binary calls it.
-- The command `omx-panel-store` takes `--base`, `--system`, `--user` and `--contract-dir`, and when a flag is absent
+- The command `omx-panel-db` takes `--base`, `--system`, `--user` and `--contract-dir`, and when a flag is absent
   reads `OMX_PANEL_STORE_BASE`, `OMX_PANEL_STORE_SYSTEM`, `OMX_PANEL_STORE_USER` and `OMX_CONTRACT_PATH`, then the
   installed places. Only the command and the tests read these variables.
 - The base builder takes its input and `--out` as required flags and reads no variable.
@@ -315,8 +315,8 @@ A merged answer (a layer over the base) comes from each store's reader; the two 
 
 ## 5. Reader and writer
 
-**Language: C.** One library, `libomx-panel-store.so.0`, header `<omx-panel/store.h>`, pkg-config
-`omx-panel-store`, built in a NEW directory `store/` beside `renderer/`, with the export map and ABI file of the
+**Language: C.** One library, `libomx-panel-db.so.0`, header `<omx-panel/db.h>`, pkg-config
+`omx-panel-db`, built in a NEW directory `store/` beside `renderer/`, with the export map and ABI file of the
 renderer (`renderer/src/exports.map`, `renderer/abi/`). Its soname stays `.so.0` through development.
 
 ```c
@@ -382,12 +382,12 @@ store has:
 
 | Client | Door |
 |---|---|
-| plugin-hostd, a plugin window, the LV2 desktop UI, any C program | link `omx-panel-store` |
-| Zynthian, a Python tool | `omx_panel_store.py`, ctypes on `libomx-panel-store.so.0`, in `python3-omx-panel-store`; it holds no rule |
-| omx-panel's own tools, the console's server (Node.js) | the command `omx-panel-store get --json` and `put` (stdin), one call per plugin or per run: Node.js 18, this package's floor (`package.json` `engines`), has no SQLite, as the qualification store's ruling 4 found |
+| plugin-hostd, a plugin window, the LV2 desktop UI, any C program | link `omx-panel-db` |
+| Zynthian, a Python tool | `omx_panel_store.py`, ctypes on `libomx-panel-db.so.0`, in `python3-omx-panel-db`; it holds no rule |
+| omx-panel's own tools, the console's server (Node.js) | the command `omx-panel-db get --json` and `put` (stdin), one call per plugin or per run: Node.js 18, this package's floor (`package.json` `engines`), has no SQLite, as the qualification store's ruling 4 found |
 | a browser | none: a browser has no store; the console serves the description |
 
-**The command** `omx-panel-store`: `get --sha256 .. --format .. --uri .. --json` (the entry and its layer), `put
+**The command** `omx-panel-db`: `get --sha256 .. --format .. --uri .. --json` (the entry and its layer), `put
 --sha256 .. --format .. --uri ..` (the entry as JSON on stdin, into the layer of the effective uid), `remove`, `check`
 (opens every layer, prints `ok` or the code), `build --out <file> --built-from <commit>` (the base from the derived
 entries on stdin, section 6), `rules` (prints `OMX_PANEL_RULES_VERSION`, the one place a derivation outside C reads it from, so the `rules` an
@@ -421,7 +421,7 @@ omx-panel describe --plugin <target> [--descriptor <file>] [--sha256 <hex>] --st
 store first and prints the entry it finds, writing nothing. Else it takes the descriptor given, or finds one in
 `omx-modgui-sync`'s order (the installed declaration, the descriptor directories, `plugin-hostd-probe describe`,
 `bin/omx-modgui-sync:16-19`), infers the LV2 groups as `tools/lv2-complement.mjs:227-228` does, derives the description
-over them (section 3.4), writes the entry through `omx-panel-store put` and prints it. `--sha256` is the binary's hash
+over them (section 3.4), writes the entry through `omx-panel-db put` and prints it. `--sha256` is the binary's hash
 when the caller has it; else the command hashes the binary by the same rule. One plugin, never a scan.
 
 Ruled with lane 3 (2026-11-24), the call's details:
@@ -430,7 +430,7 @@ Ruled with lane 3 (2026-11-24), the call's details:
   quietly writes nothing.
 - An LV2 target's bundle is the first on `LV2_PATH` (else plugin-hostd's list, `/usr/lib64/lv2:/usr/lib/lv2:/usr/local/lib/lv2`)
   whose manifest declares the URI; its binary is the bundle's `lv2:binary` for it, its `source` the bundle
-  (`omx-panel-store source --format lv2 --path <bundle>`). A CLAP target's binary is its path, its `source` the descriptor.
+  (`omx-panel-db source --format lv2 --path <bundle>`). A CLAP target's binary is its path, its `source` the descriptor.
 - The groups are `tools/lv2-complement.mjs`'s verdict for that one plugin (`verdictOf`, the function `planBundle` runs per
   plugin), so the complement and the store hold one inference. An inference rule is stored as its `PANEL_GROUP_RULES`
   word (rule 1 `own` to rule 6 `modgui`, a repeated instance's group `instance`); `declared` is 1 for `own` only.
@@ -458,7 +458,7 @@ Ruled with lane 4 (2026-11-24), the generators and the pass:
 - **`omx-panel-sync`**, the one pass: each LV2 plugin on `LV2_PATH`, `omx-panel describe --plugin lv2:<uri> --store`
   once; then the prune; then `omx-complement-sync` and `omx-modgui-sync`, each from `PATH`. Exit 0 when every step
   did, 1 naming each step that did not. It never runs `systemctl`.
-- **The prune.** `omx-panel-store list` prints the keys of the layer of the effective uid (`sha256`, `format`, `uri`,
+- **The prune.** `omx-panel-db list` prints the keys of the layer of the effective uid (`sha256`, `format`, `uri`,
   tab-separated, one per line). The pass removes from that layer each `lv2` key that is not installed now: no bundle on
   `LV2_PATH` declares the URI, or its binary's SHA-256 is another. No other layer is opened for writing. CLAP keys are
   not pruned until the pass enumerates CLAP plugins (it does not in this lane).
@@ -529,19 +529,19 @@ only: no environment variable is read.
 
 ### The base is built centrally
 
-`omx-panel-store build` writes the base from a directory of inputs (each a descriptor with its plugin key, and for an LV2
+`omx-panel-db build` writes the base from a directory of inputs (each a descriptor with its plugin key, and for an LV2
 plugin its bundle's TTL), running the same derivation per input. It follows the qualification store's migration rules
 (its section 5): a new file each run, inputs in byte order of their paths, rows in a fixed order, `journal_mode`
 `DELETE`, `page_size` 4096, `VACUUM`, `user_version` last, written to a temporary file and renamed only when complete;
 row-identical everywhere and byte-identical with the same SQLite; `built_from` from git or a substituted `BUILT_FROM.txt`
-file, refused as `built-from-unknown` when neither. The package `omx-panel-descriptions` is noarch: a key carries its
+file, refused as `built-from-unknown` when neither. The package `omx-panel-db-base` is noarch: a key carries its
 binary's hash, so one file serves every architecture. Its inputs (the reference sets' descriptors and TTL) live with the base package's build in omx-panel (section 14, 2).
 
 Ruled with lane 5 (2026-11-24), the builder and the package:
 
 - **Two halves, as for every write.** The derivation is omx-panel's JavaScript and the writer is C, so
   `omx-panel base --in <dir> --out <file>` derives each input's entry (the same `describeStored`, verdict and codec as
-  `describe --plugin --store`) and hands them to `omx-panel-store build --out <file> --built-from <commit>`, which takes
+  `describe --plugin --store`) and hands them to `omx-panel-db build --out <file> --built-from <commit>`, which takes
   them as a JSON array on stdin (`[{ sha256, format, uri, entry }]`) and writes the base: a new file, `page_size` 4096,
   `journal_mode` `DELETE`, the entries in key order (`sha256`, `format`, `uri`), `VACUUM`, `user_version` last, written
   beside `<file>` and renamed only when complete. Every word is checked as a put checks it.
@@ -552,8 +552,8 @@ Ruled with lane 5 (2026-11-24), the builder and the package:
   `export-subst`), else `git rev-parse HEAD` of the inputs' tree, else the build is refused `built-from-unknown`.
 - **This lane ships `base/inputs/` empty.** An empty base is a base: the store opens, and the generators and plugin-hostd
   read it. The reference sets' inputs arrive with their sets (lanes 15 and 16).
-- **The package** `omx-panel-descriptions` (RPM `BuildArch: noarch`, DEB `Architecture: all`) holds
-  `/usr/share/omx/panel/panel.sqlite` and nothing else; `omx-panel-store` recommends it.
+- **The package** `omx-panel-db-base` (RPM `BuildArch: noarch`, DEB `Architecture: all`) holds
+  `/usr/share/omx/panel/panel.sqlite` and nothing else; `omx-panel-db` recommends it.
 
 ### No unit is needed
 
@@ -691,10 +691,10 @@ happens say instead that the work runs on a direct call and that the unit is a b
 
 ### omx-panel
 
-The store (`schema/panel.sql`, `store/`, `omx-panel-store`, `python3-omx-panel-store`); `omx-panel gui-stage`; the
+The store (`schema/panel.sql`, `store/`, `omx-panel-db`, `python3-omx-panel-db`); `omx-panel gui-stage`; the
 staged-activation step of `omx-modgui-sync`, `omx-complement-sync` and `omx-lv2ui-sync` (section 6); `omx-panel describe --plugin
 --store`; the generators reading the store; `omx-panel-sync`; `omx-lv2ui-sync` and the generic UI library; the window's
-Wayland backend; the base builder and `omx-panel-descriptions`; the NEW `panel` items `PANEL_GROUP_OUTCOMES`,
+Wayland backend; the base builder and `omx-panel-db-base`; the NEW `panel` items `PANEL_GROUP_OUTCOMES`,
 `PANEL_GROUP_REASONS`, `PANEL_GROUP_RULES` (the words `tools/group-infer.mjs` and `tools/group-model.mjs` write today)
 and `PANEL_STORE_CODES`; the texts and tests of section 10.
 
@@ -728,10 +728,10 @@ sweep, cost, latency, descriptor, the distributed record when one applies), into
 same lock as a scan so a scan and a single call never measure at once (assumption: the sync has a lock to share; the
 lane checks). It never scans. After the qualification store's consumer switch it writes that store's layer.
 
-### plugin-db-qualification
+### plugin-qualification-db
 
 Its spec names `plugin-qualify-sync of that user` and `plugin-qualify-sync --system` as the only writers of the two
-layers, both "after the consumer switch" (plugin-db-qualification's qualification store spec, its section 2 table). plugin-hostd's ask writes a
+layers, both "after the consumer switch" (plugin-qualification-db's qualification store spec, its section 2 table). plugin-hostd's ask writes a
 layer through plugin-qualify's single-plugin call, run by another program. The spec's section 2 names the writer as
 plugin-qualify's one writer module, called by a scan or by `--plugin`, for one plugin, in the scope of the caller's
 uid; its section 6 adds that plugin-hostd starts a writer process for one plugin, which is no read ("it must not start a
@@ -745,7 +745,7 @@ branch `openmixer`); the Tk drawing is zynthian-ui#93's. The pages and the skin 
 
 The door for a client that is not Node.js is `omx-panel describe --stored <answer.json> --format <lv2|clap> [--skin <file>]
 [--remote <file>] [--pages [--per-page N]]` (omx-panel#220, the call zynthian-ui#99 makes). `<answer.json>` is the answer
-`omx-panel-store get --json` prints, read by `storedOf` and cut by `describeFromStored`: the output is `describe`'s, `{
+`omx-panel-db get --json` prints, read by `storedOf` and cut by `describeFromStored`: the output is `describe`'s, `{
 description, refusals }`, or the pages alone with `--pages`. It reads no descriptor and no other file, so `--descriptor`,
 `--panel`, `--ns` and `--plugin` beside it are usage errors (exit 2). A refused entry (`body` null) prints its `refused`
 code and its sentence and exits 1, as a refused derivation does; the plugin a sentence names is the answer's file, since
@@ -780,7 +780,7 @@ store holds; it reacts to `description_changed`.
 | `ask_unknown` (a plugin-hostd setting) | plugin-hostd | plugin-hostd | plugin-hostd | the person configuring it |
 | the `add` word `ask` / `no-ask`, the verb `description_get`, the event `description_changed`, and the codes they answer (today's `-529` `DESCRIPTOR_ABSENT` and `-530` `DESCRIPTOR_PENDING`, `doc/protocol.md:843-844`, widened to the store, or new codes) | plugin-hostd-protocol (its table, grammar and header) | plugin-hostd | plugin-hostd-protocol | the console, Zynthian |
 | `plugin-qualify-sync --plugin` | plugin-qualify | plugin-qualify | plugin-qualify | plugin-hostd |
-| the qualification store's writers | plugin-db-qualification | plugin-qualify | plugin-db-qualification (spec), plugin-qualify (code) | |
+| the qualification store's writers | plugin-qualification-db | plugin-qualify | plugin-qualification-db (spec), plugin-qualify (code) | |
 
 ## 13. Lanes
 
@@ -807,12 +807,12 @@ the run in the PR body, then the commits that turn it green.
    no systemd. Red: a fixture store whose entry's groups differ from what the rules infer makes the complement write
    the store's groups (red today: it infers); the pass runs with no `systemctl` on the path; an entry of a plugin no longer installed is pruned from the layer
    the pass writes, and a lower layer's is not touched; section 10's texts.
-5. **omx-panel: the base and `omx-panel-descriptions`.** Proves: reproducible, noarch. Red: two builds give the same
+5. **omx-panel: the base and `omx-panel-db-base`.** Proves: reproducible, noarch. Red: two builds give the same
    sorted dump and bytes; the package holds `/usr/share/omx/panel/panel.sqlite` at `layer` 0 with `built_from`.
 6. **plugin-qualify: `plugin-qualify-sync --plugin`.** Proves: one plugin, never a scan. Red: two fixture plugins on the
    search path, `--plugin A` gives A a record, a pin and a descriptor and B none; a run as non-root writes no system path; the record is marked measured under load when
    the call is told the engine runs, and the planner fixture reads its cost as unknown.
-7. **plugin-db-qualification: the writer clause of its section 2 and 6.** A spec change, with plugin-qualify's lane 6.
+7. **plugin-qualification-db: the writer clause of its section 2 and 6.** A spec change, with plugin-qualify's lane 6.
    Its red is lane 6's.
 8. **plugin-hostd-protocol: the ask's words.** Proves: the protocol states them before plugin-hostd answers them. The
    `add` word `ask` / `no-ask`, the verb `description_get`, the event `description_changed` in the table, the grammar

@@ -73,41 +73,53 @@ Description: omx-panel renderer, development files
  libomx-panel-render.so link and the omx-panel-render pkg-config file, to
  build against the omx-panel renderer and its gesture reference.
 
-Package: libomx-panel-store0
+Package: libomx-panel-db0
 Section: libs
 Architecture: any
 Multi-Arch: same
 Depends: ${shlibs:Depends}, ${misc:Depends}, omx-panel-contract (= ${source:Version})
+# renamed from libomx-panel-store0 (owner 2026-11-28): this upgrade path is for one release; it goes in the next one
+Breaks: libomx-panel-store0 (<< ${binary:Version})
+Replaces: libomx-panel-store0 (<< ${binary:Version})
 Description: descriptions store of panel descriptions, the library
- libomx-panel-store.so.0 reads and writes the descriptions store: the base,
+ libomx-panel-db.so.0 reads and writes the descriptions store: the base,
  the system layer and the user layer of panel.sqlite, merged in that order of
  precedence, its words checked against the panel domain.
 
-Package: libomx-panel-store-dev
+Package: libomx-panel-db-dev
 Section: libdevel
 Architecture: any
 Multi-Arch: same
-Depends: libomx-panel-store0 (= ${binary:Version}), libsqlite3-dev (>= 3.38.0~), libcjson-dev, libomx-domain-dev, ${misc:Depends}
+Depends: libomx-panel-db0 (= ${binary:Version}), libsqlite3-dev (>= 3.38.0~), libcjson-dev, libomx-domain-dev, ${misc:Depends}
+# renamed from libomx-panel-store-dev (owner 2026-11-28): this upgrade path is for one release; it goes in the next one
+Breaks: libomx-panel-store-dev (<< ${binary:Version})
+Replaces: libomx-panel-store-dev (<< ${binary:Version})
 Description: descriptions store of panel descriptions, development files
- The header omx-panel/store.h, the libomx-panel-store.so link, the
- omx-panel-store pkg-config file and the store's DDL (panel.sql), to build
+ The header omx-panel/db.h, the libomx-panel-db.so link, the
+ omx-panel-db pkg-config file and the store's DDL (panel.sql), to build
  against the descriptions store.
 
-Package: omx-panel-store
+Package: omx-panel-db
 Architecture: any
 Multi-Arch: foreign
 Depends: ${shlibs:Depends}, ${misc:Depends}, omx-panel-contract (= ${source:Version})
-Recommends: omx-panel-descriptions
+Recommends: omx-panel-db-base
+# renamed from omx-panel-store (owner 2026-11-28): this upgrade path is for one release; it goes in the next one
+Breaks: omx-panel-store (<< ${binary:Version})
+Replaces: omx-panel-store (<< ${binary:Version})
 Description: descriptions store of panel descriptions, the command
- The command omx-panel-store gets, puts and removes an entry of the
+ The command omx-panel-db gets, puts and removes an entry of the
  descriptions store (the base, the system layer and the user layer of
  panel.sqlite) and checks the layers; omx-panel's tools and the console's
  server call it.
 
-Package: omx-panel-descriptions
+Package: omx-panel-db-base
 Architecture: all
 Multi-Arch: foreign
 Depends: ${misc:Depends}
+# renamed from omx-panel-descriptions (owner 2026-11-28): this upgrade path is for one release; it goes in the next one
+Breaks: omx-panel-descriptions (<< ${binary:Version})
+Replaces: omx-panel-descriptions (<< ${binary:Version})
 Description: descriptions store of panel descriptions, the base
  The base of the descriptions store, /usr/share/omx/panel/panel.sqlite: each
  reference plugin's panel description and port groups, derived once, keyed by

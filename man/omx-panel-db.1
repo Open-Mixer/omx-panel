@@ -2,31 +2,31 @@
 .\" Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 .TH OMX-PANEL-STORE 1 "2026-11-20" "omx-panel" "User Commands"
 .SH NAME
-omx-panel-store \- read and write the descriptions store of panel descriptions
+omx-panel-db \- read and write the descriptions store of panel descriptions
 .SH SYNOPSIS
-.B omx-panel-store get
+.B omx-panel-db get
 .BI --sha256 " H" " --format " F " --uri " U " --source " H
 .RB [ --rules
 .IR N ]
 .B --json
 .br
-.B omx-panel-store put
+.B omx-panel-db put
 .BI --sha256 " H" " --format " F " --uri " U
 .br
-.B omx-panel-store remove
+.B omx-panel-db remove
 .BI --sha256 " H" " --format " F " --uri " U
 .br
-.B omx-panel-store list
+.B omx-panel-db list
 .br
-.B omx-panel-store check
+.B omx-panel-db check
 .br
-.B omx-panel-store source
+.B omx-panel-db source
 .BI --format " lv2|clap" " --path " P
 .br
-.B omx-panel-store places
+.B omx-panel-db places
 .BI --production " user|system"
 .br
-.B omx-panel-store rules
+.B omx-panel-db rules
 .SH DESCRIPTION
 The descriptions store holds a panel description per plugin in three files panel.sqlite: the base
 (/usr/share/omx/panel/panel.sqlite, read only), the system layer (/var/lib/omx/panel/panel.sqlite) and the user layer
@@ -54,8 +54,8 @@ the files of a scope.
 .B rules
 prints OMX_PANEL_RULES_VERSION, the rules version a derived entry is put with and the reader holds current.
 .PP
-The command is a door of libomx-panel-store.so.0, which holds every rule. The schema a layer is created with is
-compiled in; /usr/share/omx-panel-store/panel.sql, in the development package, is the same text.
+The command is a door of libomx-panel-db.so.0, which holds every rule. The schema a layer is created with is
+compiled in; /usr/share/omx-panel-db/panel.sql, in the development package, is the same text.
 .SH OPTIONS
 .TP
 .BI --scope " user|system" ", --base " F ", --system " F ", --user " F ", --contract-dir " D

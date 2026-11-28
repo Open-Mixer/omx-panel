@@ -17,9 +17,9 @@ const pkg = execFileSync('pkg-config', ['--cflags', '--libs', 'sqlite3', 'libcjs
 
 /** The reader's tests (the reader's and the writer's files, not this one) run against a command built from `source`: their exit status. */
 function against(t, source, extra = {}) {
-  const dir = tmp(t, 'omx-panel-store-sab-');
+  const dir = tmp(t, 'omx-panel-db-sab-');
   writeFileSync(join(dir, 'store.c'), source);
-  const cmd = join(dir, 'omx-panel-store');
+  const cmd = join(dir, 'omx-panel-db');
   execFileSync('cc', ['-std=c11', '-O1', '-Wall', '-Wno-unused-function', `-I${join(STORE, 'include')}`, `-I${join(STORE, 'src')}`, `-I${join(STORE, 'build')}`,
     '-o', cmd, join(dir, 'store.c'), join(STORE, 'src', 'cli.c'), ...pkg], { stdio: ['ignore', 'pipe', 'pipe'] });
   return spawnSync(process.execPath, ['--no-warnings', '--test', '--test-concurrency=2', join(STORE, 'test', 'store.test.mjs'), join(STORE, 'test', 'writer.test.mjs')], { encoding: 'utf8', env: { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== 'NODE_TEST_CONTEXT')), OMX_PANEL_STORE_TEST_CMD: cmd, ...extra } }).status;
@@ -51,7 +51,7 @@ test('sabotage: the update trigger is dropped from the DDL', (t) => {
   const ddl = readFileSync(join(STORE, '..', 'schema', 'panel.sql'), 'utf8');
   const cut = ddl.replace(/CREATE TRIGGER description_control_not_refused_update[\s\S]*?END;\n/, '');
   assert.notEqual(cut, ddl, 'the injection lands');
-  const dir = tmp(t, 'omx-panel-store-sab-');
+  const dir = tmp(t, 'omx-panel-db-sab-');
   writeFileSync(join(dir, 'panel.sql'), cut);
   assert.notEqual(against(t, SOURCE, { OMX_PANEL_STORE_TEST_SCHEMA: join(dir, 'panel.sql') }), 0, 'the DDL test catches it');
 });

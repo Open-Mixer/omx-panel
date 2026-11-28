@@ -15,10 +15,10 @@ For each installed LV2 bundle on the LV2 search list holding a plugin whose port
 .B omx-panel complement
 infers with confidence, writes a bundle named omx-complement-<bundle>.lv2 in MODGUI_DIR. It restates every TTL file lilv reads for the installed bundle, statement for statement, keeps lv2:binary pointing at the installed library, raises each plugin's lv2:microVersion by one (lv2:minorVersion unchanged), and adds the group nodes (lv2:symbol, lv2:name, lv2:displayPriority) and pg:group on each grouped port. lilv then loads it in place of the installed bundle. Every other file of the installed bundle is linked in, so a plugin that reads its own files finds them.
 .PP
-The groups are the descriptions store's (omx-panel-store): each plugin's entry is read by
+The groups are the descriptions store's (omx-panel-db): each plugin's entry is read by
 .BR "omx-panel describe \-\-plugin \-\-store" ,
 which derives and writes it first when no layer holds it, and the groups it holds are written, never an inference of a
-key the store holds. With no store (omx-panel-store not installed, or no base) the groups are inferred, as the run says
+key the store holds. With no store (omx-panel-db not installed, or no base) the groups are inferred, as the run says
 once; a plugin with no descriptor to derive an entry from is inferred from its TTL and counted.
 .PP
 The installed bundle is never touched. Deleting the written bundle is the whole removal: lilv loads the installed one again.

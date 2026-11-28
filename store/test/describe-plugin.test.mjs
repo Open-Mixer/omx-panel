@@ -126,7 +126,7 @@ test('the fixture world holds two plugins, so "only the named one" has another t
   assert.equal(readdirSync(w.scans).length, 2);
 });
 
-test('omx-panel-store rules prints the header\'s OMX_PANEL_RULES_VERSION, the rules a derived entry is put with', () => {
+test('omx-panel-db rules prints the header\'s OMX_PANEL_RULES_VERSION, the rules a derived entry is put with', () => {
   const r = run(['rules']);
   assert.equal(r.status, 0, r.stderr);
   assert.equal(r.stdout, `${RULES}\n`);

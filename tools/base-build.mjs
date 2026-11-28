@@ -5,7 +5,7 @@
  * (docs/descriptions-store.md section 6, lane 5). Each input directory (in byte order of its name) holds `key.json`
  * ({ sha256, format, uri }: the reference set's binary), `descriptor.json`, and for an LV2 plugin `bundle/` (its manifest
  * and TTL). Each entry is the one derivation every producer makes (`deriveEntry`), its source the store's hash of the
- * input as installed; the entries go to `omx-panel-store build`, which writes the file. `built_from` is the BUILT_FROM.txt
+ * input as installed; the entries go to `omx-panel-db build`, which writes the file. `built_from` is the BUILT_FROM.txt
  * beside the inputs when `git archive` substituted it, else the commit git says the inputs are at, else the build is
  * refused `built-from-unknown`.
  */

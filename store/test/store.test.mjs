@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * The descriptions store's reader (docs/descriptions-store.md, lane 1): three layers merged whole, scopes, one schema
- * version, the words checked against their domains, stale entries skipped. Every test runs the command `omx-panel-store`
+ * version, the words checked against their domains, stale entries skipped. Every test runs the command `omx-panel-db`
  * (the reader and the writer in C, behind it) over fixture stores in a scratch directory.
  */
 import assert from 'node:assert/strict';

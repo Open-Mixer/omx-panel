@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 #
-# The ABI of include/omx-panel/store.h in libomx-panel-store.so.0: each exported function with the symbol
+# The ABI of include/omx-panel/db.h in libomx-panel-db.so.0: each exported function with the symbol
 # version it is bound to, one per line, and its C prototype after the colon. Adding a line is a minor addition; changing or
 # removing one moves SOVERSION (store/Makefile), which stays 0 through development. test/shared.test.mjs holds this file to
 # the header, to src/exports.map and to the built library's dynamic symbols, in both directions.

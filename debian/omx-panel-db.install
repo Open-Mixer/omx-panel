@@ -1,3 +1,4 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-usr/lib/*/libomx-panel-store.so.0
+usr/bin/omx-panel-db
+usr/share/man/man1/omx-panel-db.1

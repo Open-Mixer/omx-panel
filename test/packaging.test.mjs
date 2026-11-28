@@ -60,7 +60,7 @@ test('the npm package exports the gesture parity scripts by name', () => {
 });
 
 // The console's server is a Node.js client of the descriptions store (docs/descriptions-store.md section 5, "The doors";
-// section 9): it reads an entry with `omx-panel-store get --json` and cuts it with describeFromStored (`./describe`). The
+// section 9): it reads an entry with `omx-panel-db get --json` and cuts it with describeFromStored (`./describe`). The
 // answer becomes what describeFromStored reads through storedOf, the one codec (tools/store-entry.mjs), so the package
 // exports it by name and a client never keeps a copy of the codec.
 test('the npm package exports the store codec by name, so a Node.js client reads an entry with the one storedOf', async () => {

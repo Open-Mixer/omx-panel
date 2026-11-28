@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * The base, built centrally (docs/descriptions-store.md section 6 and lane 5): `omx-panel base --in <inputs> --out
- * <file>` derives each input's entry and `omx-panel-store build` writes them. Reproducible: two builds of the same
+ * <file>` derives each input's entry and `omx-panel-db build` writes them. Reproducible: two builds of the same
  * inputs, in two directories, give the same sorted dump and the same bytes. The file is layer 0 with `built_from`, page
  * size 4096, a DELETE journal and the schema's user_version, and the reader reads each entry from it, the LV2 input
  * with the groups the complement infers over its TTL. `built_from` comes from BUILT_FROM.txt, else git, else the build is

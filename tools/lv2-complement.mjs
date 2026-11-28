@@ -815,7 +815,7 @@ async function main(argv) {
   const { storeVerdicts } = await import('./describe-plugin.mjs');
   const noWrite = opts.dryRun || opts.check;
   const stored = storeVerdicts({ derive: !noWrite, onNoEntry: (uri, why) => { counts.noEntry++; say(`no stored entry for ${uri}, inferred from its TTL: ${why}`); } });
-  if (!stored) say('no descriptions store (no omx-panel-store, or no base): the groups are inferred, as before');
+  if (!stored) say('no descriptions store (no omx-panel-db, or no base): the groups are inferred, as before');
   const result = sync({ lv2Path: opts.lv2Path, outDir, stateDir: resolve(opts.state ?? tmpdir()), dryRun: opts.dryRun, check: opts.check, verbose: opts.verbose, only: opts.only, log: say, verdictOf: stored ?? undefined });
   result.counts.noEntry = counts.noEntry;
   say(summary(result, opts.dryRun || opts.check));
