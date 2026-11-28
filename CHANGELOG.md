@@ -256,7 +256,8 @@
 
 - 0.17.4: a page is named by the plugin's declared section and group labels (Gate, Gate 2/3, EQ: EQ 1; a page of several
   groups by its first and last group), declared pages run on as one numbered run, and the plugin's own declared Easy page
-  is the one Easy page (#296, #298). The deb recommends python3-lilv again, as the RPM does; Debian is trixie only.
+  is the one Easy page (#296, #298). The names move describe's output for the same input, so the derivation's rules are
+  version 6 and a derived entry stored at rules 5 is derived again. The deb recommends python3-lilv again, as the RPM does; Debian is trixie only.
 
 - 0.17.3: a served panel's display kind is the number omx-clap-scan prints (omx-clap-core keeps no panel words), read as its `PANEL_DISPLAY_KINDS` word and a display source as its `PANEL_DISPLAY_SOURCES` word (#286); a number the item lacks is refused by name. describe refused every family display of the omx-plugins 0.21.1 CLAPs (`a family display of kind 1 has no section graph here`), so the Pi drew no curve. omx-panel-descriptions carries a prebuilt base for the 34 omx-plugins in both formats, LV2 and CLAP; omx-panel sync lists CLAP plugins, and its pass runs on `omx-panel-sync.path` and `omx-panel-sync.timer` of its own (#284). Floors unchanged.
 

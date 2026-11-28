@@ -41,3 +41,9 @@ test('describe cuts no page screen of zero visible items and puts a band\'s plac
   assert.ok(description.pages.every((p) => p.ids.some((id) => id !== null)), 'every screen shows a control');
   assert.ok(rules >= 3, `the page cut moved for the same input after rules 2 (#149's display axis): OMX_PANEL_RULES_VERSION is ${rules}, it must be at least 3`);
 });
+
+test('describe names a page by its declared section label, numbered k/N (#296), so a derived entry stored at rules 5 is stale', () => {
+  const names = describe(descriptor).description.pages.map((p) => p.pageName);
+  assert.deepEqual(names.slice(0, 3), ['Easy', 'Controls', 'Controls 2/6'], 'the pages of the one section run Controls, Controls 2/6, ...');
+  assert.ok(rules >= 6, `page names moved for the same input after rules 5 (first and last control's labels to the section's label, k/N): OMX_PANEL_RULES_VERSION is ${rules}, it must be at least 6`);
+});
