@@ -72,6 +72,12 @@ omx-panel \- check a skin package for an OpenMixer plugin panel
 .IR S ]
 .RB [ \-\-style
 .IR style ]
+.br
+.B omx-panel
+.B skin
+.B \-\-library tk
+.RI ( skin-id " | " skin-directory " | "
+.BR \-\-list )
 .SH DESCRIPTION
 .B omx-panel describe
 prints the panel description of a descriptor and its refusals as JSON; with
@@ -154,6 +160,27 @@ picture's width and height. The renderer is
 else the one on the path; the look is the package's, in its default style unless
 .B \-\-style
 names another of its styles.
+.PP
+.B omx-panel skin \-\-library tk
+renders a house skin's
+.B tk
+file
+.RI ( skins/ skin-id /tk.json ,
+or the
+.I tk.json
+of the directory named) into the Zynthian look preset zynthian-sys installs as
+.IR config/ui-looks/ skin-id .sh :
+its title, two generated lines, the pin (the sha-256 of its KEY=value lines) and one
+.B export
+per token, in the order
+.I schema/tk-skin.json
+declares them. The same skin prints the same bytes. A skin missing a token, carrying one the declaration does not
+know, a value off its type or range, or a Tk drawing token while it draws stock, is refused by the token's name and
+nothing is printed (exit 1).
+.B \-\-list
+prints the ids of the skins that carry a
+.B tk
+file.
 .SH EXIT STATUS
 .TP
 .B 0

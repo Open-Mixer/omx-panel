@@ -100,6 +100,25 @@ test('an envelope is drawn from its points: a 20 ms gap, then a straight decay t
   assert.ok(near(px, at(1020, -60, 1020), 2.5), 'the end at 1020 ms on the floor');
 });
 
+test("an onset as omx-dsp answers it, two anchors at one time (a vertical step at the predelay), is drawn", () => {
+  // omx-dsp's omx_curve_time: 'the onset's two anchors on top when it falls inside', its x ascending as x[i-1] <= x[i]. On
+  // Zynthian (2026-11-28) omx-reverb at Predelay 30 ms answered 0,-60 ... 30.00,-60.00 30.00,-10.46 ... and the renderer
+  // refused the whole envelope (x not ascending strictly): the reverb's display was an empty frame for any predelay above 0.
+  const dir = scratch();
+  const x = [0, 20, 20, 1020], y = [-60, -60, 0, -60];
+  const { desc, state } = withData(dir, { curves: { 0: { x, y } } });
+  const px = strokes(render(desc, state), FRAME);
+  assert.ok(near(px, at(20, 0, 1020)), 'the onset at 20 ms, 0 dB');
+  assert.ok(near(px, at(20, -30, 1020)), 'the step is drawn up from the floor at 20 ms');
+  assert.ok(near(px, at(520, -30, 1020)), 'half way down at 520 ms');
+});
+
+test('an envelope whose time goes back is refused', () => {
+  const dir = scratch();
+  const { desc, state } = withData(dir, { curves: { 0: { x: [0, 20, 19, 1020], y: [-60, -60, 0, -60] } } });
+  assert.throws(() => render(desc, state), /./);
+});
+
 test('a level above 0 dB raises the window to the next 6 dB; the stems and the envelope share one axis', () => {
   const dir = scratch();
   const { desc, state } = withData(dir, { stems: { 0: [{ x: 50, y: 3, shade: 1, letter: ' ' }] }, curves: { 0: { x: [0, 200], y: [0, -60] } } });

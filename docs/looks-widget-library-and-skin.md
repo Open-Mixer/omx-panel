@@ -6,7 +6,9 @@ Status: Accepted (owner, 2026-11-24). Design spec, not built. It designs within 
 and 2026-11-24 (section 1) and re-opens neither. A fact checked against a file names the file (this repository at
 `origin/devel`; zynthian-ui PR #114 and zynthian-sys PR #40 at their heads); a fact about the console is stated, not
 pointed at. Anything else is marked as an assumption. The ten decisions the first rulings left open are ruled in
-section 10.
+section 10. Amended 2026-11-28 (the owner, section 11): the `tk` library's skin file is GENERATED from a skin file this
+repository keeps, `skins/<skin id>/tk.json`, its words declared in `schema/tk-skin.json`; zynthian-sys commits the
+rendering and holds it equal. Section 11 is built; the rest is still design.
 
 A look today is four unrelated things: the console's `style` axis (`vintage | modern`, the console's
 `SURFACE_STYLES`), the MOD GUI's `modgui-look` setting (`vintage | console | 3d`,
@@ -31,6 +33,9 @@ quote): drawing belongs to each toolkit; the toolkits "share NO drawing and NO l
 everything is shared: the panel description, mappings, scale laws, units, gestures, value text, meters. And, in one
 line: "every client READS omx-panel's panel descriptions (layout data) and draws them with its own toolkit's
 libraries."
+
+**2026-11-28, the owner:** Zynthian's look configurable like a skin, delivered as pull requests: one skin definition,
+and everything generated from it (section 11).
 
 **Versioning** (omx-clap-core#123 and the house rule): a contract file is versioned WITH the package that ships it,
 and packages follow `0.MAJOR.MINOR-X`. No word in a contract file names a `since` past its package's version.
@@ -151,6 +156,11 @@ repository for `native` and `modgui`. Their form is the library's: `nuxt` a toke
 check validates it (every role it reads present, for every theme, accent and finish the user may pick; contrast
 floors; files under its own tree). omx-panel validates the shared part only.
 
+**Amended 2026-11-28 for `tk` (section 11):** the `tk` file's source is `skins/<skin id>/tk.json` in this repository,
+and `omx-panel skin --library tk <skin id>` renders the `ZYNTHIAN_UI_*` file zynthian-sys installs. zynthian-sys
+commits that rendering, never a hand edit of it. Only `tk` reads the file: no other library's tokens are in it and it
+is read by no other library, so the 11-19 split stands.
+
 ### 4.2 The plugin skin
 
 A plugin skin keeps every field it has. Its `look` field names a house skin id, and that is all a plugin skin says
@@ -236,7 +246,7 @@ skin falls back to.
 | `schema/look-roles.json`, `tools/look.json` | the `native` library's skin-file schema and its `default`/`vintage` files. The claim that the Zynthian UI and the console are held to them ends (11-19: no shared look tokens) |
 | `tools/look/console-vintage.json`, `tools/look-pin.mjs`, `tools/look/console-map.json` (`docs/modgui.md` "The map") | retired (decision 8): the MOD GUI's pin of the console's vintage tokens is shared look tokens under 11-19. The MOD GUI gets its own vintage file, holding the values the pin carries today as its own, and the console's `tokens.css` is no longer read by this repository |
 | zynthian-ui PR #114, the Tk vintage controller | re-scoped to `tk` style implementations: `knob: metal`, `on-off: toggle-switch` (its pill and thumb), `selector: segments`, `display: glass`, plus a `library.json`. The `ui_look == "vintage"` rebinding of the controller class goes: the controller picks each drawing from the skin's `styles`. The seven-token refusal stays, as the `tk` skin file's check. |
-| zynthian-sys PR #40, `config/ui-looks/openmixer-vintage.sh` | the vintage skin's `tk` file. Its "hand-kept" header becomes true by design: it is that library's own file, validated by `tk`'s check, no longer described as generated from the console's tokens. `stock.sh` is the `tk` file of the `stock` skin (decision 2). |
+| zynthian-sys PR #40, `config/ui-looks/openmixer-vintage.sh` | the vintage skin's `tk` file, `config/ui-looks/vintage.sh` (keyed by skin id), GENERATED from `skins/vintage/tk.json` (amended 2026-11-28, section 11): its "hand-kept" header and pin go, the generator writes both. `stock.sh` is the `tk` file of the `stock` skin (decision 2), generated from `skins/stock/tk.json`. |
 | the console's `SURFACE_STYLES`, the `data-style` stamp | the skin id; each `nuxt` atom draws the style its kind is mapped to |
 | `PANEL_LABELS` (PR #217) | unchanged: a style's words (`unheld`, a VU's scale legend) are keys there; a skin repaints, it never speaks |
 
@@ -298,3 +308,73 @@ The owner accepted this spec on 2026-11-24 with the answer beside each question.
 10. **The panel domain's own version line** (`contract.d/panel/panel.json` `info.version` 1.3.0): moves to omx-panel's
     `0.MAJOR.MINOR` with the `look` domain, under the versioned-with-its-package rule, or keeps its line.
    **RULED (owner, 2026-11-24):** yes: the panel domain moves to omx-panel's `0.MAJOR.MINOR` (omx-clap-core#123).
+
+## 11. The `tk` skin file, generated (owner, 2026-11-28)
+
+The owner asked for Zynthian's look to be configurable like a skin: one skin definition, and the Zynthian preset
+generated from it. Until 2026-11-28 the preset was a hand-kept file of zynthian-sys (`config/ui-looks/*.sh`, its header
+"hand-kept from the console tokens until their generator lands", a hand-kept sha-256 pin), and the Tk controller's
+geometry was constants in zynthian-ui's `zyngui/zynthian_gui_controller_tk.py` (the tick ring, the knurl, the cap, the
+marker's 12 degrees, the switch's pill). This section amends decision 4 for `tk` and only for `tk`.
+
+**Where it lives.** `skins/<skin id>/tk.json`, one per house skin `tk` ships (`stock`, `vintage`). The file holds:
+
+| Field | Meaning |
+|---|---|
+| `skin` | the skin id, the directory's name |
+| `library` | `tk` |
+| `contract` | the omx-panel `0.MAJOR.MINOR` of `schema/tk-skin.json` it was written against (section 4.3's rule) |
+| `title` | the preset's first line, the name the web configurator lists it by |
+| `values` | token name to value, every token the declaration requires of the skin and no other |
+
+**The words.** `schema/tk-skin.json` declares every token the `tk` library reads, once: its name (the `ZYNTHIAN_UI_*`
+variable zynthian-ui reads), its type (`colour`, `font`, `word` with its values, `number`, `integer`), its unit and range
+for a number, what it paints, the omx-panel release it arrived in (`since`), and who reads it: `ui` (every skin: the
+sixteen colours, the font, the six grid colours, `ZYNTHIAN_UI_LOOK`) or `tk-drawing` (the Tk controller drawing that
+`ZYNTHIAN_UI_LOOK=vintage` selects: its seven colours and its geometry). A skin that selects that drawing carries every
+`tk-drawing` token; a skin that draws `stock` carries none (stock reads none). The order of the declaration is the order
+of the preset's lines. Neither the generator nor its tests list a token: both read the declaration.
+
+The geometry tokens, each the constant it replaces (the vintage skin carries those values, so its drawing is unchanged):
+
+| Token | Vintage | Unit |
+|---|---|---|
+| `ZYNTHIAN_UI_KNOB_TRAVEL` | 270 | degrees, the pointer's travel centred on 12 o'clock |
+| `ZYNTHIAN_UI_KNOB_TICKS` | 11 | ticks on the ring, evenly over the travel |
+| `ZYNTHIAN_UI_KNOB_TICK_OUT`, `_TICK_IN` | 0.97, 0.86 | of the knob's radius |
+| `ZYNTHIAN_UI_KNOB_TICK_WIDTH` | 0.018 | of the knob's diameter |
+| `ZYNTHIAN_UI_KNOB_RIM` | 0.81 | of the radius |
+| `ZYNTHIAN_UI_KNOB_SHADE_DROP` | 1/48 (0.020833333333333332) | of the diameter, the drop shadow's offset |
+| `ZYNTHIAN_UI_KNOB_SHADE_ALPHA` | 128 | of 255 |
+| `ZYNTHIAN_UI_KNOB_KNURL`, `_KNURL_LINES` | 0.73, 24 | of the radius; lines round the knurl |
+| `ZYNTHIAN_UI_KNOB_CAP`, `_CAP_STEPS`, `_CAP_SHRINK` | 0.70, 24, 0.95 | of the radius; the gradient's discs; how far the last disc shrinks |
+| `ZYNTHIAN_UI_KNOB_CAP_FOCUS_X`, `_CAP_FOCUS_Y` | 0.35, 0.3 | of the cap's box, where its highlight sits |
+| `ZYNTHIAN_UI_KNOB_POINTER_FROM`, `_POINTER_TO` | 0.21, 0.63 | of the radius |
+| `ZYNTHIAN_UI_KNOB_POINTER_WIDTH`, `_POINTER_WALL` | 0.05, 0.025 | of the radius |
+| `ZYNTHIAN_UI_KNOB_POINTER_SHADE`, `_POINTER_LIGHT` | 0.5, 0.25 | the walls' mix toward black and white |
+| `ZYNTHIAN_UI_KNOB_MARKER_GAP`, `_MARKER_ARC`, `_MARKER_LINE` | 2, 12, 0.03 | px outside the tick ring; degrees; of the radius |
+| `ZYNTHIAN_UI_SWITCH_HEIGHT`, `_LENGTH`, `_RAISE`, `_THUMB_PAD`, `_TEXT_DROP` | 0.5, 2, 0.25, 2, 0.5 | of the radius; of the height; of the radius; px; of the radius |
+| `ZYNTHIAN_UI_SELECTOR_HEIGHT`, `_WIDTH`, `_RAISE`, `_CORNER`, `_INSET`, `_TEXT_DROP` | 0.5, 1.6, 0.25, 0.5, 2, 0.5 | of the radius; of the radius; of the radius; of the height; px; of the radius |
+| `ZYNTHIAN_UI_DISPLAY_WIDTH`, `_HEIGHT`, `_GRID`, `_GRID_INK`, `_INSET_OUTER`, `_INSET_INNER` | 1.8, 0.9, 12, 0.1, 0.5, 0.25 | of the radius; of the radius; px; the grid's mix toward the legend; the insets' mix toward black |
+| `ZYNTHIAN_UI_FRAME_WIDTH` | 2 | px, the selection frame |
+
+What stays code: the supersampling factor (how the face is anti-aliased, not how it looks) and the legibility floors (a
+pill or a strip is never under 8 px, a line never under 1 or 2 px).
+
+**The generator.** `omx-panel skin --library tk <skin id | skin directory>` prints the preset; `--list` prints the ids of
+the skins that carry a `tk` file. The preset is the format `sbin/omx-ui-look.sh` applies, byte for byte the same every
+time: the title line, two lines saying it is generated and from what, the pin (`# pin sha256:<hex> (sha256 of KEY=value
+lines below, in order)`, the generator's own sum), then `export KEY="value"` in the declaration's order. A skin is
+refused by name, nothing printed, exit 1: a token missing, a token the declaration does not know, a value off its type,
+values or range, a `tk-drawing` token in a skin that draws stock, a `skin` that is not its directory's name, a
+`contract` of another `0.MAJOR` or a later MINOR.
+
+**The consumers.** zynthian-sys commits each rendering as `config/ui-looks/<skin id>.sh` and holds it equal to the
+generator's output (red on a hand edit, red on a skin with no preset or a preset with no skin). zynthian-ui reads every
+`tk-drawing` token by its name and refuses, by name, a `vintage` preset short of one, as it refuses a short colour set:
+no default is filled in.
+
+**The console is not changed by this.** Its `tokens.css` is made by the console's own generator from its own source
+sheet and the roles this repository publishes (`schema/look-roles.json`, read through `emitLook`): the roles' values,
+the published look's axes and the font. Everything else of the sheet, the finishes' metal included, is the console's.
+Whether the `nuxt` file of a skin should also come from `skins/<skin id>/` is not ruled here.
