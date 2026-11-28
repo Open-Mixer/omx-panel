@@ -57,10 +57,12 @@ function rig() {
   const r = { dir, lv2: join(dir, 'lv2'), out: join(dir, 'modgui'), state: join(dir, 'state'), desc: join(dir, 'desc'), bin: join(dir, 'bin') };
   for (const d of [r.lv2, r.out, r.desc, r.bin]) mkdirSync(d, { recursive: true });
   symlinkSync(join(ROOT, 'dist/bin/omx-panel.mjs'), join(r.bin, 'omx-panel'));
-  r.run = (args = ['--no-scan'], lv2path = `${r.lv2}:${r.out}`, extra = {}) => {
+  // wrap: a command the sync runs under (its arguments, then the sync's path and its own)
+  r.run = (args = ['--no-scan'], lv2path = `${r.lv2}:${r.out}`, extra = {}, wrap = []) => {
     const env = { ...process.env, PATH: `${r.bin}:${process.env.PATH}`, LV2_PATH: lv2path, MODGUI_DIR: r.out, STATE_DIR: r.state, DESCRIPTOR_DIRS: r.desc, ...extra };
     if (lv2path === null) delete env.LV2_PATH; // null: the variable is not set
-    return spawnSync(SYNC, args, { encoding: 'utf8', env });
+    return wrap.length ? spawnSync(wrap[0], [...wrap.slice(1), SYNC, ...args], { encoding: 'utf8', env })
+      : spawnSync(SYNC, args, { encoding: 'utf8', env });
   };
   r.bundles = () => readdirSync(r.out).filter((n) => n.endsWith('.lv2'));
   return r;
@@ -173,6 +175,49 @@ test('--dry-run writes nothing', { skip }, () => {
   assert.deepEqual(r.bundles(), []);
 });
 
+// omx-panel#293: python3-lilv opens liblilv-0.so, a name only the development package (liblilv-dev, lilv-devel)
+// installs, so on a host with the runtime library alone `import lilv` failed and the sync refused to start. Here that
+// name is hidden in a private mount namespace (unshare -rm) and the sync must still run. The name is a symlink a bind
+// mount would follow onto the runtime library itself, so the library directory is replaced by a directory of links to
+// each of its entries but that one.
+const devSo = lilv ? spawnSync('python3', ['-I', '-c', `import ctypes, os
+ctypes.CDLL("liblilv-0.so.0")
+for line in open("/proc/self/maps"):
+    path = line.split()[-1]
+    if "/liblilv-0.so" in path:
+        print(os.path.join(os.path.dirname(path), "liblilv-0.so"))
+        break`], { encoding: 'utf8' }).stdout.trim() : '';
+const hideDir = mkdtempSync(join(tmpdir(), 'omx-modgui-sync-nodev-'));
+process.on('exit', () => rmSync(hideDir, { recursive: true, force: true }));
+let hideRun = 0;
+/** The command prefix that runs its arguments with liblilv-0.so hidden. */
+const hide = () => {
+  const d = join(hideDir, String(hideRun++));
+  return ['unshare', '-rm', 'sh', '-c', `lib=\${0%/*} all=$1/all links=$1/links; shift
+mkdir -p "$all" "$links" && mount --bind "$lib" "$all" || exit 1
+for f in "$all"/* "$all"/.[!.]*; do if [ -e "$f" ] || [ -L "$f" ]; then ln -s "$f" "$links/" || exit 1; fi; done
+rm "$links/\${0##*/}" && mount --bind "$links" "$lib" && exec "$@"`, devSo, d];
+};
+const hideSkip = skip || ((!devSo || !existsSync(devSo)) && 'no liblilv-0.so to hide')
+  || (spawnSync(hide()[0], [...hide().slice(1), 'true']).status !== 0 && 'unshare -rm cannot replace the library directory here');
+
+test('the sync imports lilv from the runtime library alone, liblilv-0.so hidden (#293)', { skip: hideSkip }, () => {
+  // the hiding landed: python3-lilv's own import fails in that namespace
+  const h = hide();
+  const plain = spawnSync(h[0], [...h.slice(1), 'python3', '-I', '-c', 'import lilv'], { encoding: 'utf8' });
+  assert.notEqual(plain.status, 0, 'import lilv still worked with liblilv-0.so hidden: the test hides nothing');
+  assert.match(plain.stderr, /liblilv-0\.so: cannot open shared object file/);
+  const r = rig();
+  bundle(r.lv2, 'testgain', 'urn:test:gain', 'Test Gain');
+  descriptor(r.desc, 'testgain.json', 'urn:test:gain', 'scanned-lv2-compressor.json', (d) => {
+    d.controls = d.controls.filter((c) => c.id === 'makeup');
+  });
+  const run = r.run(['--dry-run', '--no-scan'], undefined, {}, hide());
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.doesNotMatch(run.stderr, /python3-lilv is not installed/);
+  assert.match(run.stdout, /would write .*testgain\.lv2 for urn:test:gain/);
+});
+
 test('the bundles may share a folder with plugins: a plugin there still gets a GUI, under a name of its own', { skip }, () => {
   const r = rig();
   bundle(r.out, 'testgain', 'urn:test:gain', 'Test Gain'); // a hand-installed plugin in the folder the GUIs go to
@@ -229,11 +274,35 @@ test('one unit for the one pass, enabled by default where systemd exists, the ol
   assert.match(readFileSync(join(ROOT, 'systemd/80-omx-panel.preset'), 'utf8'), /^enable omx-panel-sync\.service$/m, 'the preset enables it');
   const spec = readFileSync(join(ROOT, 'packaging/omx-panel.spec'), 'utf8');
   assert.match(spec, /^%\{_presetdir\}\/80-omx-panel\.preset$/m, 'the rpm ships the preset');
-  assert.match(spec, /^%\{\?systemd_post:%systemd_post omx-panel-sync\.service\}$/m, 'the rpm applies it on install');
+  for (const step of ['post', 'preun', 'postun']) {
+    assert.match(spec, new RegExp(`^%\\{\\?systemd_${step}:%systemd_${step} omx-panel-sync\\.service omx-panel-sync\\.path omx-panel-sync\\.timer\\}$`, 'm'), `the rpm's %${step} applies the preset to the unit and its two triggers`);
+  }
   const rules = readFileSync(join(ROOT, 'debian/rules'), 'utf8');
   assert.match(rules, /^\tdh_installsystemd --no-start --no-stop-on-upgrade$/m, 'the DEB enables it and starts nothing');
   const make = readFileSync(join(ROOT, 'Makefile'), 'utf8');
   for (const f of ['bin/omx-panel-sync', 'man/omx-panel-sync.1', 'systemd/omx-panel-sync.service']) assert.ok(make.includes(f), `make install ships ${f}`);
+});
+
+test('the pass has triggers of its own, so a failed plugin-qualify sync leaves no host without its panels', () => {
+  const path = readFileSync(join(ROOT, 'systemd/omx-panel-sync.path'), 'utf8');
+  const watched = [...path.matchAll(/^PathChanged=(.*)$/gm)].map((m) => m[1]).sort();
+  assert.deepEqual(watched, ['/usr/lib/clap', '/usr/lib/lv2', '/usr/lib64/clap', '/usr/lib64/lv2', '/usr/local/lib/clap', '/usr/local/lib/lv2'], 'every system plugin directory, LV2 and CLAP');
+  assert.match(path, /^Unit=omx-panel-sync\.service$/m);
+  assert.match(path, /^WantedBy=paths\.target$/m);
+  const timer = readFileSync(join(ROOT, 'systemd/omx-panel-sync.timer'), 'utf8');
+  assert.match(timer, /^OnCalendar=daily$/m);
+  assert.match(timer, /^Persistent=true$/m, 'a day missed while off runs at the next boot');
+  assert.match(timer, /^Unit=omx-panel-sync\.service$/m);
+  assert.match(timer, /^WantedBy=timers\.target$/m);
+  for (const u of [path, timer]) assert.doesNotMatch(u, /^(After|Requires|BindsTo|Wants|PartOf|Requisite)=.*plugin-qualify/m, 'neither waits on plugin-qualify');
+  const preset = readFileSync(join(ROOT, 'systemd/80-omx-panel.preset'), 'utf8');
+  for (const u of ['service', 'path', 'timer']) assert.match(preset, new RegExp(`^enable omx-panel-sync\\.${u}$`, 'm'), `the preset enables the ${u}`);
+  const spec = readFileSync(join(ROOT, 'packaging/omx-panel.spec'), 'utf8');
+  const make = readFileSync(join(ROOT, 'Makefile'), 'utf8');
+  for (const u of ['path', 'timer']) {
+    assert.match(spec, new RegExp(`^%\\{_unitdir\\}/omx-panel-sync\\.${u}$`, 'm'), `the rpm ships the ${u}`);
+    assert.ok(make.includes(`systemd/omx-panel-sync.${u}`), `make install ships the ${u}`);
+  }
 });
 
 test('the one pass\'s unit runs after plugin-qualify-sync, under limits, and there is no apt hook', () => {
