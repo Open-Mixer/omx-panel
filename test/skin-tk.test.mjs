@@ -141,7 +141,7 @@ test('refusals, each by name, nothing printed', () => {
 
 test('usage: no library, another library, no skin, an unknown skin id', () => {
   assert.equal(run('vintage').status, 2);
-  assert.equal(run('--library', 'nuxt', 'vintage').status, 2);
+  assert.equal(run('--library', 'svg', 'vintage').status, 2);
   assert.equal(run('--library', 'tk').status, 2);
   const r = run('--library', 'tk', 'no-such-skin');
   assert.equal(r.status, 2);

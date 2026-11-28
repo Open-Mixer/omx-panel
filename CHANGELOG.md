@@ -4,6 +4,16 @@
 
 ## Unreleased
 
+- `omx-panel skin --library nuxt <skin id>` renders a house skin's `nuxt` file into the console's token set (the skin
+  id, the four axes and a flat `tokens` map), and `@openmixer/omx-panel/skin` exports it as `emitSkin(library, target)`
+  (docs/looks-widget-library-and-skin.md section 12, the owner's ruling of 2026-11-28: one skin for the console and
+  Zynthian). `schema/nuxt-skin.json` takes every colour role and the font of `schema/look-roles.json` by reference and
+  declares 16 chrome tokens the role file leaves to the host: the ground, the meter track, the display's grid and the
+  fader's slot, the cap's painted lines and the ten finish tokens of the knob, fader, button, switch and screw metal.
+  `skins/vintage/nuxt.json` is the role file's defaults and the console's dark aluminium chrome, so the console's sheet
+  generated from it is the sheet it had; `examples/house-skins/brass/nuxt.json` gives the brass demonstration skin its
+  console half. A role under its floor is refused on the skin's own values, the knob's pointer on the skin's own metal
+  (`checkRoles` measures a finish key a host values on that value). `test/skin-nuxt.test.mjs`.
 - omx-modgui-sync runs with the runtime lilv alone (#293). python3-lilv's lilv.py opens `liblilv-0.so`, the name only
   the development package ships (Debian trixie 0.24.26, Fedora 45 0.28.0-3), so on a host without liblilv-dev or
   lilv-devel `import lilv` failed and the sync stopped at "python3-lilv is not installed". It now imports lilv with the

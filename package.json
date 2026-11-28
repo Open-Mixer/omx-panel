@@ -99,6 +99,10 @@
       "types": "./dist/tools/look.d.mts",
       "default": "./dist/tools/look.mjs"
     },
+    "./skin": {
+      "types": "./dist/tools/skin.d.mts",
+      "default": "./dist/tools/skin.mjs"
+    },
     "./raster": {
       "types": "./dist/tools/raster.d.mts",
       "default": "./dist/tools/raster.mjs"
