@@ -429,9 +429,9 @@ two cannot drift while the role file keeps its defaults (the renderer and the MO
 console's aluminium finish and dark theme as its sheet declared them on 2026-11-28, so the console's sheet generated
 from the vintage skin is the sheet it had.
 
-**The consumer.** The console's `packages/web-ui/tokens/generate.mjs` reads the skin through the installed package
-(`emitSkin('nuxt', 'vintage')`, the skin a fresh install selects, decision 2) and fills the `@look` slots of its source
-sheet with it (the console's spec `2026-11-17-tokens-css-generated-from-the-published-look.md`, amended the same day).
-The slot law is unchanged: every name the skin publishes is a slot where the skin's axes win, so a console literal for
-one is refused by name, and a hand edit of the generated sheet is red against the generator's output.
+**The consumer.** The console's token generator reads the skin through the installed package
+(`emitSkin('nuxt', 'vintage')`, the skin a fresh install selects, decision 2) and fills the `@look` slots of its own
+source sheet with it. The slot law is unchanged: every name the skin publishes is a slot where the skin's axes win, so a
+console literal for one is refused by name, and a hand edit of the generated sheet is red against the generator's
+output.
 
