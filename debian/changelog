@@ -1,3 +1,10 @@
+omx-panel (0.17.6) unstable; urgency=medium
+
+  * renderer: a panel with room grows its widgets up to fill.maxScale, and a
+    tall panel flows its sections into columns (#309)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Sun, 29 Nov 2026 00:05:39 +0100
+
 omx-panel (0.17.5) unstable; urgency=medium
 
   * omx-panel skin --library nuxt: the console's token set rendered from a
