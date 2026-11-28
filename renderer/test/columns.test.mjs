@@ -115,3 +115,26 @@ test('a narrow, tall box keeps one column', () => {
   const { rects } = cells(desc, [nw, Math.round(nh * 0.9)]);
   assert.equal(columnsOf(rects).length, 1);
 });
+
+/** omx-multiband's Split as Zynthian draws it: a choice and a bar group of four crossovers, then a meters band of five. */
+function split() {
+  const desc = sections(1);
+  const ctl = (symbol, widget, i) => ({ ...desc.controls[0], symbol, param: i, widget, standard: { widget }, label: symbol });
+  desc.controls = [ctl('bands', 'selector', 0), ...[1, 2, 3, 4].map((i) => ctl(`x${i}`, 'knob', i))];
+  desc.sections[0] = { ...desc.sections[0], key: 'split', label: 'Split', bars: [{ controls: ['x1', 'x2', 'x3', 'x4'], labels: ['1', '2', '3', '4'] }] };
+  desc.meters = [1, 2, 3, 4, 5].map((b) => ({ symbol: `band${b}Gr`, section: null, kind: 'gain-reduction', measurement: 'gain-reduction', unit: 'dB', unitText: 'dB', min: -60, max: 0, channels: 1, held: false, clip: false, label: `band${b}Gr`, labelKey: null }));
+  desc.words = { meters: { labelKey: 'panel.label.meters', label: 'Meters' }, unheld: { labelKey: 'panel.label.unheld', label: 'unheld' } };
+  return desc;
+}
+
+test('a bar group stays one row in every box: omx-multiband\'s Split is never a staircase', () => {
+  const desc = split();
+  const [nw, nh] = cells(desc).size;
+  // Zynthian's V4 (the panel between the four controllers) and V5 (the panel left of them) boxes, and a few more shapes
+  for (const box of [[440, 440], [600, 440], [Math.round(nw * 0.6), nh * 3], [nw * 3, Math.round(nh * 0.5)], [480, 320]]) {
+    const { rects } = cells(desc, box);
+    const bars = rects.slice(1);
+    assert.equal(new Set(bars.map((r) => r[1])).size, 1, `in a ${box.join('x')} box the bars stand at y ${bars.map((r) => r[1]).join(', ')}`);
+    for (let i = 1; i < bars.length; i++) assert.ok(bars[i][0] > bars[i - 1][0], `in a ${box.join('x')} box bar ${i + 1} is not right of bar ${i}`);
+  }
+});

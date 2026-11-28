@@ -1022,6 +1022,13 @@ typedef struct {
 
 static void lay_free(laid *L) { free(L->sections), free(L->cx), free(L->cy), free(L->drawn), free(L->curves), free(L->mtop); }
 
+/* Whether section s holds a bar group (a control with a `bar`): a row of faders, never wrapped. */
+static int has_bars(const omx_panel_view_t *v, size_t s) {
+  for (size_t i = 0; i < v->ncontrols; i++)
+    if (v->controls[i].section == (int)s && v->controls[i].bar) return 1;
+  return 0;
+}
+
 /* The run of items [a, b) of heights h stacked with `gap` between them. */
 static double stack_h(const double *h, size_t a, size_t b, double gap) {
   double t = 0;
@@ -1069,7 +1076,7 @@ static laid lay_out(const omx_panel_view_t *v, int per_row, size_t cols) {
   for (size_t k = 0; k < v->ndisplays; k++)
     if (v->displays[k].section >= 0) L.curves[v->displays[k].section]++;
   /* a hidden control takes no cell; a section the values empty takes no space (one declared empty keeps its title) */
-  size_t most = 0, across_most = 0;
+  size_t most = 0, across_most = 0, bar_most = 0;
   for (size_t s = 0; s < v->nsections; s++) {
     size_t k = 0, all = 0;
     const matrix *mx = matrix_of_section(v, s);
@@ -1089,9 +1096,14 @@ static laid lay_out(const omx_panel_view_t *v, int per_row, size_t cols) {
     }
     if (k > most) most = k;
     if (L.curves[s] && most < 3) most = 3; /* a curve row needs a width of its own */
+    if (has_bars(v, s)) { /* up to the face's own controls a row: the natural face wraps a long bar group there */
+      size_t b = k < (size_t)v->row_controls ? k : (size_t)v->row_controls;
+      if (b > bar_most) bar_most = b;
+    }
   }
   if (most > (size_t)per_row) most = (size_t)per_row;
   if (across_most > most) most = across_most; /* a matrix is never wrapped */
+  if (bar_most > most) most = bar_most;       /* nor is a bar group reflowed (docs/renderer.md, Bars) */
   /* the sections start below the head, or at the top of a face without one */
   double top0 = v->headless ? g->pad : g->sectionTop;
   double section_w = most * g->cellW + 2 * g->sectionPad, y = top0;
@@ -1099,13 +1111,15 @@ static laid lay_out(const omx_panel_view_t *v, int per_row, size_t cols) {
   for (size_t s = 0; s < v->nsections; s++) {
     if (!L.drawn[s]) continue;
     size_t j = 0;
+    /* a bar group's section is not reflowed: it keeps the face's own controls a row (one row for a group that fits it) */
+    const int row = has_bars(v, s) && v->row_controls > per_row ? v->row_controls : per_row;
     for (size_t i = 0; i < v->ncontrols; i++) {
       if (v->controls[i].section != (int)s || v->controls[i].placed || !shown(&v->controls[i])) continue;
-      L.cx[i] = g->sectionPad + (double)(j % per_row) * g->cellW;
-      L.cy[i] = g->sectionTitleH + L.curves[s] * (g->curveH + g->curveGap) + floor((double)j / per_row) * g->cellH;
+      L.cx[i] = g->sectionPad + (double)(j % row) * g->cellW;
+      L.cy[i] = g->sectionTitleH + L.curves[s] * (g->curveH + g->curveGap) + floor((double)j / row) * g->cellH;
       j++;
     }
-    double rows = ceil((double)j / per_row), top = g->sectionTitleH + L.curves[s] * (g->curveH + g->curveGap) + rows * g->cellH;
+    double rows = ceil((double)j / row), top = g->sectionTitleH + L.curves[s] * (g->curveH + g->curveGap) + rows * g->cellH;
     double h = top + g->sectionPad / 2;
     const matrix *mx = matrix_of_section(v, s);
     if (mx) {
