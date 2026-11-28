@@ -29,6 +29,8 @@ import { checkRoles, loadRoles, NOT_COLOURS, ROLES_JSON } from './look.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const SKINS_DIR = join(HERE, '..', 'skins');
+/** The demonstration skins, not shipped as skins (`--list` never names one): a proof renders one by its directory. */
+export const EXAMPLE_SKINS_DIR = join(HERE, '..', 'examples', 'house-skins');
 export const TK_DECLARATION = join(HERE, '..', 'schema', 'tk-skin.json');
 export const NUXT_DECLARATION = join(HERE, '..', 'schema', 'nuxt-skin.json');
 export const LIBRARIES = Object.freeze(['tk', 'nuxt']);

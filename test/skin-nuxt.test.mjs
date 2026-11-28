@@ -103,7 +103,8 @@ for (const [name, dir] of [['vintage', join(SKINS, 'vintage')], ['brass', BRASS]
 }
 
 test('emitSkin returns the bytes the command prints, and throws every refusal', async () => {
-  const { emitSkin } = await import(pathToFileURL(join(ROOT, 'dist', 'tools', 'skin.mjs')).href);
+  const { emitSkin, EXAMPLE_SKINS_DIR } = await import(pathToFileURL(join(ROOT, 'dist', 'tools', 'skin.mjs')).href);
+  assert.equal(emitSkin('nuxt', join(EXAMPLE_SKINS_DIR, 'brass')), run('--library', 'nuxt', BRASS).stdout, 'the built package carries the demonstration skin');
   assert.equal(emitSkin('nuxt', 'vintage'), run('--library', 'nuxt', 'vintage').stdout);
   assert.equal(emitSkin('nuxt', BRASS), run('--library', 'nuxt', BRASS).stdout);
   assert.equal(emitSkin('tk', 'vintage'), run('--library', 'tk', 'vintage').stdout, 'one function for every library');
