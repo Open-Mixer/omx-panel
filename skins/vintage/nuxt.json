@@ -2,7 +2,7 @@
   "$comment": "The vintage skin's nuxt file (docs/looks-widget-library-and-skin.md section 12): the console's default look (dark, orange, aluminium, vintage). Every role and the font are the defaults schema/look-roles.json gives them (test/skin-nuxt.test.mjs holds them equal); the chrome is the console's dark ground and aluminium metal. Rendered by `omx-panel skin --library nuxt vintage` into the token set the console's tokens.css is generated from; the same skin's tk.json is Zynthian's.",
   "skin": "vintage",
   "library": "nuxt",
-  "contract": "0.17.4",
+  "contract": "0.17.5",
   "title": "OpenMixer vintage: the console default look (dark, orange, aluminium, vintage).",
   "look": {
     "theme": "dark",

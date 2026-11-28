@@ -2,7 +2,7 @@
   "$comment": "A demonstration house skin's nuxt file, not shipped (docs/looks-widget-library-and-skin.md section 12): the console's colours, font and controller metal of the brass skin whose tk.json beside it is Zynthian's, so one example changes both hosts (the accent, the ground and the knob metal are the tk file's). `omx-panel skin --library nuxt examples/house-skins/brass` renders its token set; the console's `node tokens/generate.mjs --skin <this directory>` makes a sheet from it. It paints the console's default axes, where the console's sheet holds its slots. Copy the directory under skins/ to ship it.",
   "skin": "brass",
   "library": "nuxt",
-  "contract": "0.17.4",
+  "contract": "0.17.5",
   "title": "Brass: a demonstration skin (warm wood, brass knobs).",
   "look": {
     "theme": "dark",
