@@ -806,7 +806,7 @@ bool omx_panel_view_set_curve(omx_panel_view_t *v, uint32_t index, const double 
   if (index >= v->ndisplays || v->displays[index].section < 0) return false;
   display *d = &v->displays[index];
   for (uint32_t k = 0; k < n; k++) {
-    if (!isfinite(x[k]) || !isfinite(y[k]) || (k && !(x[k] > x[k - 1])) || (d->log_x && !(x[k] > 0)) || (d->time_x && !(x[k] >= 0))) return false;
+    if (!isfinite(x[k]) || !isfinite(y[k]) || (k && !(d->time_x ? x[k] >= x[k - 1] : x[k] > x[k - 1])) /* a time response's onset may stand at one time twice */ || (d->log_x && !(x[k] > 0)) || (d->time_x && !(x[k] >= 0))) return false;
   }
   double *nx = malloc(n * sizeof *nx), *ny = malloc(n * sizeof *ny);
   if (!nx || !ny) {

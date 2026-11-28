@@ -147,7 +147,8 @@ bool omx_panel_view_set_choice(omx_panel_view_t *view, uint32_t index, uint32_t 
  * (`omx_curve_points` or its twin): the renderer scales them to the frame and draws the stroke, computes nothing, and prints the
  * display's `basis` word (`exact` or `modelled`) in the caption place. Until points are set the frame and the caption stand. False,
  * changing nothing, for an index with no curve on the panel, fewer than two points, a value that is not finite, an x that does not
- * ascend. The points are copied. */
+ * ascend; on a `time_response` two points may share one time (a vertical step: omx-dsp's onset anchors at a reverb's predelay) and
+ * only a time that goes back is refused. The points are copied. */
 bool omx_panel_view_set_curve(omx_panel_view_t *view, uint32_t display, const double *x, const double *y, uint32_t n);
 
 /** The stems of a `time_response` display: one per tap of a delay's train (the processing-view spec, amendment 2026-09-16h), its time
