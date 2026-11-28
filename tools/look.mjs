@@ -58,7 +58,8 @@ export function contrast(a, b) {
  * Every rule of the role file `doc` broken, as sentences, or none. The floors are measured on `values` (name ->
  * #rrggbb) when given, else on the defaults: a host's table is held to the same floors by the same function. A floor
  * on a key a finish sets (`--knob-face`) is measured on that key in every finish of the console's pin: a role drawn
- * on the hardware is read there, never on the page around it (docs/modgui.md "The look").
+ * on the hardware is read there, never on the page around it (docs/modgui.md "The look"). When `values` carries that
+ * key itself (a skin's nuxt file values its own metal), the floor is measured on that value instead.
  */
 export function checkRoles(doc, values) {
   const faults = [];
@@ -96,7 +97,9 @@ export function checkRoles(doc, values) {
         const grounds = byName.get(g)?.ground === true
           ? [[value(g), '']]
           : FINISH_KEYS.includes(g)
-            ? Object.entries(loadPin().finish).map(([fn, fin]) => [fin[g], ` (the ${fn} finish)`])
+            ? values && Object.hasOwn(values, g)
+              ? [[values[g], " (the skin's finish)"]]
+              : Object.entries(loadPin().finish).map(([fn, fin]) => [fin[g], ` (the ${fn} finish)`])
             : undefined;
         if (!grounds) {
           faults.push(`${r.name}'s floor is on ${g}, which is no ground role and no key a finish sets`);

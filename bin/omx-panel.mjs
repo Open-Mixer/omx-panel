@@ -48,7 +48,7 @@
  *                                                        tools/lv2-complement.mjs: a replacing LV2 bundle with the inferred
  *                                                        port groups, for each installed bundle that needs one
  *   look [--check]                                       tools/look.mjs: tools/look.json from the colour roles
- *   skin --library tk (<skin id | skin directory> | --list)
+ *   skin --library (tk|nuxt) (<skin id | skin directory> | --list)
  *                                                        tools/skin.mjs: a house skin's tk file rendered into the Zynthian
  *                                                        look preset zynthian-sys installs (config/ui-looks/<skin id>.sh),
  *                                                        or the ids of the skins that carry one
@@ -88,7 +88,7 @@ const USAGE = 'usage: omx-panel validate <skin.json | skin package directory>...
   + '       omx-panel import <bundle.lv2> --out <skins dir> [--plugin <uri>]\n'
   + '       omx-panel complement --out <dir> [--lv2-path <list>] [--state <dir>] [--only <bundle.lv2>]... [--dry-run | --check] [--verbose]\n'
   + '       omx-panel look [--check]\n'
-  + '       omx-panel skin --library tk (<skin id | skin directory> | --list)\n'
+  + '       omx-panel skin --library (tk|nuxt) (<skin id | skin directory> | --list)\n'
   + '       omx-panel copies <tree> | --self-test\n'
   + '       omx-panel vocabulary [<package>/<name>]...\n'
   + '       omx-panel descriptors --installed\n'
