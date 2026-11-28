@@ -9,6 +9,13 @@
   lilv-devel `import lilv` failed and the sync stopped at "python3-lilv is not installed". It now imports lilv with the
   runtime library's soname, `liblilv-0.so.0`, and the package depends on python3-lilv and liblilv-0-0 (RPM: lilv-libs),
   never on a -dev package. `test/modgui-sync.test.mjs` hides `liblilv-0.so` in a private mount namespace and runs it.
+- `omx-panel skin --library tk <skin id>` renders a house skin's `tk` file into the Zynthian look preset zynthian-sys
+  installs (`config/ui-looks/<skin id>.sh`): the title, the generated header, the pin it computes and one export per
+  token in the order `schema/tk-skin.json` declares (docs/looks-widget-library-and-skin.md section 11, the owner's ask
+  of 2026-11-28: Zynthian's look configurable like a skin). The declaration names 73 tokens: the 24 every skin carries
+  and the 49 the Tk controller drawing reads, its seven colours and 42 geometry tokens. `skins/stock` and
+  `skins/vintage` ship; `examples/house-skins/brass` is a second colour and geometry set. A skin missing a token,
+  carrying an unknown one or a value off its type or range is refused by the token's name (`test/skin-tk.test.mjs`).
 - A panel of seven sections or more is drawn as tall as its sections. The layout gave its per-section curve-row counts
   (ints) the one-byte-per-section array and the drawn flags the int one, so from the seventh section each count was read
   past its allocation: omx-reverb (seven sections) drew 8404 px tall, its De-ess section 21000 px below Duck, and a
