@@ -264,6 +264,8 @@
 
 - 0.16.1: the v0.16.0 release run built no package. rpmbuild's %check runs `make test` in the release tarball, which has no .git, and the guard against plugin-hostd's LV2 table ran `git grep`; it now reads the files itself (#207). The deb build's installed tools check ran the staged lv2-complement, modgui-gen and modgui-import, which refused to load: a build host has no omx-panel-contract installed. `tools/installed-tools-check.sh` now takes the build's staged contract directory as a second argument, and debian/rules and %check pass it (#208). Floors unchanged.
 
+- 0.17.5: `omx-panel skin --library nuxt` renders a house skin's `nuxt` file into the console's token set, exported as `emitSkin` of `@openmixer/omx-panel/skin`: one skin for the console and Zynthian (#310). `schema/nuxt-skin.json` takes the roles and font of `look-roles.json` by reference and declares 16 chrome tokens; `skins/vintage` and the brass example carry a `nuxt.json`, and the example skins ship in `dist/`. `checkRoles` measures a finish key a host values on that value. Floors unchanged.
+
 - 0.17.4: a page is named by the plugin's declared section and group labels (Gate, Gate 2/3, EQ: EQ 1; a page of several
   groups by its first and last group), declared pages run on as one numbered run, and the plugin's own declared Easy page
   is the one Easy page (#296, #298). The names move describe's output for the same input, so the derivation's rules are
