@@ -1,0 +1,26 @@
+{
+  "$comment": "The nuxt library's skin file (docs/looks-widget-library-and-skin.md section 12): the tokens the console's token sheet takes from a skin. `roles` names the role file whose every colour role and font pair is a token of this library, by reference: none is listed here. `tokens` declares the console's chrome the role file says is not a role, in the order the rendering lists them. skins/<skin id>/nuxt.json values them; `omx-panel skin --library nuxt` (and `emitSkin('nuxt', id)` of `@openmixer/omx-panel/skin`) renders the token set the console's tokens/generate.mjs fills its @look slots with. The generator and its tests read this file and list no token of their own.",
+  "library": "nuxt",
+  "version": "0.17.5",
+  "roles": "look-roles.json",
+  "axes": ["theme", "accent", "finish", "style"],
+  "tokens": [
+    {"name": "--bg", "type": "colour", "since": "0.17.5", "title": "the screens' ground, behind every surface"},
+    {"name": "--meter-track", "type": "colour", "since": "0.17.5", "title": "a meter's unlit track"},
+    {"name": "--glass-grid", "type": "colour", "since": "0.17.5", "title": "the grid drawn on a display's glass"},
+    {"name": "--fader-slot", "type": "colour", "since": "0.17.5", "title": "the slot a fader travels in"},
+    {"name": "--fader-cap-line", "type": "colour", "since": "0.17.5", "title": "the centre line in a fader cap's groove"},
+    {"name": "--cap-legend", "type": "colour", "since": "0.17.5", "title": "the legend printed on a button cap"},
+    {"name": "--knob-face", "type": "colour", "since": "0.17.5", "title": "the knob cap's outer metal"},
+    {"name": "--knob-edge", "type": "colour", "since": "0.17.5", "title": "the knob's rim and knurl lines"},
+    {"name": "--knob-cap-hi", "type": "colour", "since": "0.17.5", "title": "the knob cap's highlight"},
+    {"name": "--knob-knurl", "type": "colour", "since": "0.17.5", "title": "the knurl's ground"},
+    {"name": "--fader-cap", "type": "colour", "since": "0.17.5", "title": "the fader cap's metal"},
+    {"name": "--fader-cap-ridge", "type": "colour", "since": "0.17.5", "title": "the fader cap's ridges"},
+    {"name": "--fader-cap-groove", "type": "colour", "since": "0.17.5", "title": "the groove the cap's centre line sits in"},
+    {"name": "--btn-face", "type": "colour", "since": "0.17.5", "title": "a button cap's face, and the switch's pill when off"},
+    {"name": "--toggle-face", "type": "colour", "since": "0.17.5", "title": "the switch's thumb"},
+    {"name": "--screw", "type": "colour", "since": "0.17.5", "title": "the panel's screws"}
+  ],
+  "fontTypes": {"--font-ui": "font", "--font-file": "file"}
+}

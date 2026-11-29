@@ -8,7 +8,7 @@
 %{!?python3_sitelib:%global python3_sitelib %(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')}
 
 Name: omx-panel
-Version: 0.17.4
+Version: 0.17.5
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: Panels for LV2 and CLAP plugins, generated from what each plugin declares
@@ -354,6 +354,10 @@ English source sentence.
 # END langpacks
 
 %changelog
+* Sat Nov 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.17.5-1
+- omx-panel skin --library nuxt: the console's token set rendered from a
+  skin's nuxt file (#310)
+
 * Sat Nov 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.17.4-1
 - panel-layout, pagesOf: a page is named by the declared section and group
   labels (Gate, Gate 2/3, EQ: EQ 1), declared pages run on as one numbered

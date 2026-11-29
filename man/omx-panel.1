@@ -75,7 +75,8 @@ omx-panel \- check a skin package for an OpenMixer plugin panel
 .br
 .B omx-panel
 .B skin
-.B \-\-library tk
+.B \-\-library
+.RB ( tk | nuxt )
 .RI ( skin-id " | " skin-directory " | "
 .BR \-\-list )
 .SH DESCRIPTION
@@ -181,6 +182,33 @@ nothing is printed (exit 1).
 prints the ids of the skins that carry a
 .B tk
 file.
+.PP
+.B omx-panel skin \-\-library nuxt
+renders a house skin's
+.B nuxt
+file
+.RI ( skins/ skin-id /nuxt.json ,
+or the
+.I nuxt.json
+of the directory named) into the console's token set, as JSON: the skin id, the four axes its values paint
+(theme, accent, finish, style) and one
+.B tokens
+map, every colour role of
+.I schema/look-roles.json
+in its order, the font pair, then the chrome
+.I schema/nuxt-skin.json
+declares (the ground, the meter track, the display's grid and the fader's slot, the painted lines and the finish
+metal). The console's token generator fills its slots with it. The same skin prints the same bytes. A skin missing a
+token, carrying one neither file declares, a value off its type (a brace or a semicolon is off every type), a role
+under its contrast floor (a role drawn on the metal is measured on the skin's own metal), or a look short of an axis,
+is refused by name and nothing is printed (exit 1).
+.B \-\-list
+prints the ids of the skins that carry a
+.B nuxt
+file. The package exports the same as
+.B emitSkin
+of
+.IR @openmixer/omx-panel/skin .
 .SH EXIT STATUS
 .TP
 .B 0
