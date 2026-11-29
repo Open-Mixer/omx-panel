@@ -183,8 +183,9 @@ part is a display kind `order`, appended to `PANEL_DISPLAY_KINDS` (code 5): it b
 dimmed when its switch is off, and a drag and drop of a block writes the positions that changed, renumbered `0 .. m-1`, as one
 gesture (one undo step); a tap selects the element; with a block selected each encoder detent moves it one place. The
 `gestures` domain gains the reorder word, held by the parity fixtures, and the renderer and Zynthian's Tk drawing draw it from
-the same description. Its `axis` is open: an order display has no value axis, so `PANEL_DISPLAY_AXES` gains a word for it or
-the display is exempted by name, decided with the build. A host without the display shows the positions as stepped sliders,
+the same description. Its `axis`, RULED 2026-11-29 (owner, omx-panel#319): one rule for every display, no exception; the
+order display's axis is a new word of `PANEL_DISPLAY_AXES`, `slots`, the elements' places first to last, which later chain
+views reuse. A host without the display shows the positions as stepped sliders,
 and every value is still a valid order. Owner ruling 2026-11-29 (that spec's section 10): omx-strip's packed `order` parameter is
 replaced by the positions in one coordinated change, id 50 declared but unused, with no automatic conversion of saved values (the owner's shows hold `order = 0`, the positions' default). A parameter declared
 but unused, as `order` now is, is `hidden` and drawn nowhere; the layout's readers already skip a `hidden` control.
