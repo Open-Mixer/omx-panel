@@ -186,7 +186,8 @@ gesture (one undo step); a tap selects the element; with a block selected each e
 the same description. Its `axis` is open: an order display has no value axis, so `PANEL_DISPLAY_AXES` gains a word for it or
 the display is exempted by name, decided with the build. A host without the display shows the positions as stepped sliders,
 and every value is still a valid order. Owner ruling 2026-11-29 (that spec's section 10): omx-strip's packed `order` parameter is
-replaced by the positions in one coordinated change, id 50 declared but unused, with no automatic conversion of saved values.
+replaced by the positions in one coordinated change, id 50 declared but unused, with no automatic conversion of saved values (the owner's shows hold `order = 0`, the positions' default). A parameter declared
+but unused, as `order` now is, is `hidden` and drawn nowhere; the layout's readers already skip a `hidden` control.
 
 The description also serves `easy` (the Easy controls) and its `pages`, cut after the skin applies; a control the values hide keeps its slot in a page, blank.
 
