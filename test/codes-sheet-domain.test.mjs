@@ -46,7 +46,7 @@ const ADDED = new Set([
   'panel.describe.family-unknown', // omx-panel#199, domain 1.4.0: an override family that is no panel family
 ]);
 // the panel's codes only: the gesture codes joined the sheet after the move (#106) and are held by their own test below
-const panelOnly = (codes) => Object.fromEntries(Object.entries(codes).filter(([k, v]) => !(v.code ?? k).startsWith('panel.gesture.') && !ADDED.has(v.code ?? k) && !(v.code ?? k).startsWith('panel.label.')));
+const panelOnly = (codes) => Object.fromEntries(Object.entries(codes).filter(([k, v]) => !(v.code ?? k).startsWith('panel.gesture.') && !(v.code ?? k).startsWith('panel.look.') && !ADDED.has(v.code ?? k) && !(v.code ?? k).startsWith('panel.label.')));
 const canonical = (f, j) => (f.startsWith('catalogs/')
   ? { kind: j.kind, lang: j.lang, owner: j.owner, messages: Object.fromEntries(Object.entries(panelOnly(j.messages)).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) }
   : { ...j, doc: GOLDEN_DOC, codes: panelOnly(j.codes) });
@@ -84,6 +84,7 @@ test('(c) a temporary contract directory decides the render: a changed sentence 
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   cpSync(join(ROOT, 'contract.d/panel'), join(dir, 'panel'), { recursive: true });
   cpSync(join(ROOT, 'contract.d/gestures'), join(dir, 'gestures'), { recursive: true });
+  cpSync(join(ROOT, 'contract.d/look'), join(dir, 'look'), { recursive: true });
   const f = join(dir, 'panel/panel.json');
   const doc = JSON.parse(readFileSync(f, 'utf8'));
   const m = doc.components.schemas.PANEL_MODGUI_CODES;

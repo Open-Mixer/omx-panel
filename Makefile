@@ -23,7 +23,7 @@ PKGDIR = $(DATADIR)/omx-panel
 OMX_CONTRACT_LIB ?= $(PREFIX)/lib/omx-contract
 VERSION := $(shell sed -n 's/^  "version": "\(.*\)",$$/\1/p' package.json)
 
-.PHONY: base install-base all build check test spdx public-sources look copies gestures codes group-words install install-contract renderer renderer-check install-renderer test-host-reads store store-check install-store console-map shapes shapes-check install-python link-packaged
+.PHONY: base install-base all build check test spdx public-sources look look-gate copies gestures codes group-words install install-contract renderer renderer-check install-renderer test-host-reads store store-check install-store console-map shapes shapes-check install-python link-packaged
 
 all: build
 
@@ -33,7 +33,7 @@ build:
 	npm run -s build
 
 # The example skin is valid against the schema, and look.json and the renderer's role list are what schema/look-roles.json gives.
-check: build spdx public-sources look copies gestures codes group-words console-map shapes-check
+check: build spdx public-sources look look-gate copies gestures codes group-words console-map shapes-check
 	node dist/bin/omx-panel.mjs validate examples/skins/org.example.plate
 
 test:
@@ -66,6 +66,12 @@ public-sources:
 look:
 	node tools/look.mjs --check
 	node tools/look-pin.mjs --self
+
+# The look gate (docs/looks-widget-library-and-skin.md section 6): each library this repository ships claims only
+# styles the look domain lists, and draws every house skin under skins/ it ships whole; sabotage arm in
+# test/look-check.test.mjs.
+look-gate:
+	for l in libraries/*/library.json; do node tools/look-check.mjs check --library "$$l" || exit 1; done
 
 # schema/gestures.json is what the gestures domain gives (docs/contract-domains.md), byte for byte.
 gestures:
@@ -194,11 +200,12 @@ install-python:
 	install -m 0644 python/omx_panel/shapes/__init__.py $(DESTDIR)$(PYTHONDIR)/omx_panel/shapes/__init__.py
 	for f in share/omx-panel/omx_contract_*_shape.py; do n=$$(basename "$$f" _shape.py | sed 's/^omx_contract_//'); install -m 0644 "$$f" $(DESTDIR)$(PYTHONDIR)/omx_panel/shapes/$$n.py || exit 1; done
 
-# The panel and gestures domains (docs/contract-domains.md), as they are, by omx-contract's one domain installer: the loader
-# reads $(CONTRACTDIR)/panel/panel.json and its catalogs/, and $(CONTRACTDIR)/gestures/gestures.json.
+# The panel, gestures and look domains (docs/contract-domains.md), as they are, by omx-contract's one domain installer: the loader
+# reads $(CONTRACTDIR)/panel/panel.json and its catalogs/, $(CONTRACTDIR)/gestures/gestures.json and $(CONTRACTDIR)/look/look.json.
 install-contract:
 	sh "$(OMX_CONTRACT_INSTALLER)" --domain contract.d/panel "$(DESTDIR)$(CONTRACTDIR)" omx-panel
 	sh "$(OMX_CONTRACT_INSTALLER)" --domain contract.d/gestures "$(DESTDIR)$(CONTRACTDIR)" omx-panel
+	sh "$(OMX_CONTRACT_INSTALLER)" --domain contract.d/look "$(DESTDIR)$(CONTRACTDIR)" omx-panel
 	# the panel domain's one codes header (omx-contract render), for C that tables the panel words by code (row V1)
 	install -Dm 0644 include/omxdomain/panel_codes.h "$(DESTDIR)$(INCLUDEDIR)/omxdomain/panel_codes.h"
 

@@ -230,6 +230,7 @@ tools/installed-tools-check.sh %{buildroot}%{_datadir}/omx-panel %{buildroot}%{o
 %files contract
 %license LICENSE
 %{omx_contract_dir}/gestures/
+%{omx_contract_dir}/look/
 %{omx_contract_dir}/panel/
 %dir %{_includedir}/omxdomain
 %{_includedir}/omxdomain/panel_codes.h
