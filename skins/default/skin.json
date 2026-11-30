@@ -1,0 +1,23 @@
+{
+  "scope": "house",
+  "id": "default",
+  "contract": "0.1",
+  "licence": "GPL-3.0-or-later",
+  "labelKey": "skin.default",
+  "styles": {
+    "knob": "flat",
+    "fader": "flat",
+    "on-off": "flat",
+    "momentary": "key",
+    "selector": "segments",
+    "meter": "bar",
+    "lamp": "dot",
+    "display": "glass",
+    "curve": "glass-trace"
+  },
+  "defaults": {
+    "theme": "dark",
+    "accent": "orange",
+    "finish": "aluminium"
+  }
+}

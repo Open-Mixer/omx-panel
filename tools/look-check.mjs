@@ -9,7 +9,7 @@
  * A house skin is a skin package whose skin.json says `scope: "house"` (section 4.1); its `styles` maps EVERY kind to
  * one style. Plugin skins (no scope) carry no styles (decision 5) and are not this gate's.
  *
- *   omx-panel look check --library <library.json> [--skins <dir>] [--contract-dir <d>]
+ *   omx-panel look check [--library <library.json>] [--skins <dir>] [--contract-dir <d>]   (one of the two at least)
  *
  * Exit 0: the library claims only listed styles and every house skin under <dir> is drawn whole by it. Exit 1: each
  * refusal printed as `<code>: <sentence>` on stderr. Exit 2: a usage error.
@@ -59,7 +59,8 @@ export function checkLibrary(library, d = lookDomain()) {
   return out;
 }
 
-/** The refusals of a house skin drawn by `library`: every kind named, each by a listed style the library claims. */
+/** The refusals of a house skin drawn by `library`: every kind named, each by a listed style the library claims. With no
+ * library (null), the skin is held to the domain alone: every kind named by a listed style. */
 export function checkSkin(skin, library, d = lookDomain()) {
   const out = [];
   const id = skin.id;
@@ -69,7 +70,7 @@ export function checkSkin(skin, library, d = lookDomain()) {
     const style = styles[kind];
     if (style === undefined) out.push(refusal('panel.look.skin.kind-missing', { skin: id, kind }));
     else if (!d.styles.get(kind).has(style)) out.push(refusal('panel.look.skin.style-unknown', { skin: id, kind, style }));
-    else if (!(library.styles?.[kind] ?? []).includes(style)) out.push(refusal('panel.look.skin.style-unclaimed', { skin: id, library: library.library, kind, style }));
+    else if (library && !(library.styles?.[kind] ?? []).includes(style)) out.push(refusal('panel.look.skin.style-unclaimed', { skin: id, library: library.library, kind, style }));
   }
   for (const [kind, style] of Object.entries(styles)) {
     if (!d.styles.has(kind)) out.push(refusal('panel.look.skin.style-unknown', { skin: id, kind, style }));
@@ -88,6 +89,17 @@ export function houseSkins(dir) {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
+/** The kind -> style map of the house skin in <dir> (its skin.json), in LOOK_KINDS order, held to the domain; null when
+ * the directory has no skin.json. Throws { refusals: [`<code>: <sentence>`] } when the gate refuses it. */
+export function houseStyles(dir, d = lookDomain()) {
+  const file = join(dir, 'skin.json');
+  if (!existsSync(file)) return null;
+  const skin = { ...JSON.parse(readFileSync(file, 'utf8')), id: dir.replace(/\/+$/, '').split('/').pop() };
+  const found = checkSkin(skin, null, d);
+  if (found.length) throw Object.assign(new Error(`look: the skin ${skin.id} is refused`), { refusals: found.map((r) => said(r, d)) });
+  return Object.fromEntries(d.kinds.map((k) => [k, skin.styles[k]]));
+}
+
 /** `<code>: <sentence>`, the sentence the domain gives the code, its placeholders filled. */
 export function said(r, d = lookDomain()) {
   const w = d.codes.find((c) => c.const === r.code);
@@ -103,15 +115,17 @@ if (isMain(import.meta.url)) {
     return i >= 0 ? argv[i + 1] : undefined;
   };
   const libPath = opt('--library');
-  if (!libPath || argv.some((a, i) => a.startsWith('--') && !['--library', '--skins', '--contract-dir'].includes(a) && argv[i - 1] !== '--')) {
-    process.stderr.write('usage: omx-panel look check --library <library.json> [--skins <dir>] [--contract-dir <d>]\n');
+  if ((!libPath && !opt('--skins')) || argv.some((a, i) => a.startsWith('--') && !['--library', '--skins', '--contract-dir'].includes(a) && argv[i - 1] !== '--')) {
+    process.stderr.write('usage: omx-panel look check [--library <library.json>] [--skins <dir>] [--contract-dir <d>]\n');
     process.exit(2);
   }
   const d = lookDomain(opt('--contract-dir') ?? CONTRACT_DIR);
-  const library = JSON.parse(readFileSync(libPath, 'utf8'));
+  const library = libPath ? JSON.parse(readFileSync(libPath, 'utf8')) : null;
   const skins = opt('--skins') ? houseSkins(opt('--skins')) : [];
-  const refusals = [...checkLibrary(library, d), ...skins.flatMap((s) => checkSkin(s, library, d))];
+  const refusals = [...(library ? checkLibrary(library, d) : []), ...skins.flatMap((s) => checkSkin(s, library, d))];
   for (const r of refusals) process.stderr.write(`${said(r, d)}\n`);
   if (refusals.length) process.exit(1);
-  process.stdout.write(`look check: the ${library.library} library claims only listed styles and draws ${skins.length} house skin(s) whole\n`);
+  process.stdout.write(library
+    ? `look check: the ${library.library} library claims only listed styles and draws ${skins.length} house skin(s) whole\n`
+    : `look check: ${skins.length} house skin(s) name every kind by a listed style\n`);
 }

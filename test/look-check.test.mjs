@@ -165,3 +165,57 @@ test('(c) omx-panel look check on the shipped manifests alone is green, and a sa
   assert.equal(r.status, 1);
   assert.match(r.stderr, /panel\.look\.library\.style-unknown/);
 });
+
+// ---- (d) the house skins' shared part, and the styles each rendering carries (section 13) ------------------------
+
+const HOUSE = ['3d', 'default', 'vintage'];
+const tkStyles = (text) => Object.fromEntries([...text.matchAll(/^export ZYNTHIAN_UI_STYLE_([A-Z_]+)="([^"]*)"$/gm)].map((m) => [m[1], m[2]]));
+const tkKey = (kind) => kind.toUpperCase().replace(/-/g, '_');
+
+test('(d) the shipped house skins are default, vintage and 3d, each naming every kind by a listed style', async () => {
+  const { houseSkins } = await import('../tools/look-check.mjs');
+  const skins = houseSkins(join(ROOT, 'skins'));
+  assert.deepEqual(skins.map((s) => s.id), HOUSE);
+  for (const s of skins) assert.deepEqual(checkSkin(s, null), [], s.id);
+  assert.equal(cli('--skins', join(ROOT, 'skins')).status, 0);
+  const v = skins.find((s) => s.id === 'vintage').styles;
+  // section 7's vintage: needle-vu, toggle-switch, metal, metal, jewel
+  assert.deepEqual([v.meter, v['on-off'], v.knob, v.fader, v.lamp], ['needle-vu', 'toggle-switch', 'metal', 'metal', 'jewel']);
+  assert.equal(skins.find((s) => s.id === '3d').styles['on-off'], 'keycap');
+});
+
+test('(d) the vintage tk preset and nuxt set carry the skin\'s styles, every kind, inside the pin', async () => {
+  const { emitSkin } = await import('../tools/skin.mjs');
+  const styles = json('skins/vintage/skin.json').styles;
+  const tk = emitSkin('tk', 'vintage');
+  assert.deepEqual(tkStyles(tk), Object.fromEntries(SECTION_3_1.map((k) => [tkKey(k), styles[k]])));
+  const exportsAll = [...tk.matchAll(/^export ([A-Z0-9_]+)="([^"]*)"$/gm)].map((m) => `${m[1]}=${m[2]}\n`).join('');
+  const { createHash } = await import('node:crypto');
+  assert.match(tk, new RegExp(`# pin sha256:${createHash('sha256').update(exportsAll).digest('hex')} `));
+  assert.deepEqual(JSON.parse(emitSkin('nuxt', 'vintage')).styles, Object.fromEntries(SECTION_3_1.map((k) => [k, styles[k]])));
+  // stock has no skin.json yet (section 13): its preset carries no style
+  assert.deepEqual(tkStyles(emitSkin('tk', 'stock')), {});
+});
+
+test('(d) sabotage: a vintage skin.json missing a kind renders nothing, refused by the kind\'s name', async (t) => {
+  const { emitSkin } = await import('../tools/skin.mjs');
+  const { cpSync } = await import('node:fs');
+  const dir = mkdtempSync(join(tmpdir(), 'omx-panel-house-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  cpSync(join(ROOT, 'skins/vintage'), join(dir, 'vintage'), { recursive: true });
+  const s = json('skins/vintage/skin.json');
+  delete s.styles.lamp;
+  writeFileSync(join(dir, 'vintage', 'skin.json'), JSON.stringify(s));
+  assert.throws(() => emitSkin('tk', join(dir, 'vintage')), (e) => e.refusals?.some((r) => /panel\.look\.skin\.kind-missing.*lamp/.test(r)));
+  assert.throws(() => emitSkin('nuxt', join(dir, 'vintage')), (e) => e.refusals?.some((r) => /panel\.look\.skin\.kind-missing/.test(r)));
+});
+
+test('(d) a house skin.json is held to schema/house-skin.schema.json', async () => {
+  const { validate } = await import('@openmixer/omx-contract/validate');
+  const schema = json('schema/house-skin.schema.json');
+  for (const id of HOUSE) {
+    const r = validate(schema, json(`skins/${id}/skin.json`));
+    assert.ok(r.ok, `${id}: ${JSON.stringify(r.errors)}`);
+  }
+  assert.equal(validate(schema, { ...json('skins/vintage/skin.json'), scope: 'plugin' }).ok, false);
+});

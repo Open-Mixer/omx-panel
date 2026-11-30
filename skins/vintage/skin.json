@@ -1,0 +1,23 @@
+{
+  "scope": "house",
+  "id": "vintage",
+  "contract": "0.1",
+  "licence": "GPL-3.0-or-later",
+  "labelKey": "skin.vintage",
+  "styles": {
+    "knob": "metal",
+    "fader": "metal",
+    "on-off": "toggle-switch",
+    "momentary": "key",
+    "selector": "segments",
+    "meter": "needle-vu",
+    "lamp": "jewel",
+    "display": "glass",
+    "curve": "glass-trace"
+  },
+  "defaults": {
+    "theme": "dark",
+    "accent": "orange",
+    "finish": "aluminium"
+  }
+}

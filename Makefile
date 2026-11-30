@@ -72,6 +72,7 @@ look:
 # test/look-check.test.mjs.
 look-gate:
 	for l in libraries/*/library.json; do node tools/look-check.mjs check --library "$$l" || exit 1; done
+	node tools/look-check.mjs check --skins skins
 
 # schema/gestures.json is what the gestures domain gives (docs/contract-domains.md), byte for byte.
 gestures:
