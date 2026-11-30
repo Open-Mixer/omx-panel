@@ -445,3 +445,23 @@ source sheet with it. The slot law is unchanged: every name the skin publishes i
 console literal for one is refused by name, and a hand edit of the generated sheet is red against the generator's
 output.
 
+
+## 13. The house skin's shared part, and the styles every client reads (omx-panel#288, 2026-11-30)
+
+Step 2 of section 8, the part every client needs to draw one skin: the shared `skin.json` of section 4.1 lives beside the
+per-library files, `skins/<skin id>/skin.json`, for `default`, `vintage` and `3d`; its shape is
+`schema/house-skin.schema.json` and its `styles` are held to the `look` domain by `omx-panel look check --skins skins`
+(every kind named, every style listed; `make look-gate`). `stock` gets its `skin.json` when its words are added from
+the `tk` library's inventory (section 7); until then it has none, and its renderings carry no styles.
+
+Each per-library rendering carries the skin's kind -> style map, the one thing libraries share (decision 1), so a client
+reads its skin's styles from the file it already reads and never from a second source:
+
+- the `tk` preset adds, after the token lines and inside the pin, one `export ZYNTHIAN_UI_STYLE_<KIND>="<style>"` per kind
+  in `LOOK_KINDS` order (`<KIND>` the kind upper-cased, `-` as `_`: `ZYNTHIAN_UI_STYLE_ON_OFF`); zynthian-ui's controller
+  picks each drawing from them (section 8, PR #114's row) and claims its styles in its own `library.json`;
+- the `nuxt` token set adds `styles`, the same map, after `tokens`; the console's atoms draw the style their kind is
+  mapped to (section 8, the `SURFACE_STYLES` row).
+
+A skin whose `skin.json` fails the gate renders nothing (exit 1, the gate's codes). A skin with no `skin.json` renders as
+before.
