@@ -223,6 +223,12 @@ one style its library lacks must turn it red.
 The default skin is held to a stricter rule: every library claims every style it names, since it is what a refused
 skin falls back to.
 
+**Amended 2026-11-30 (omx-panel#288, the code space):** the look gate's codes live in the one panel sheet
+(`schema/codes.json`), whose code words are all `panel.*` (`PanelCode`), as the gestures' refusals are
+`panel.gesture.*`. So every `look.*` code this spec names is spelled `panel.look.*` on the wire:
+`panel.look.skin.style-unclaimed`, `panel.look.skin.style-unknown`, `panel.look.skin.kind-missing`,
+`panel.look.skin.contract-mismatch`, `panel.look.library.style-unknown`, `panel.look.library.contract-mismatch`.
+
 ## 7. Selection
 
 - **The library is fixed by the client.** The console draws with `nuxt`, Zynthian with `tk`, a plugin window with
