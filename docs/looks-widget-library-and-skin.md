@@ -10,7 +10,9 @@ section 10. Amended 2026-11-28 (the owner, section 11): the `tk` library's skin 
 repository keeps, `skins/<skin id>/tk.json`, its words declared in `schema/tk-skin.json`; zynthian-sys commits the
 rendering and holds it equal. Section 11 is built; the rest is still design. Amended again 2026-11-28 (the owner, section
 12: one skin for the console and Zynthian): the `nuxt` library's skin file, `skins/<skin id>/nuxt.json`, lives here
-beside the `tk` one, and the console's token sheet is generated from it.
+beside the `tk` one, and the console's token sheet is generated from it. Built 2026-11-30 (omx-panel#288, step 1 of section 8): the `look` domain
+(`contract.d/look/look.json`: kinds, styles per kind, the `LOOK_CODES` refusals), `omx-panel look check` (section 6) and
+the `library.json` manifests of this repository's two libraries, `native` and `modgui` (`libraries/<library>/`).
 
 A look today is four unrelated things: the console's `style` axis (`vintage | modern`, the console's
 `SURFACE_STYLES`), the MOD GUI's `modgui-look` setting (`vintage | console | 3d`,
@@ -170,14 +172,16 @@ about looks: it carries no kind → style map of its own (decision 5).
 
 ### 4.3 Versioning
 
-The `look` domain document and `schema/skin-package.schema.json` carry omx-panel's version: `info.version` is the
-package's `0.MAJOR.MINOR`, every word's `since` an omx-panel release, and a check (as omx-clap-core#123 asks) refuses a
-`since` past `VERSION`. A reader accepts a skin whose `contract` has its own `0.MAJOR` and a MINOR at or below its own;
-any other is `look.skin.contract-mismatch`. A new style is a MINOR; a removed or renamed one a MAJOR. The house skins
+**Amended 2026-11-30 (the owner's ruling of 2026-11-25, "a domain's info.version is its vocabulary's own version"):**
+the `look` domain's `info.version` is its own line, `0.1.0` at its first version and raised only when its own words
+change, never a release of omx-panel, as the `panel` and `gestures` domains already are; every word's `x-since` is the
+domain version that first carried it. A skin's and a library manifest's `contract` is that domain's `0.MAJOR.MINOR`
+(`"0.1"` today). A reader accepts a `contract` with the domain's own `0.MAJOR` and a MINOR at or below its own; any
+other is `look.skin.contract-mismatch` for a skin and `look.library.contract-mismatch` for a library. A new style is a MINOR; a removed or renamed one a MAJOR. The house skins
 are versioned with the package that ships them, a per-library skin file with its library's package.
 
-The panel domain moves to the same line (decision 10): `contract.d/panel/panel.json` `info.version` (1.3.0 today) becomes
-omx-panel's `0.MAJOR.MINOR`, and its words' `since` omx-panel releases, under the same check.
+Decision 10 is read through the same 2026-11-25 ruling: the panel domain is on its own `0.1.0` line
+(`test/panel-domain-x-since.test.mjs`), not on omx-panel's release.
 
 ## 5. The widget-library contract
 
