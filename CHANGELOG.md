@@ -266,6 +266,8 @@
 
 - 0.17.5: `omx-panel skin --library nuxt` renders a house skin's `nuxt` file into the console's token set, exported as `emitSkin` of `@openmixer/omx-panel/skin`: one skin for the console and Zynthian (#310). `schema/nuxt-skin.json` takes the roles and font of `look-roles.json` by reference and declares 16 chrome tokens; `skins/vintage` and the brass example carry a `nuxt.json`, and the example skins ship in `dist/`. `checkRoles` measures a finish key a host values on that value. Floors unchanged.
 
+- 0.17.6: a panel with room grows its widgets up to `fill.maxScale`, and a tall panel flows its sections into columns (#309); the look domain, `omx-panel look check`, the house skins default, vintage and 3d, and the styles the tk preset and the nuxt set carry (#288), the installed `look check` reading the look domain from the contract directory. Floors unchanged.
+
 - 0.17.4: a page is named by the plugin's declared section and group labels (Gate, Gate 2/3, EQ: EQ 1; a page of several
   groups by its first and last group), declared pages run on as one numbered run, and the plugin's own declared Easy page
   is the one Easy page (#296, #298). The names move describe's output for the same input, so the derivation's rules are

@@ -1,0 +1,43 @@
+{
+  "kind": "catalog",
+  "lang": "it",
+  "owner": "omx-panel",
+  "messages": {
+    "LOOK_CODES.panel.look.skin.style-unclaimed": {
+      "text": "La skin {skin} chiede lo stile {style} per {kind}, che la libreria {library} non disegna; viene disegnata la skin predefinita.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "3e12ec21384ba24e239bdc6a41d2de6491a4ae981db2669b121295980c8420d4"
+    },
+    "LOOK_CODES.panel.look.skin.style-unknown": {
+      "text": "La skin {skin} chiede lo stile {style} per {kind}, che il dominio look non elenca; viene disegnata la skin predefinita.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "8eab0ffe972f71290051893c82009314178fe770ee7dceee5af1ad1428c2c4ee"
+    },
+    "LOOK_CODES.panel.look.skin.kind-missing": {
+      "text": "La skin {skin} non indica alcuno stile per {kind}; ogni tipo ne richiede uno, quindi viene disegnata la skin predefinita.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "1569debcb19cb2d69de9934a667b3787f0abe4fafe7f5d920a7abc5686c187fa"
+    },
+    "LOOK_CODES.panel.look.skin.contract-mismatch": {
+      "text": "La skin {skin} è stata scritta per il contratto look {contract}, che questo lettore non accetta (legge {supported}); viene disegnata la skin predefinita.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "1bb05d9cd6c37b031eecf82a38c2051dd90810b144f4d80bd7c37dcc7e5259ae"
+    },
+    "LOOK_CODES.panel.look.library.style-unknown": {
+      "text": "La libreria {library} dichiara lo stile {style} per {kind}, che il dominio look non elenca.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "8ae6bed9210896eef9b1d7ab1584c774955cef5235f1cf3e97dd5a8d72e738f3"
+    },
+    "LOOK_CODES.panel.look.library.contract-mismatch": {
+      "text": "La libreria {library} è stata scritta per il contratto look {contract}, che questo lettore non accetta (legge {supported}).",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "bb41f231642705eea39a6782c27f8cbe68c2dba75614fdaeb8c57e57d18a2615"
+    }
+  }
+}

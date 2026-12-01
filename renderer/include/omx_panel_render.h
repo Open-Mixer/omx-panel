@@ -213,9 +213,9 @@ bool omx_panel_view_control_rect(const omx_panel_view_t *view, uint32_t width, u
                                  double rect[4]);
 
 /** Draw the panel into `buffer`, every pixel of it: what the panel does not cover is transparent.
- * A buffer smaller than the natural size (times its scale) gets the panel reflowed to fewer controls
- * a row and, if it still does not fit, drawn smaller; a larger one gets it at its natural size in
- * the top-left corner. False, drawing nothing, for a buffer that is not one (no pixels, a zero
+ * At the natural size (times its scale) the panel is drawn as laid out. Any other buffer gets the controls a row and
+ * the columns its sections flow into that draw it largest, at the factor that fits it, in the top-left corner: smaller,
+ * or larger up to the geometry's fill.maxScale, every widget grown by the one factor (docs/renderer.md). False, drawing nothing, for a buffer that is not one (no pixels, a zero
  * size, a stride under four bytes a pixel, a scale that is not positive, a format that is not one). */
 bool omx_panel_view_draw(omx_panel_view_t *view, const omx_panel_buffer_t *buffer);
 
