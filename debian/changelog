@@ -1,3 +1,12 @@
+omx-panel (0.17.7) unstable; urgency=medium
+
+  * docs: Open-Mixer and OpenMixer throughout, and tonight's changes
+    documented (#292)
+  * docs: panel-layout cross-references the order display for chain position
+    parameters (#318)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 01 Dec 2026 22:52:41 +0100
+
 omx-panel (0.17.6) unstable; urgency=medium
 
   * renderer: a panel with room grows its widgets up to fill.maxScale, and a

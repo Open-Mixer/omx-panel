@@ -8,7 +8,7 @@
 %{!?python3_sitelib:%global python3_sitelib %(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')}
 
 Name: omx-panel
-Version: 0.17.6
+Version: 0.17.7
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: Panels for LV2 and CLAP plugins, generated from what each plugin declares
@@ -355,6 +355,12 @@ English source sentence.
 # END langpacks
 
 %changelog
+* Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.17.7-1
+- docs: Open-Mixer and OpenMixer throughout, and tonight's changes
+  documented (#292)
+- docs: panel-layout cross-references the order display for chain position
+  parameters (#318)
+
 * Sun Nov 29 2026 Pau Aliagas <linuxnow@gmail.com> - 0.17.6-1
 - renderer: a panel with room grows its widgets up to fill.maxScale, and a
   tall panel flows its sections into columns (#309)
