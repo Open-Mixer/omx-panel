@@ -1,0 +1,303 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmixer.org/contract/look",
+  "x-omx-contract": "0.23",
+  "info": {
+    "title": "The look vocabulary: the control kinds a skin styles, the styles per kind, and the refusals of the gate that holds a skin to what a widget library draws",
+    "version": "0.1.0",
+    "x-owner": "omx-panel",
+    "x-stability": "experimental"
+  },
+  "components": {
+    "schemas": {
+      "LOOK_KINDS": {
+        "description": "The control kinds a skin styles: what a control IS to the person, read from the served description, never chosen by a skin (docs/looks-widget-library-and-skin.md section 3.1).",
+        "x-since": "0.1.0",
+        "oneOf": [
+          {
+            "const": "knob",
+            "title": "knob",
+            "description": "A travel: the position the core gives (0..1), the value text, the default's position.",
+            "x-code": 0
+          },
+          {
+            "const": "fader",
+            "title": "fader",
+            "description": "A travel the declared panel draws as a fader; the same state as knob.",
+            "x-code": 1
+          },
+          {
+            "const": "on-off",
+            "title": "onOff",
+            "description": "A toggle: on or off.",
+            "x-code": 2
+          },
+          {
+            "const": "momentary",
+            "title": "momentary",
+            "description": "A trigger: pressed or released.",
+            "x-code": 3
+          },
+          {
+            "const": "selector",
+            "title": "selector",
+            "description": "A choice: the index and the labels.",
+            "x-code": 4
+          },
+          {
+            "const": "meter",
+            "title": "meter",
+            "description": "A read-only travel in a level unit: the reading and peak marker in the meter mode its style asks for, its range, unit and held word.",
+            "x-code": 5
+          },
+          {
+            "const": "lamp",
+            "title": "lamp",
+            "description": "A meter's clip word or a processor's engaged state: lit or dark.",
+            "x-code": 6
+          },
+          {
+            "const": "display",
+            "title": "display",
+            "description": "Any other read-only control: the value text.",
+            "x-code": 7
+          },
+          {
+            "const": "curve",
+            "title": "curve",
+            "description": "A section's graph: the points the host computes and the axis.",
+            "x-code": 8
+          }
+        ]
+      },
+      "LOOK_STYLES_KNOB": {
+        "description": "The styles that draw the knob kind: each a word for a way of drawing it, never a drawing (section 3.2).",
+        "x-since": "0.1.0",
+        "oneOf": [
+          {
+            "const": "flat",
+            "title": "flat",
+            "description": "A flat arc with a pointer.",
+            "x-code": 0
+          },
+          {
+            "const": "metal",
+            "title": "metal",
+            "description": "A machined metal knob with a pointer and a tick ring.",
+            "x-code": 1
+          }
+        ]
+      },
+      "LOOK_STYLES_FADER": {
+        "description": "The styles that draw the fader kind: each a word for a way of drawing it, never a drawing (section 3.2).",
+        "x-since": "0.1.0",
+        "oneOf": [
+          {
+            "const": "flat",
+            "title": "flat",
+            "description": "A flat track with a flat cap.",
+            "x-code": 0
+          },
+          {
+            "const": "metal",
+            "title": "metal",
+            "description": "A slotted track with a metal cap.",
+            "x-code": 1
+          }
+        ]
+      },
+      "LOOK_STYLES_ON_OFF": {
+        "description": "The styles that draw the on-off kind: each a word for a way of drawing it, never a drawing (section 3.2).",
+        "x-since": "0.1.0",
+        "oneOf": [
+          {
+            "const": "flat",
+            "title": "flat",
+            "description": "A flat button lit when on.",
+            "x-code": 0
+          },
+          {
+            "const": "toggle-switch",
+            "title": "toggleSwitch",
+            "description": "A lever or pill with a thumb, with two rest positions.",
+            "x-code": 1
+          },
+          {
+            "const": "keycap",
+            "title": "keycap",
+            "description": "A raised keycap that shows its pressed state.",
+            "x-code": 2
+          },
+          {
+            "const": "led",
+            "title": "led",
+            "description": "An LED lit when on.",
+            "x-code": 3
+          }
+        ]
+      },
+      "LOOK_STYLES_MOMENTARY": {
+        "description": "The styles that draw the momentary kind: each a word for a way of drawing it, never a drawing (section 3.2).",
+        "x-since": "0.1.0",
+        "oneOf": [
+          {
+            "const": "key",
+            "title": "key",
+            "description": "A key shown pressed while held.",
+            "x-code": 0
+          }
+        ]
+      },
+      "LOOK_STYLES_SELECTOR": {
+        "description": "The styles that draw the selector kind: each a word for a way of drawing it, never a drawing (section 3.2).",
+        "x-since": "0.1.0",
+        "oneOf": [
+          {
+            "const": "segments",
+            "title": "segments",
+            "description": "A row of segments, the chosen one lit.",
+            "x-code": 0
+          }
+        ]
+      },
+      "LOOK_STYLES_METER": {
+        "description": "The styles that draw the meter kind: each a word for a way of drawing it, never a drawing (section 3.2).",
+        "x-since": "0.1.0",
+        "oneOf": [
+          {
+            "const": "bar",
+            "title": "bar",
+            "description": "A bar filled to the reading, in the peak meter mode.",
+            "x-code": 0
+          },
+          {
+            "const": "needle-vu",
+            "title": "needleVu",
+            "description": "A needle on an arc over the meter's range, in the vu meter mode (VU ballistics, 300 ms, computed by the core).",
+            "x-code": 1
+          }
+        ]
+      },
+      "LOOK_STYLES_LAMP": {
+        "description": "The styles that draw the lamp kind: each a word for a way of drawing it, never a drawing (section 3.2).",
+        "x-since": "0.1.0",
+        "oneOf": [
+          {
+            "const": "dot",
+            "title": "dot",
+            "description": "A round dot, lit or dark.",
+            "x-code": 0
+          },
+          {
+            "const": "jewel",
+            "title": "jewel",
+            "description": "A faceted jewel lamp, lit or dark.",
+            "x-code": 1
+          }
+        ]
+      },
+      "LOOK_STYLES_DISPLAY": {
+        "description": "The styles that draw the display kind: each a word for a way of drawing it, never a drawing (section 3.2).",
+        "x-since": "0.1.0",
+        "oneOf": [
+          {
+            "const": "glass",
+            "title": "glass",
+            "description": "The value text behind glass.",
+            "x-code": 0
+          }
+        ]
+      },
+      "LOOK_STYLES_CURVE": {
+        "description": "The styles that draw the curve kind: each a word for a way of drawing it, never a drawing (section 3.2).",
+        "x-since": "0.1.0",
+        "oneOf": [
+          {
+            "const": "glass-trace",
+            "title": "glassTrace",
+            "description": "A trace over a grid behind glass.",
+            "x-code": 0
+          }
+        ]
+      },
+      "LOOK_CODES": {
+        "description": "The refusals of the look gate (section 6): a skin a library cannot draw whole, and a library claiming what the domain does not list.",
+        "x-since": "0.1.0",
+        "oneOf": [
+          {
+            "const": "panel.look.skin.style-unclaimed",
+            "title": "skinStyleUnclaimed",
+            "description": "The skin {skin} names the {kind} style {style}, which the {library} library does not draw; the default skin is drawn instead.",
+            "x-code": 0,
+            "x-text": "The skin {skin} names the {kind} style {style}, which the {library} library does not draw; the default skin is drawn instead.",
+            "x-args": [
+              "skin",
+              "library",
+              "kind",
+              "style"
+            ]
+          },
+          {
+            "const": "panel.look.skin.style-unknown",
+            "title": "skinStyleUnknown",
+            "description": "The skin {skin} names the {kind} style {style}, which the look domain does not list; the default skin is drawn instead.",
+            "x-code": 1,
+            "x-text": "The skin {skin} names the {kind} style {style}, which the look domain does not list; the default skin is drawn instead.",
+            "x-args": [
+              "skin",
+              "kind",
+              "style"
+            ]
+          },
+          {
+            "const": "panel.look.skin.kind-missing",
+            "title": "skinKindMissing",
+            "description": "The skin {skin} names no style for {kind}; every kind needs one, so the default skin is drawn instead.",
+            "x-code": 2,
+            "x-text": "The skin {skin} names no style for {kind}; every kind needs one, so the default skin is drawn instead.",
+            "x-args": [
+              "skin",
+              "kind"
+            ]
+          },
+          {
+            "const": "panel.look.skin.contract-mismatch",
+            "title": "skinContractMismatch",
+            "description": "The skin {skin} was written for look contract {contract}, which this reader does not take (it reads {supported}); the default skin is drawn instead.",
+            "x-code": 3,
+            "x-text": "The skin {skin} was written for look contract {contract}, which this reader does not take (it reads {supported}); the default skin is drawn instead.",
+            "x-args": [
+              "skin",
+              "contract",
+              "supported"
+            ]
+          },
+          {
+            "const": "panel.look.library.style-unknown",
+            "title": "libraryStyleUnknown",
+            "description": "The {library} library claims the {kind} style {style}, which the look domain does not list.",
+            "x-code": 4,
+            "x-text": "The {library} library claims the {kind} style {style}, which the look domain does not list.",
+            "x-args": [
+              "library",
+              "kind",
+              "style"
+            ]
+          },
+          {
+            "const": "panel.look.library.contract-mismatch",
+            "title": "libraryContractMismatch",
+            "description": "The {library} library was written for look contract {contract}, which this reader does not take (it reads {supported}).",
+            "x-code": 5,
+            "x-text": "The {library} library was written for look contract {contract}, which this reader does not take (it reads {supported}).",
+            "x-args": [
+              "library",
+              "contract",
+              "supported"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

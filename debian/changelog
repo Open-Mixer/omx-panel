@@ -1,3 +1,12 @@
+omx-panel (0.17.6) unstable; urgency=medium
+
+  * renderer: a panel with room grows its widgets up to fill.maxScale, and a
+    tall panel flows its sections into columns (#309)
+  * the look domain, omx-panel look check, the house skins default, vintage
+    and 3d, and the styles the tk preset and the nuxt set carry (#288)
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Sun, 29 Nov 2026 00:05:39 +0100
+
 omx-panel (0.17.5) unstable; urgency=medium
 
   * omx-panel skin --library nuxt: the console's token set rendered from a

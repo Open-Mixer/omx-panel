@@ -62,10 +62,11 @@ jobs:
           dnf repoquery --installed --qf '%{name} %{version} %{from_repo}\n' 'omx-*' 'plugin-*' | tee /tmp/from-repo
           # a pull request into devel builds against the staging channel (devel -> staging -> prod,
           # Open-Mixer/.github add-openmixer): there a package from staging is expected; elsewhere refused
+          # by its repository, the last field: omx-contract-devel from the channel is not a package from a devel channel
           case ${WAVE:+wave}:$EVENT:$BASE in
             wave:*) echo "a run of the wave $WAVE: a package from its devel channel or staging is expected here" ;;
             :pull_request*:devel) echo "a pull request into devel: a package from the staging channel is expected here" ;;
-            *) if grep -E 'staging|devel' /tmp/from-repo; then echo "a package above came from staging or a devel channel: an ordinary run builds against the channel"; exit 1; fi ;;
+            *) if grep -E ' [^ ]*(staging|devel)[^ ]*$' /tmp/from-repo; then echo "a package above came from staging or a devel channel: an ordinary run builds against the channel"; exit 1; fi ;;
           esac
       - name: Install the real MOD bundles the importer proof reads
         # caps-lv2 (Audinux) carries mod-caps-CEO.lv2 and the other caps modguis: the importer's proof on a real
@@ -174,10 +175,11 @@ jobs:
           dnf repoquery --installed --qf '%{name} %{version} %{from_repo}\n' 'omx-*' 'plugin-*' | tee /tmp/from-repo
           # a pull request into devel builds against the staging channel (devel -> staging -> prod,
           # Open-Mixer/.github add-openmixer): there a package from staging is expected; elsewhere refused
+          # by its repository, the last field: omx-contract-devel from the channel is not a package from a devel channel
           case ${WAVE:+wave}:$EVENT:$BASE in
             wave:*) echo "a run of the wave $WAVE: a package from its devel channel or staging is expected here" ;;
             :pull_request*:devel) echo "a pull request into devel: a package from the staging channel is expected here" ;;
-            *) if grep -E 'staging|devel' /tmp/from-repo; then echo "a package above came from staging or a devel channel: an ordinary run builds against the channel"; exit 1; fi ;;
+            *) if grep -E ' [^ ]*(staging|devel)[^ ]*$' /tmp/from-repo; then echo "a package above came from staging or a devel channel: an ordinary run builds against the channel"; exit 1; fi ;;
           esac
       - uses: actions/checkout@v4
       - name: The tree the tests read
@@ -258,10 +260,11 @@ jobs:
           dnf repoquery --installed --qf '%{name} %{version} %{from_repo}\n' 'omx-*' 'plugin-*' | tee /tmp/from-repo
           # a pull request into devel builds against the staging channel (devel -> staging -> prod,
           # Open-Mixer/.github add-openmixer): there a package from staging is expected; elsewhere refused
+          # by its repository, the last field: omx-contract-devel from the channel is not a package from a devel channel
           case ${WAVE:+wave}:$EVENT:$BASE in
             wave:*) echo "a run of the wave $WAVE: a package from its devel channel or staging is expected here" ;;
             :pull_request*:devel) echo "a pull request into devel: a package from the staging channel is expected here" ;;
-            *) if grep -E 'staging|devel' /tmp/from-repo; then echo "a package above came from staging or a devel channel: an ordinary run builds against the channel"; exit 1; fi ;;
+            *) if grep -E ' [^ ]*(staging|devel)[^ ]*$' /tmp/from-repo; then echo "a package above came from staging or a devel channel: an ordinary run builds against the channel"; exit 1; fi ;;
           esac
       - uses: actions/checkout@v4
       - name: The tree and the renderer
@@ -326,10 +329,11 @@ jobs:
           dnf repoquery --installed --qf '%{name} %{version} %{from_repo}\n' 'omx-*' 'plugin-*' | tee /tmp/from-repo
           # a pull request into devel builds against the staging channel (devel -> staging -> prod,
           # Open-Mixer/.github add-openmixer): there a package from staging is expected; elsewhere refused
+          # by its repository, the last field: omx-contract-devel from the channel is not a package from a devel channel
           case ${WAVE:+wave}:$EVENT:$BASE in
             wave:*) echo "a run of the wave $WAVE: a package from its devel channel or staging is expected here" ;;
             :pull_request*:devel) echo "a pull request into devel: a package from the staging channel is expected here" ;;
-            *) if grep -E 'staging|devel' /tmp/from-repo; then echo "a package above came from staging or a devel channel: an ordinary run builds against the channel"; exit 1; fi ;;
+            *) if grep -E ' [^ ]*(staging|devel)[^ ]*$' /tmp/from-repo; then echo "a package above came from staging or a devel channel: an ordinary run builds against the channel"; exit 1; fi ;;
           esac
       - name: pugl and nanovg, from their packaging
         uses: Open-Mixer/.github/.github/actions/pinned-rpms@openmixer-v1
@@ -682,10 +686,11 @@ jobs:
           dnf repoquery --installed --qf '%{name} %{version} %{from_repo}\n' 'omx-*' 'plugin-*' | tee /tmp/from-repo
           # a pull request into devel builds against the staging channel (devel -> staging -> prod,
           # Open-Mixer/.github add-openmixer): there a package from staging is expected; elsewhere refused
+          # by its repository, the last field: omx-contract-devel from the channel is not a package from a devel channel
           case ${WAVE:+wave}:$EVENT:$BASE in
             wave:*) echo "a run of the wave $WAVE: a package from its devel channel or staging is expected here" ;;
             :pull_request*:devel) echo "a pull request into devel: a package from the staging channel is expected here" ;;
-            *) if grep -E 'staging|devel' /tmp/from-repo; then echo "a package above came from staging or a devel channel: an ordinary run builds against the channel"; exit 1; fi ;;
+            *) if grep -E ' [^ ]*(staging|devel)[^ ]*$' /tmp/from-repo; then echo "a package above came from staging or a devel channel: an ordinary run builds against the channel"; exit 1; fi ;;
           esac
       - uses: Open-Mixer/.github/.github/actions/langpacks@openmixer-v1
         with:

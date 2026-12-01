@@ -8,7 +8,7 @@
 %{!?python3_sitelib:%global python3_sitelib %(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')}
 
 Name: omx-panel
-Version: 0.17.5
+Version: 0.17.6
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: Panels for LV2 and CLAP plugins, generated from what each plugin declares
@@ -230,6 +230,7 @@ tools/installed-tools-check.sh %{buildroot}%{_datadir}/omx-panel %{buildroot}%{o
 %files contract
 %license LICENSE
 %{omx_contract_dir}/gestures/
+%{omx_contract_dir}/look/
 %{omx_contract_dir}/panel/
 %dir %{_includedir}/omxdomain
 %{_includedir}/omxdomain/panel_codes.h
@@ -354,6 +355,12 @@ English source sentence.
 # END langpacks
 
 %changelog
+* Sun Nov 29 2026 Pau Aliagas <linuxnow@gmail.com> - 0.17.6-1
+- renderer: a panel with room grows its widgets up to fill.maxScale, and a
+  tall panel flows its sections into columns (#309)
+- the look domain, omx-panel look check, the house skins default, vintage
+  and 3d, and the styles the tk preset and the nuxt set carry (#288)
+
 * Sat Nov 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.17.5-1
 - omx-panel skin --library nuxt: the console's token set rendered from a
   skin's nuxt file (#310)

@@ -1,0 +1,16 @@
+{
+  "library": "modgui",
+  "contract": "0.1",
+  "description": "The MOD GUI bundles omx-panel generates (tools/modgui-gen.mjs, omx-modgui-sync). The styles it draws today (docs/looks-widget-library-and-skin.md section 3.2).",
+  "styles": {
+    "knob": ["flat", "metal"],
+    "fader": ["metal"],
+    "on-off": ["keycap", "led"],
+    "momentary": ["key"],
+    "selector": [],
+    "meter": ["bar", "needle-vu"],
+    "lamp": ["dot", "jewel"],
+    "display": ["glass"],
+    "curve": ["glass-trace"]
+  }
+}

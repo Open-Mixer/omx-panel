@@ -7,6 +7,7 @@
     "selectorW": 64, "selectorH": 22, "selectorTop": 17, "faderW": 14, "faderCap": 10,
     "radius": 10, "sectionRadius": 6, "curveH": 84, "curveGap": 6, "meterH": 22, "meterGap": 6, "meterLamp": 8, "scribbleW": 58, "scribbleH": 12, "labelGap": 3, "screw": 12, "screwInset": 3, "filmFrames": 65, "thumbScale": 0.5
   },
+  "fill": { "maxScale": 2, "$comment": "how far a panel with room grows: every widget and the text by one factor, at most this times the host's scale (docs/renderer.md; owner ruling 2026-11-28, omx-panel#309)" },
   "label": { "sizes": [10, 9, 8], "letterSpacing": 0.05 },
   "vu": { "angleMin": -50, "angleMax": 50, "zone": 0.25, "stepMs": 30, "tauMs": { "level": 300, "gain-reduction": 300 }, "reversed": { "gain-reduction": true } },
   "text": { "brand": 10, "brandBase": 14, "title": 14, "titleBase": 31, "small": 10, "sectionBase": 13, "nameBase": 62, "nameBaseStrip": 89, "valueBase": 104, "readingBase": 72 }

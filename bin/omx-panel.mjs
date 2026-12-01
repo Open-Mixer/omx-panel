@@ -476,6 +476,7 @@ else if (command === 'picture') tool('panel-picture.mjs');
 else if (command === 'import') tool('modgui-import.mjs');
 else if (command === 'gui-stage') tool('gui-stage.mjs');
 else if (command === 'complement') tool('lv2-complement.mjs');
+else if (command === 'look' && args[0] === 'check') tool('look-check.mjs');
 else if (command === 'look') tool('look.mjs');
 else if (command === 'skin') tool('skin.mjs');
 else if (command === 'copies') tool('copies-check.mjs');
