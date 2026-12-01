@@ -18,9 +18,13 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isMain } from '@openmixer/omx-contract/entry';
+import { panelDomainDirs } from './vocabulary.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-export const CONTRACT_DIR = join(ROOT, 'contract.d');
+// the look domain where the tools open a domain (tools/vocabulary.mjs panelDomainDirs): $OMX_CONTRACT_PATH, this tree's
+// contract.d, then the installed contract directory: an installed omx-panel has no contract.d of its own (make install
+// removes it), its look domain is omx-panel-contract's
+export const CONTRACT_DIR = panelDomainDirs().find((d) => existsSync(join(d, 'look', 'look.json'))) ?? join(ROOT, 'contract.d');
 const itemOf = (kind) => `LOOK_STYLES_${kind.toUpperCase().replace(/-/g, '_')}`;
 
 /** The look domain at `dir`: its document, its kinds, its styles per kind (a Map of Sets) and its codes. */
