@@ -296,6 +296,42 @@
       "by": "machine",
       "model": "lane-draft",
       "source": "87eb2d1171ef7282ab045ab52ec2fd6406682d516c4ea9cb5d86a015f52623cf"
+    },
+    "panel.look.skin.style-unclaimed": {
+      "text": "Le skin {skin} demande le style {style} pour {kind}, que la bibliothèque {library} ne dessine pas ; le skin par défaut est dessiné à la place.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "3e12ec21384ba24e239bdc6a41d2de6491a4ae981db2669b121295980c8420d4"
+    },
+    "panel.look.skin.style-unknown": {
+      "text": "Le skin {skin} demande le style {style} pour {kind}, que le domaine look ne liste pas ; le skin par défaut est dessiné à la place.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "8eab0ffe972f71290051893c82009314178fe770ee7dceee5af1ad1428c2c4ee"
+    },
+    "panel.look.skin.kind-missing": {
+      "text": "Le skin {skin} ne donne aucun style pour {kind} ; chaque type en exige un, le skin par défaut est donc dessiné.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "1569debcb19cb2d69de9934a667b3787f0abe4fafe7f5d920a7abc5686c187fa"
+    },
+    "panel.look.skin.contract-mismatch": {
+      "text": "Le skin {skin} a été écrit pour le contrat look {contract}, que ce lecteur n'accepte pas (il lit {supported}) ; le skin par défaut est dessiné à la place.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "1bb05d9cd6c37b031eecf82a38c2051dd90810b144f4d80bd7c37dcc7e5259ae"
+    },
+    "panel.look.library.style-unknown": {
+      "text": "La bibliothèque {library} revendique le style {style} pour {kind}, que le domaine look ne liste pas.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "8ae6bed9210896eef9b1d7ab1584c774955cef5235f1cf3e97dd5a8d72e738f3"
+    },
+    "panel.look.library.contract-mismatch": {
+      "text": "La bibliothèque {library} a été écrite pour le contrat look {contract}, que ce lecteur n'accepte pas (il lit {supported}).",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "bb41f231642705eea39a6782c27f8cbe68c2dba75614fdaeb8c57e57d18a2615"
     }
   }
 }

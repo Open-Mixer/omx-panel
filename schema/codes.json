@@ -462,6 +462,72 @@
         "en": "Input neither reference can read: a control whose travel has no ends, an end not above the other, a log travel from zero, a negative step, a drawn length not above zero or a target with no size; an event with no time or no type of the six, a press without a position, id or pointer type, a notch count that is not a number."
       },
       "args": []
+    },
+    "skinStyleUnclaimed": {
+      "code": "panel.look.skin.style-unclaimed",
+      "text": {
+        "en": "The skin {skin} names the {kind} style {style}, which the {library} library does not draw; the default skin is drawn instead."
+      },
+      "args": [
+        "skin",
+        "library",
+        "kind",
+        "style"
+      ]
+    },
+    "skinStyleUnknown": {
+      "code": "panel.look.skin.style-unknown",
+      "text": {
+        "en": "The skin {skin} names the {kind} style {style}, which the look domain does not list; the default skin is drawn instead."
+      },
+      "args": [
+        "skin",
+        "kind",
+        "style"
+      ]
+    },
+    "skinKindMissing": {
+      "code": "panel.look.skin.kind-missing",
+      "text": {
+        "en": "The skin {skin} names no style for {kind}; every kind needs one, so the default skin is drawn instead."
+      },
+      "args": [
+        "skin",
+        "kind"
+      ]
+    },
+    "skinContractMismatch": {
+      "code": "panel.look.skin.contract-mismatch",
+      "text": {
+        "en": "The skin {skin} was written for look contract {contract}, which this reader does not take (it reads {supported}); the default skin is drawn instead."
+      },
+      "args": [
+        "skin",
+        "contract",
+        "supported"
+      ]
+    },
+    "libraryStyleUnknown": {
+      "code": "panel.look.library.style-unknown",
+      "text": {
+        "en": "The {library} library claims the {kind} style {style}, which the look domain does not list."
+      },
+      "args": [
+        "library",
+        "kind",
+        "style"
+      ]
+    },
+    "libraryContractMismatch": {
+      "code": "panel.look.library.contract-mismatch",
+      "text": {
+        "en": "The {library} library was written for look contract {contract}, which this reader does not take (it reads {supported})."
+      },
+      "args": [
+        "library",
+        "contract",
+        "supported"
+      ]
     }
   }
 }
