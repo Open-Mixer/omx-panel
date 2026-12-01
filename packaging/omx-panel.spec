@@ -358,6 +358,8 @@ English source sentence.
 * Sun Nov 29 2026 Pau Aliagas <linuxnow@gmail.com> - 0.17.6-1
 - renderer: a panel with room grows its widgets up to fill.maxScale, and a
   tall panel flows its sections into columns (#309)
+- the look domain, omx-panel look check, the house skins default, vintage
+  and 3d, and the styles the tk preset and the nuxt set carry (#288)
 
 * Sat Nov 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.17.5-1
 - omx-panel skin --library nuxt: the console's token set rendered from a
