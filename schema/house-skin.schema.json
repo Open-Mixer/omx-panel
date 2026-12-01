@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openmixer.org/schema/omx-panel/house-skin.schema.json",
+  "title": "A house skin package's shared part: skins/<skin id>/skin.json (docs/looks-widget-library-and-skin.md sections 4.1 and 13)",
+  "description": "The shape only. Its styles are held to the look domain by omx-panel look check (every kind named by a listed style); this schema lists no kind and no style, so the domain stays the one list.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scope",
+    "id",
+    "contract",
+    "licence",
+    "labelKey",
+    "styles",
+    "defaults"
+  ],
+  "properties": {
+    "scope": {
+      "const": "house"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "The skin id, the directory's name."
+    },
+    "contract": {
+      "type": "string",
+      "pattern": "^0\\.[0-9]+$",
+      "description": "The look domain's 0.MAJOR.MINOR the file was written against (section 4.3)."
+    },
+    "licence": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The SPDX expression of everything in the package."
+    },
+    "labelKey": {
+      "type": "string",
+      "pattern": "^skin\\.[a-z0-9-]+$",
+      "description": "The skin's name, translated in i18n/<lang>.json."
+    },
+    "styles": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "description": "Kind -> style, every kind of the look domain."
+    },
+    "defaults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "theme",
+        "accent",
+        "finish"
+      ],
+      "properties": {
+        "theme": {
+          "type": "string"
+        },
+        "accent": {
+          "type": "string"
+        },
+        "finish": {
+          "type": "string"
+        }
+      },
+      "description": "The skin's default theme, accent and finish; the user's choice beats them (decision 7)."
+    }
+  }
+}

@@ -271,6 +271,16 @@ static int read_geometry(omx_panel_view_t *v, const char *json, char *err, size_
     goto bad;
   }
   v->row_controls = row->valueint;
+  {
+    /* fill.maxScale: optional, a data set from before the rule grows nothing */
+    cJSON *fill = cJSON_GetObjectItemCaseSensitive(root, "fill"), *mx = cJSON_GetObjectItemCaseSensitive(fill, "maxScale");
+    v->max_scale = 1;
+    if (mx && (!cJSON_IsNumber(mx) || !(mx->valuedouble >= 1) || !isfinite(mx->valuedouble))) {
+      fail(err, n, "geometry: fill.maxScale is not a number of at least 1%s%s", NULL, NULL);
+      goto bad;
+    }
+    if (mx) v->max_scale = mx->valuedouble;
+  }
   NUM(g, pad, &v->g, "geometry"); NUM(g, headH, &v->g, "geometry"); NUM(g, sectionTop, &v->g, "geometry");
   NUM(g, sectionGap, &v->g, "geometry"); NUM(g, sectionPad, &v->g, "geometry"); NUM(g, sectionTitleH, &v->g, "geometry");
   NUM(g, cellW, &v->g, "geometry"); NUM(g, cellH, &v->g, "geometry"); NUM(g, knob, &v->g, "geometry");
@@ -1012,8 +1022,47 @@ typedef struct {
 
 static void lay_free(laid *L) { free(L->sections), free(L->cx), free(L->cy), free(L->drawn), free(L->curves), free(L->mtop); }
 
-/* Every box of the face, in logical px, with `per_row` controls a row (tools/modgui-gen.mjs layout). */
-static laid lay_out(const omx_panel_view_t *v, int per_row) {
+/* Whether section s holds a bar group (a control with a `bar`): a row of faders, never wrapped. */
+static int has_bars(const omx_panel_view_t *v, size_t s) {
+  for (size_t i = 0; i < v->ncontrols; i++)
+    if (v->controls[i].section == (int)s && v->controls[i].bar) return 1;
+  return 0;
+}
+
+/* The run of items [a, b) of heights h stacked with `gap` between them. */
+static double stack_h(const double *h, size_t a, size_t b, double gap) {
+  double t = 0;
+  for (size_t i = a; i < b; i++) t += h[i] + (i > a ? gap : 0);
+  return t;
+}
+
+/* Where each of `n` items of heights h starts a column, `cols` columns in order: the split whose tallest column is
+ * shortest, the later column the shorter at a tie (docs/renderer.md, Columns). start[c] is column c's first item;
+ * 0 when there are fewer items than columns or no memory. */
+static int split_columns(const double *h, size_t n, size_t cols, double gap, size_t *start) {
+  if (cols < 1 || n < cols) return 0;
+  /* best[c * (n + 1) + i]: the tallest column of the first i items in c + 1 columns; from[...]: where its last column starts */
+  double *best = malloc((n + 1) * cols * sizeof *best);
+  size_t *from = malloc((n + 1) * cols * sizeof *from);
+  if (!best || !from) return free(best), free(from), 0;
+  for (size_t i = 0; i <= n; i++) best[i] = stack_h(h, 0, i, gap), from[i] = 0;
+  for (size_t c = 1; c < cols; c++)
+    for (size_t i = 0; i <= n; i++) {
+      best[c * (n + 1) + i] = INFINITY, from[c * (n + 1) + i] = 0;
+      for (size_t j = c; j < i; j++) {
+        double t = fmax(best[(c - 1) * (n + 1) + j], stack_h(h, j, i, gap));
+        if (t <= best[c * (n + 1) + i]) best[c * (n + 1) + i] = t, from[c * (n + 1) + i] = j;
+      }
+    }
+  size_t i = n;
+  for (size_t c = cols; c-- > 0;) start[c] = c ? from[c * (n + 1) + i] : 0, i = start[c];
+  free(best), free(from);
+  return 1;
+}
+
+/* Every box of the face, in logical px, with `per_row` controls a row (tools/modgui-gen.mjs layout) and its sections
+ * (and the meters band after them) flowed into `cols` columns; 1 is the face's own layout. */
+static laid lay_out(const omx_panel_view_t *v, int per_row, size_t cols) {
   const geometry *g = &v->g;
   /* each array by its field's name and element size: a positional list once gave `curves` (int) the byte array */
   size_t ns = v->nsections ? v->nsections : 1, nc = v->ncontrols ? v->ncontrols : 1;
@@ -1027,7 +1076,7 @@ static laid lay_out(const omx_panel_view_t *v, int per_row) {
   for (size_t k = 0; k < v->ndisplays; k++)
     if (v->displays[k].section >= 0) L.curves[v->displays[k].section]++;
   /* a hidden control takes no cell; a section the values empty takes no space (one declared empty keeps its title) */
-  size_t most = 0, across_most = 0;
+  size_t most = 0, across_most = 0, bar_most = 0;
   for (size_t s = 0; s < v->nsections; s++) {
     size_t k = 0, all = 0;
     const matrix *mx = matrix_of_section(v, s);
@@ -1047,9 +1096,14 @@ static laid lay_out(const omx_panel_view_t *v, int per_row) {
     }
     if (k > most) most = k;
     if (L.curves[s] && most < 3) most = 3; /* a curve row needs a width of its own */
+    if (has_bars(v, s)) { /* up to the face's own controls a row: the natural face wraps a long bar group there */
+      size_t b = k < (size_t)v->row_controls ? k : (size_t)v->row_controls;
+      if (b > bar_most) bar_most = b;
+    }
   }
   if (most > (size_t)per_row) most = (size_t)per_row;
   if (across_most > most) most = across_most; /* a matrix is never wrapped */
+  if (bar_most > most) most = bar_most;       /* nor is a bar group reflowed (docs/renderer.md, Bars) */
   /* the sections start below the head, or at the top of a face without one */
   double top0 = v->headless ? g->pad : g->sectionTop;
   double section_w = most * g->cellW + 2 * g->sectionPad, y = top0;
@@ -1057,13 +1111,15 @@ static laid lay_out(const omx_panel_view_t *v, int per_row) {
   for (size_t s = 0; s < v->nsections; s++) {
     if (!L.drawn[s]) continue;
     size_t j = 0;
+    /* a bar group's section is not reflowed: it keeps the face's own controls a row (one row for a group that fits it) */
+    const int row = has_bars(v, s) && v->row_controls > per_row ? v->row_controls : per_row;
     for (size_t i = 0; i < v->ncontrols; i++) {
       if (v->controls[i].section != (int)s || v->controls[i].placed || !shown(&v->controls[i])) continue;
-      L.cx[i] = g->sectionPad + (double)(j % per_row) * g->cellW;
-      L.cy[i] = g->sectionTitleH + L.curves[s] * (g->curveH + g->curveGap) + floor((double)j / per_row) * g->cellH;
+      L.cx[i] = g->sectionPad + (double)(j % row) * g->cellW;
+      L.cy[i] = g->sectionTitleH + L.curves[s] * (g->curveH + g->curveGap) + floor((double)j / row) * g->cellH;
       j++;
     }
-    double rows = ceil((double)j / per_row), top = g->sectionTitleH + L.curves[s] * (g->curveH + g->curveGap) + rows * g->cellH;
+    double rows = ceil((double)j / row), top = g->sectionTitleH + L.curves[s] * (g->curveH + g->curveGap) + rows * g->cellH;
     double h = top + g->sectionPad / 2;
     const matrix *mx = matrix_of_section(v, s);
     if (mx) {
@@ -1098,12 +1154,54 @@ static laid lay_out(const omx_panel_view_t *v, int per_row) {
   }
   L.w = section_w + 2 * g->pad;
   L.h = last >= 0 ? last + g->pad : top0 + g->pad;
+  if (cols > 1) {
+    /* the drawn sections, then the band, flowed into columns: each item keeps its height, its column sets x and y */
+    size_t n = 0;
+    box **item = malloc((v->nsections + 1) * sizeof *item);
+    double *h = malloc((v->nsections + 1) * sizeof *h);
+    size_t *start = malloc(cols * sizeof *start);
+    if (!item || !h || !start) {
+      free(item), free(h), free(start), lay_free(&L);
+      return (laid){0};
+    }
+    for (size_t s = 0; s < v->nsections; s++)
+      if (L.drawn[s]) item[n] = &L.sections[s], h[n++] = L.sections[s].h;
+    if (v->nband) item[n] = &L.meters, h[n++] = L.meters.h;
+    if (!split_columns(h, n, cols, g->sectionGap, start)) {
+      free(item), free(h), free(start), lay_free(&L);
+      return (laid){0};
+    }
+    double bottom = top0;
+    for (size_t c = 0; c < cols; c++) {
+      double cy = top0, x = g->pad + (double)c * (section_w + g->sectionGap);
+      for (size_t i = start[c]; i < (c + 1 < cols ? start[c + 1] : n); i++) {
+        item[i]->x = x, item[i]->y = cy;
+        cy += item[i]->h + g->sectionGap;
+        bottom = fmax(bottom, item[i]->y + item[i]->h);
+      }
+    }
+    free(item), free(h), free(start);
+    L.w = (double)cols * section_w + (double)(cols - 1) * g->sectionGap + 2 * g->pad;
+    L.h = bottom + g->pad;
+  }
   return L;
+}
+
+/* The items a face flows into columns: its drawn sections and its meters band. */
+static size_t flow_items(const omx_panel_view_t *v) {
+  size_t n = v->nband ? 1 : 0;
+  for (size_t s = 0; s < v->nsections; s++) {
+    size_t k = 0, all = 0;
+    for (size_t i = 0; i < v->ncontrols; i++)
+      if (v->controls[i].section == (int)s && !v->controls[i].placed) all++, k += shown(&v->controls[i]);
+    n += k > 0 || all == 0 || matrix_of_section(v, s) != NULL;
+  }
+  return n;
 }
 
 void omx_panel_view_natural_size(const omx_panel_view_t *v, uint32_t *w, uint32_t *h) {
   if (!v) return;
-  laid L = lay_out(v, v->row_controls);
+  laid L = lay_out(v, v->row_controls, 1);
   if (!L.ok) return;
   if (w) *w = (uint32_t)ceil(L.w);
   if (h) *h = (uint32_t)ceil(L.h);
@@ -1348,26 +1446,51 @@ static void draw_curve(const omx_draw *d, omx_font *font, const textsizes *T, co
   text(d, font, c->basis, 0, w - 12 * s, x + 6 * s, y + h - 5 * s, T->small * s, col->tScreenDim, OMX_ALIGN_LEFT);
 }
 
-/* The layout a box of width x height device px at `scale` gets, and the scale it is drawn at: the controls a row that
- * let the panel be drawn largest in the box, the most of them at a tie. At its natural size (or larger) the panel is
- * drawn as laid out; smaller than that it reflows, then shrinks. */
+/* One side's factor: 1 for a box within the rounding of the layout's own size (the natural size a host asks is
+ * rounded up, one logical px at most), else the box over the layout. */
+static double side_factor(double len, uint32_t box, double scale) {
+  double want = len * scale;
+  return fabs((double)box - want) <= fmax(1, scale) ? 1 : box / want;
+}
+
+/* How far a layout of w x h logical px is drawn in a box of width x height device px at `scale`: the factor that fits it,
+ * at most max (fill.maxScale). */
+static double fit_factor(double w, double h, uint32_t width, uint32_t height, double scale, double max) {
+  return fmin(max, fmin(side_factor(w, width, scale), side_factor(h, height, scale)));
+}
+
+/* The layout a box of width x height device px at `scale` gets, and the scale it is drawn at: the columns and the
+ * controls a row that let the panel be drawn largest in the box, the fewest columns and then the most controls a row
+ * at a tie; drawn at the factor that fits it, smaller than the natural size or larger up to fill.maxScale
+ * (docs/renderer.md). */
 static laid place(const omx_panel_view_t *v, uint32_t width, uint32_t height, double scale, double *s) {
   laid L = {0};
   double k = -1;
-  for (int per_row = v->row_controls; per_row >= 1; per_row--) {
-    laid T = lay_out(v, per_row);
-    if (!T.ok) {
-      lay_free(&L);
-      return (laid){0};
+  size_t items = flow_items(v);
+  {
+    /* the natural size times the scale draws the face as laid out, whatever another layout would make of the box */
+    laid N = lay_out(v, v->row_controls, 1);
+    if (!N.ok) return (laid){0};
+    if (side_factor(N.w, width, scale) == 1 && side_factor(N.h, height, scale) == 1) {
+      *s = scale;
+      return N;
     }
-    double kx = omx_round(T.w * scale) <= width ? 1 : width / (T.w * scale);
-    double ky = omx_round(T.h * scale) <= height ? 1 : height / (T.h * scale);
-    if (fmin(kx, ky) > k) {
-      if (k >= 0) lay_free(&L);
-      L = T, k = fmin(kx, ky);
-    } else
-      lay_free(&T);
+    lay_free(&N);
   }
+  for (size_t cols = 1; cols <= (items ? items : 1); cols++)
+    for (int per_row = v->row_controls; per_row >= 1; per_row--) {
+      laid T = lay_out(v, per_row, cols);
+      if (!T.ok) {
+        lay_free(&L);
+        return (laid){0};
+      }
+      double f = fit_factor(T.w, T.h, width, height, scale, v->max_scale);
+      if (f > k * (1 + 1e-9)) {
+        if (k >= 0) lay_free(&L);
+        L = T, k = f;
+      } else
+        lay_free(&T);
+    }
   *s = scale * k;
   return L;
 }

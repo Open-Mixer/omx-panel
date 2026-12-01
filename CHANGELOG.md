@@ -4,6 +4,16 @@
 
 ## Unreleased
 
+- `omx-panel skin --library nuxt <skin id>` renders a house skin's `nuxt` file into the console's token set (the skin
+  id, the four axes and a flat `tokens` map), and `@openmixer/omx-panel/skin` exports it as `emitSkin(library, target)`
+  (docs/looks-widget-library-and-skin.md section 12, the owner's ruling of 2026-11-28: one skin for the console and
+  Zynthian). `schema/nuxt-skin.json` takes every colour role and the font of `schema/look-roles.json` by reference and
+  declares 16 chrome tokens the role file leaves to the host: the ground, the meter track, the display's grid and the
+  fader's slot, the cap's painted lines and the ten finish tokens of the knob, fader, button, switch and screw metal.
+  `skins/vintage/nuxt.json` is the role file's defaults and the console's dark aluminium chrome, so the console's sheet
+  generated from it is the sheet it had; `examples/house-skins/brass/nuxt.json` gives the brass demonstration skin its
+  console half. A role under its floor is refused on the skin's own values, the knob's pointer on the skin's own metal
+  (`checkRoles` measures a finish key a host values on that value). `test/skin-nuxt.test.mjs`.
 - omx-modgui-sync runs with the runtime lilv alone (#293). python3-lilv's lilv.py opens `liblilv-0.so`, the name only
   the development package ships (Debian trixie 0.24.26, Fedora 45 0.28.0-3), so on a host without liblilv-dev or
   lilv-devel `import lilv` failed and the sync stopped at "python3-lilv is not installed". It now imports lilv with the
@@ -253,6 +263,10 @@
   docs/group-model.md, L7 and P1; `test/eq-band-matrix.test.mjs`.
 
 - 0.16.1: the v0.16.0 release run built no package. rpmbuild's %check runs `make test` in the release tarball, which has no .git, and the guard against plugin-hostd's LV2 table ran `git grep`; it now reads the files itself (#207). The deb build's installed tools check ran the staged lv2-complement, modgui-gen and modgui-import, which refused to load: a build host has no omx-panel-contract installed. `tools/installed-tools-check.sh` now takes the build's staged contract directory as a second argument, and debian/rules and %check pass it (#208). Floors unchanged.
+
+- 0.17.5: `omx-panel skin --library nuxt` renders a house skin's `nuxt` file into the console's token set, exported as `emitSkin` of `@openmixer/omx-panel/skin`: one skin for the console and Zynthian (#310). `schema/nuxt-skin.json` takes the roles and font of `look-roles.json` by reference and declares 16 chrome tokens; `skins/vintage` and the brass example carry a `nuxt.json`, and the example skins ship in `dist/`. `checkRoles` measures a finish key a host values on that value. Floors unchanged.
+
+- 0.17.6: a panel with room grows its widgets up to `fill.maxScale`, and a tall panel flows its sections into columns (#309); the look domain, `omx-panel look check`, the house skins default, vintage and 3d, and the styles the tk preset and the nuxt set carry (#288), the installed `look check` reading the look domain from the contract directory. Floors unchanged.
 
 - 0.17.4: a page is named by the plugin's declared section and group labels (Gate, Gate 2/3, EQ: EQ 1; a page of several
   groups by its first and last group), declared pages run on as one numbered run, and the plugin's own declared Easy page

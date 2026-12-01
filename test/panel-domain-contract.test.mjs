@@ -93,6 +93,7 @@ test('make install-contract installs the domain as it is, by omx-contract\'s dom
   }
   // the gestures domain is installed beside it, byte for byte, its catalogs with it (docs/contract-domains.md)
   assert.deepEqual(readdirSync(join(dest, 'contract.d/gestures')).sort(), ['catalogs', 'gestures.json']);
+  assert.deepEqual(readdirSync(join(dest, 'contract.d/look')).sort(), ['catalogs', 'look.json']);
   assert.equal(readFileSync(join(dest, 'contract.d/gestures/gestures.json'), 'utf8'), readFileSync(join(ROOT, 'contract.d/gestures/gestures.json'), 'utf8'));
   for (const c of readdirSync(join(ROOT, 'contract.d/gestures/catalogs'))) {
     assert.equal(readFileSync(join(dest, 'contract.d/gestures/catalogs', c), 'utf8'), readFileSync(join(ROOT, 'contract.d/gestures/catalogs', c), 'utf8'), c);
@@ -117,7 +118,7 @@ test('the domain and its codes header ship alone in omx-panel-contract: noarch i
   const control = read('debian/control');
   assert.match(control, /^Package: omx-panel-contract\nArchitecture: all$/m);
   const lines = read('debian/omx-panel-contract.install').split('\n').filter((l) => l && !l.startsWith('#'));
-  assert.deepEqual(lines, ['usr/share/omx-contract/contract.d/gestures/', 'usr/share/omx-contract/contract.d/panel/', 'usr/include/omxdomain/panel_codes.h']);
+  assert.deepEqual(lines, ['usr/share/omx-contract/contract.d/gestures/', 'usr/share/omx-contract/contract.d/look/', 'usr/share/omx-contract/contract.d/panel/', 'usr/include/omxdomain/panel_codes.h']);
   assert.match(spec, /^%files contract\n(?:.*\n)*?%\{_includedir\}\/omxdomain\/panel_codes\.h$/m);
   assert.doesNotMatch(mainFiles, /omxdomain/, 'the main package lists the codes header');
 });

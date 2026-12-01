@@ -8,7 +8,11 @@ and 2026-11-24 (section 1) and re-opens neither. A fact checked against a file n
 pointed at. Anything else is marked as an assumption. The ten decisions the first rulings left open are ruled in
 section 10. Amended 2026-11-28 (the owner, section 11): the `tk` library's skin file is GENERATED from a skin file this
 repository keeps, `skins/<skin id>/tk.json`, its words declared in `schema/tk-skin.json`; zynthian-sys commits the
-rendering and holds it equal. Section 11 is built; the rest is still design.
+rendering and holds it equal. Section 11 is built; the rest is still design. Amended again 2026-11-28 (the owner, section
+12: one skin for the console and Zynthian): the `nuxt` library's skin file, `skins/<skin id>/nuxt.json`, lives here
+beside the `tk` one, and the console's token sheet is generated from it. Built 2026-11-30 (omx-panel#288, step 1 of section 8): the `look` domain
+(`contract.d/look/look.json`: kinds, styles per kind, the `LOOK_CODES` refusals), `omx-panel look check` (section 6) and
+the `library.json` manifests of this repository's two libraries, `native` and `modgui` (`libraries/<library>/`).
 
 A look today is four unrelated things: the console's `style` axis (`vintage | modern`, the console's
 `SURFACE_STYLES`), the MOD GUI's `modgui-look` setting (`vintage | console | 3d`,
@@ -168,14 +172,16 @@ about looks: it carries no kind → style map of its own (decision 5).
 
 ### 4.3 Versioning
 
-The `look` domain document and `schema/skin-package.schema.json` carry omx-panel's version: `info.version` is the
-package's `0.MAJOR.MINOR`, every word's `since` an omx-panel release, and a check (as omx-clap-core#123 asks) refuses a
-`since` past `VERSION`. A reader accepts a skin whose `contract` has its own `0.MAJOR` and a MINOR at or below its own;
-any other is `look.skin.contract-mismatch`. A new style is a MINOR; a removed or renamed one a MAJOR. The house skins
+**Amended 2026-11-30 (the owner's ruling of 2026-11-25, "a domain's info.version is its vocabulary's own version"):**
+the `look` domain's `info.version` is its own line, `0.1.0` at its first version and raised only when its own words
+change, never a release of omx-panel, as the `panel` and `gestures` domains already are; every word's `x-since` is the
+domain version that first carried it. A skin's and a library manifest's `contract` is that domain's `0.MAJOR.MINOR`
+(`"0.1"` today). A reader accepts a `contract` with the domain's own `0.MAJOR` and a MINOR at or below its own; any
+other is `look.skin.contract-mismatch` for a skin and `look.library.contract-mismatch` for a library. A new style is a MINOR; a removed or renamed one a MAJOR. The house skins
 are versioned with the package that ships them, a per-library skin file with its library's package.
 
-The panel domain moves to the same line (decision 10): `contract.d/panel/panel.json` `info.version` (1.3.0 today) becomes
-omx-panel's `0.MAJOR.MINOR`, and its words' `since` omx-panel releases, under the same check.
+Decision 10 is read through the same 2026-11-25 ruling: the panel domain is on its own `0.1.0` line
+(`test/panel-domain-x-since.test.mjs`), not on omx-panel's release.
 
 ## 5. The widget-library contract
 
@@ -216,6 +222,12 @@ one style its library lacks must turn it red.
 
 The default skin is held to a stricter rule: every library claims every style it names, since it is what a refused
 skin falls back to.
+
+**Amended 2026-11-30 (omx-panel#288, the code space):** the look gate's codes live in the one panel sheet
+(`schema/codes.json`), whose code words are all `panel.*` (`PanelCode`), as the gestures' refusals are
+`panel.gesture.*`. So every `look.*` code this spec names is spelled `panel.look.*` on the wire:
+`panel.look.skin.style-unclaimed`, `panel.look.skin.style-unknown`, `panel.look.skin.kind-missing`,
+`panel.look.skin.contract-mismatch`, `panel.look.library.style-unknown`, `panel.look.library.contract-mismatch`.
 
 ## 7. Selection
 
@@ -374,7 +386,82 @@ generator's output (red on a hand edit, red on a skin with no preset or a preset
 `tk-drawing` token by its name and refuses, by name, a `vintage` preset short of one, as it refuses a short colour set:
 no default is filled in.
 
-**The console is not changed by this.** Its `tokens.css` is made by the console's own generator from its own source
-sheet and the roles this repository publishes (`schema/look-roles.json`, read through `emitLook`): the roles' values,
-the published look's axes and the font. Everything else of the sheet, the finishes' metal included, is the console's.
-Whether the `nuxt` file of a skin should also come from `skins/<skin id>/` is not ruled here.
+**The console was not changed by this section.** Section 12 rules the question it left open: the `nuxt` file of a
+skin lives in `skins/<skin id>/` too.
+
+## 12. The `nuxt` skin file: one skin for the console and Zynthian (owner, 2026-11-28)
+
+The owner ruled one skin for both hosts: the console's colours, its font and its controllers' finish (the knob's
+metal, the switch, the display) come from the same skin that renders Zynthian's look preset. Until then the console's
+`tokens.css` took the roles' defaults of `schema/look-roles.json` (through `emitLook`) and kept the finish metal as
+literals of its own source sheet, so a new skin changed Zynthian and left the console as it was. This section amends
+decision 4 for `nuxt`, as section 11 did for `tk`: the `nuxt` library's per-library file lives in this repository,
+keyed by the same skin id. Decision 1 stands: the two files of one skin share no token. Each states its values in its
+library's own words (a CSS custom property here, a `ZYNTHIAN_UI_*` variable there); the skin is one directory,
+`skins/<skin id>/`, and one id, not one file.
+
+**Where it lives.** `skins/<skin id>/nuxt.json`, beside `tk.json`, for every house skin the console draws (`vintage`
+today; `stock` is Zynthian's own and has no `nuxt` file). `examples/house-skins/brass/nuxt.json` is the demonstration
+skin's, so one example changes both hosts. The file holds:
+
+| Field | Meaning |
+|---|---|
+| `skin` | the skin id, the directory's name |
+| `library` | `nuxt` |
+| `contract` | the omx-panel `0.MAJOR.MINOR` of `schema/nuxt-skin.json` it was written against (section 4.3's rule) |
+| `title` | one line, what the skin is |
+| `look` | the four axes the skin's values paint, `theme`, `accent`, `finish`, `style`, each a word the console has (decision 7: the axes stay the user's, a skin sets their defaults) |
+| `values` | token name to value, every token the declaration requires and no other |
+
+**The words.** `schema/nuxt-skin.json` declares the library's tokens once, in two parts. The first is by reference:
+every colour role of `schema/look-roles.json` and its font pair (`--font-ui`, `--font-file`); the declaration names the
+file and lists none of them, so a role added there is a token of every `nuxt` skin the same day. The second is the
+console's chrome, which the role file says is not a role ("finish and selection colours ... are a host's chrome"):
+the ground (`--bg`), the meter's unlit track (`--meter-track`), the display's grid and the fader's slot (`--glass-grid`,
+`--fader-slot`), the controllers' painted lines (`--fader-cap-line`, `--cap-legend`) and the ten finish tokens of the
+metal (`--knob-face`, `--knob-edge`, `--knob-cap-hi`, `--knob-knurl`, `--fader-cap`, `--fader-cap-ridge`,
+`--fader-cap-groove`, `--btn-face`, `--toggle-face`, `--screw`). Each carries its type (`colour`: `#rgb`, `#rrggbb`,
+`rgb()` or `rgba()`; `font`; `file`), what it paints and the release it arrived in.
+
+**The generator.** `omx-panel skin --library nuxt <skin id | skin directory>` prints the console's token set as JSON,
+the same bytes every time: a generated `$comment`, `skin`, the four axes, and `tokens`, the roles in the role file's
+order, then the font pair, then the chrome in the declaration's order. It is the shape `emitLook` printed (the four axes
+and a flat `tokens` map), so the console's generator reads one in place of the other. The package exports the same
+as a function, `@openmixer/omx-panel/skin`'s `emitSkin('nuxt', <skin id | directory>)`, returning that text or throwing
+with every refusal. `--list` prints the ids of the skins that carry a `nuxt` file. A skin is refused by name, nothing
+printed, exit 1: a token missing, a token the declaration does not know, a value off its type (a brace or a semicolon is
+off every type: the value is written into a sheet), an axis missing, a `skin` that is not its directory's name, a
+`contract` of another `0.MAJOR` or a later MINOR.
+
+**The vintage skin is the roles' defaults.** `skins/vintage/nuxt.json` values every role and the font at the default
+`schema/look-roles.json` gives it and names the role file's `look`; `test/skin-nuxt.test.mjs` holds them equal, so the
+two cannot drift while the role file keeps its defaults (the renderer and the MOD GUI read them). The chrome is the
+console's aluminium finish and dark theme as its sheet declared them on 2026-11-28, so the console's sheet generated
+from the vintage skin is the sheet it had.
+
+**The consumer.** The console's token generator reads the skin through the installed package
+(`emitSkin('nuxt', 'vintage')`, the skin a fresh install selects, decision 2) and fills the `@look` slots of its own
+source sheet with it. The slot law is unchanged: every name the skin publishes is a slot where the skin's axes win, so a
+console literal for one is refused by name, and a hand edit of the generated sheet is red against the generator's
+output.
+
+
+## 13. The house skin's shared part, and the styles every client reads (omx-panel#288, 2026-11-30)
+
+Step 2 of section 8, the part every client needs to draw one skin: the shared `skin.json` of section 4.1 lives beside the
+per-library files, `skins/<skin id>/skin.json`, for `default`, `vintage` and `3d`; its shape is
+`schema/house-skin.schema.json` and its `styles` are held to the `look` domain by `omx-panel look check --skins skins`
+(every kind named, every style listed; `make look-gate`). `stock` gets its `skin.json` when its words are added from
+the `tk` library's inventory (section 7); until then it has none, and its renderings carry no styles.
+
+Each per-library rendering carries the skin's kind -> style map, the one thing libraries share (decision 1), so a client
+reads its skin's styles from the file it already reads and never from a second source:
+
+- the `tk` preset adds, after the token lines and inside the pin, one `export ZYNTHIAN_UI_STYLE_<KIND>="<style>"` per kind
+  in `LOOK_KINDS` order (`<KIND>` the kind upper-cased, `-` as `_`: `ZYNTHIAN_UI_STYLE_ON_OFF`); zynthian-ui's controller
+  picks each drawing from them (section 8, PR #114's row) and claims its styles in its own `library.json`;
+- the `nuxt` token set adds `styles`, the same map, after `tokens`; the console's atoms draw the style their kind is
+  mapped to (section 8, the `SURFACE_STYLES` row).
+
+A skin whose `skin.json` fails the gate renders nothing (exit 1, the gate's codes). A skin with no `skin.json` renders as
+before.
