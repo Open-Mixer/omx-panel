@@ -268,6 +268,8 @@
 
 - 0.17.6: a panel with room grows its widgets up to `fill.maxScale`, and a tall panel flows its sections into columns (#309); the look domain, `omx-panel look check`, the house skins default, vintage and 3d, and the styles the tk preset and the nuxt set carry (#288), the installed `look check` reading the look domain from the contract directory. Floors unchanged.
 
+- 0.17.7: docs only: Open-Mixer and OpenMixer throughout, and the latest changes documented (#292); `docs/panel-layout.md` cross-references the order display a chain plugin's position parameters need (#318). Floors unchanged.
+
 - 0.17.4: a page is named by the plugin's declared section and group labels (Gate, Gate 2/3, EQ: EQ 1; a page of several
   groups by its first and last group), declared pages run on as one numbered run, and the plugin's own declared Easy page
   is the one Easy page (#296, #298). The names move describe's output for the same input, so the derivation's rules are
