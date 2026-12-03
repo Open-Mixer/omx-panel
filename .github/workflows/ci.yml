@@ -66,6 +66,7 @@ jobs:
           case ${WAVE:+wave}:$EVENT:$BASE in
             wave:*) echo "a run of the wave $WAVE: a package from its devel channel or staging is expected here" ;;
             :pull_request*:devel) echo "a pull request into devel: a package from the staging channel is expected here" ;;
+            :workflow_dispatch:) if [ "$GITHUB_REF_NAME" != main ]; then echo "a dispatch on $GITHUB_REF_NAME: a package from the staging channel is expected here (as devel-base)"; elif grep -E ' [^ ]*(staging|devel)[^ ]*$' /tmp/from-repo; then echo "a package above came from staging or a devel channel: a run on main builds against the channel"; exit 1; fi ;;
             *) if grep -E ' [^ ]*(staging|devel)[^ ]*$' /tmp/from-repo; then echo "a package above came from staging or a devel channel: an ordinary run builds against the channel"; exit 1; fi ;;
           esac
       - name: Install the real MOD bundles the importer proof reads
@@ -179,6 +180,7 @@ jobs:
           case ${WAVE:+wave}:$EVENT:$BASE in
             wave:*) echo "a run of the wave $WAVE: a package from its devel channel or staging is expected here" ;;
             :pull_request*:devel) echo "a pull request into devel: a package from the staging channel is expected here" ;;
+            :workflow_dispatch:) if [ "$GITHUB_REF_NAME" != main ]; then echo "a dispatch on $GITHUB_REF_NAME: a package from the staging channel is expected here (as devel-base)"; elif grep -E ' [^ ]*(staging|devel)[^ ]*$' /tmp/from-repo; then echo "a package above came from staging or a devel channel: a run on main builds against the channel"; exit 1; fi ;;
             *) if grep -E ' [^ ]*(staging|devel)[^ ]*$' /tmp/from-repo; then echo "a package above came from staging or a devel channel: an ordinary run builds against the channel"; exit 1; fi ;;
           esac
       - uses: actions/checkout@v4
@@ -264,6 +266,7 @@ jobs:
           case ${WAVE:+wave}:$EVENT:$BASE in
             wave:*) echo "a run of the wave $WAVE: a package from its devel channel or staging is expected here" ;;
             :pull_request*:devel) echo "a pull request into devel: a package from the staging channel is expected here" ;;
+            :workflow_dispatch:) if [ "$GITHUB_REF_NAME" != main ]; then echo "a dispatch on $GITHUB_REF_NAME: a package from the staging channel is expected here (as devel-base)"; elif grep -E ' [^ ]*(staging|devel)[^ ]*$' /tmp/from-repo; then echo "a package above came from staging or a devel channel: a run on main builds against the channel"; exit 1; fi ;;
             *) if grep -E ' [^ ]*(staging|devel)[^ ]*$' /tmp/from-repo; then echo "a package above came from staging or a devel channel: an ordinary run builds against the channel"; exit 1; fi ;;
           esac
       - uses: actions/checkout@v4
@@ -333,6 +336,7 @@ jobs:
           case ${WAVE:+wave}:$EVENT:$BASE in
             wave:*) echo "a run of the wave $WAVE: a package from its devel channel or staging is expected here" ;;
             :pull_request*:devel) echo "a pull request into devel: a package from the staging channel is expected here" ;;
+            :workflow_dispatch:) if [ "$GITHUB_REF_NAME" != main ]; then echo "a dispatch on $GITHUB_REF_NAME: a package from the staging channel is expected here (as devel-base)"; elif grep -E ' [^ ]*(staging|devel)[^ ]*$' /tmp/from-repo; then echo "a package above came from staging or a devel channel: a run on main builds against the channel"; exit 1; fi ;;
             *) if grep -E ' [^ ]*(staging|devel)[^ ]*$' /tmp/from-repo; then echo "a package above came from staging or a devel channel: an ordinary run builds against the channel"; exit 1; fi ;;
           esac
       - name: pugl and nanovg, from their packaging
@@ -690,6 +694,7 @@ jobs:
           case ${WAVE:+wave}:$EVENT:$BASE in
             wave:*) echo "a run of the wave $WAVE: a package from its devel channel or staging is expected here" ;;
             :pull_request*:devel) echo "a pull request into devel: a package from the staging channel is expected here" ;;
+            :workflow_dispatch:) if [ "$GITHUB_REF_NAME" != main ]; then echo "a dispatch on $GITHUB_REF_NAME: a package from the staging channel is expected here (as devel-base)"; elif grep -E ' [^ ]*(staging|devel)[^ ]*$' /tmp/from-repo; then echo "a package above came from staging or a devel channel: a run on main builds against the channel"; exit 1; fi ;;
             *) if grep -E ' [^ ]*(staging|devel)[^ ]*$' /tmp/from-repo; then echo "a package above came from staging or a devel channel: an ordinary run builds against the channel"; exit 1; fi ;;
           esac
       - uses: Open-Mixer/.github/.github/actions/langpacks@openmixer-v1
