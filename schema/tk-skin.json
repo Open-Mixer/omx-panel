@@ -1,7 +1,7 @@
 {
   "$comment": "The tk library's skin file (docs/looks-widget-library-and-skin.md section 11): every token zynthian-ui reads from a look preset, declared once, in the order the preset's lines take. `readBy` is `ui` (every skin carries it) or `tk-drawing` (the Tk controller drawing ZYNTHIAN_UI_LOOK=vintage selects: a skin that selects it carries every one, a skin that draws stock carries none). A number's unit says what it is a part of. skins/<skin id>/tk.json values them; `omx-panel skin --library tk` renders the preset zynthian-sys installs (config/ui-looks/<skin id>.sh). The generator and its tests read this file and list no token of their own.",
   "library": "tk",
-  "version": "0.17.6",
+  "version": "0.17.7",
   "drawing": { "token": "ZYNTHIAN_UI_LOOK", "value": "vintage" },
   "tokens": [
     { "name": "ZYNTHIAN_UI_COLOR_BG", "type": "colour", "readBy": "ui", "since": "0.17.4", "title": "the screens' background (color_bg)" },
