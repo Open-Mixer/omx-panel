@@ -227,12 +227,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      # The release notes are the git history since the previous tag: no changelog file is kept (2026-10-09).
-      - env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$TAG^" 2>/dev/null || true)
-          { echo "Changes in $TAG${prev:+ since $prev}:"; echo; git log --no-merges --format='- %s' "${prev:+$prev..}$TAG"; } > "$RUNNER_TEMP/release-notes.md"
+      # The release notes are the short human summary of the tag's top changelog entry, never a change list (.github#394).
+      - uses: Open-Mixer/.github/.github/actions/changelog@openmixer-v1
+        with:
+          mode: notes
+          tag: ${{ github.ref_name }}
+          notes-file: ${{ runner.temp }}/release-notes.md
       - uses: actions/download-artifact@v4
         with:
           name: npm-pack
