@@ -247,8 +247,16 @@ runs): each meter is a meter control in the description's `meters` list, in the 
   or atom:String (a scan writes it under `extensions.lv2["patch:writable"]` as `{ uri, label, range }`) is served in
   `params` as `{ kind: 'path' | 'text', symbol, name, default: '' }`, its symbol the URI's fragment, and drawn as a
   control of the panel's last section. It is never on a surface page (a page drives a number) and stays out of the
-  fingerprint. A plugin whose only parameters are paths or texts has a panel of one section, `controls`. A patch
-  parameter of another range is not served and is reported as `panel.describe.param-unserved`.
+  fingerprint. A plugin whose only parameters are paths or texts has a panel of one section, `controls`.
+- A patch:writable parameter of range atom:Int, atom:Long, atom:Float, atom:Double or atom:Bool is an ordinary control
+  (a scan adds `minimum`, `maximum` and `default` where the plugin states them). It is served in `params` as a
+  `number`: Int and Long `stepped` (step 1), Float and Double `linear`, Bool `stepped` over 0..1 (a toggle); `min` and
+  `max` the declared ends (a Bool's 0 and 1; both or neither for the rest), `default` the declared default inside the
+  ends, else the floor (0 without ends). It carries `patch: true`: a host writes it with a `patch:Set` atom of the
+  range's type (the number's value as that type, a Bool as 0 or 1) and reads it back by `patch:Get` / `patch:Set`
+  notifications, never as a control port. It is a control of the last section like a path, off every surface page and out
+  of the fingerprint. A patch parameter of any other range is not served and is reported as
+  `panel.describe.param-unserved`.
 - A dynamics, gate, limiter or de-esser family's gain-reduction meter is its section's `gain_reduction_bar` display (source
   `meters`, `meterIds` its index in `meters`). The transfer curve's operating point reads the level meters whose symbols
   name the input (`in`, `input`) and the output (`out`, `output`), as `meterIds`.

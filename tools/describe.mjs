@@ -63,6 +63,26 @@ const TEXT_KIND_OF_RANGE = {
   String: 'text', 'atom:String': 'text', 'http://lv2plug.in/ns/ext/atom#String': 'text',
 };
 
+/** The LV2 range of a scalar patch parameter -> how it is served: stepped (integers, a toggle) or linear. */
+const SCALAR_KIND_OF_RANGE = {};
+for (const [n, k] of [['Int', 'int'], ['Long', 'int'], ['Float', 'real'], ['Double', 'real'], ['Bool', 'bool']]) {
+  for (const r of [n, `atom:${n}`, `http://lv2plug.in/ns/ext/atom#${n}`]) SCALAR_KIND_OF_RANGE[r] = k;
+}
+
+/** A scalar patch parameter as a served number (the ends and default only where the plugin states them). */
+function scalarParamOf(kind, symbol, name, p) {
+  const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined);
+  let min = num(p.minimum ?? p.min), max = num(p.maximum ?? p.max);
+  if (kind === 'bool') { min = 0; max = 1; }
+  const ends = min !== undefined && max !== undefined && min <= max;
+  const stepped = kind !== 'real';
+  const d = num(p.default === true ? 1 : p.default === false ? 0 : p.default);
+  let at = d ?? (ends ? min : 0);
+  if (ends && (at < min || at > max)) at = min;
+  if (stepped) at = Math.round(at);
+  return { kind: 'number', symbol, name, unit: 'none', scale: stepped ? 'stepped' : 'linear', step: stepped ? 1 : 0, ...(ends ? { min, max } : {}), default: at, patch: true };
+}
+
 /**
  * The path and text parameters a descriptor declares (#17): an LV2 plugin's patch:writable lv2:Parameters, as a scan
  * writes them under `extensions.lv2["patch:writable"]` ({ uri, label, range }, and a `symbol` where a host names it), served
@@ -83,7 +103,10 @@ export function textParamsOf(descriptor) {
     const symbol = stated ?? (uri.includes('#') ? uri.slice(uri.lastIndexOf('#') + 1) : uri.slice(uri.lastIndexOf('/') + 1));
     const range = typeof p === 'object' ? p.range : undefined;
     const kind = TEXT_KIND_OF_RANGE[range];
-    if (kind) served.push({ kind, symbol, name: (typeof p.label === 'string' && p.label) || symbol, default: '' });
+    const scalar = SCALAR_KIND_OF_RANGE[range];
+    const name = (typeof p === 'object' && typeof p.label === 'string' && p.label) || symbol;
+    if (kind) served.push({ kind, symbol, name, default: '' });
+    else if (scalar) served.push(scalarParamOf(scalar, symbol, name, p));
     else unserved.push({ symbol, range: range ?? null });
   }
   return { served, unserved };
