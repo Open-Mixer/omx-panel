@@ -6,8 +6,8 @@
 # render, and the tests that read a declared value run over it. <dir> holds omxcontract/ (every omx-contract header) and
 # omxdsp/omxdsp_definitions.h; renderer/ and store/ search it before the installed headers (their OMX_CONTRACT_INC).
 #
-# The value is moved by its owner's mechanism, never here: openmixer's nightly (harness/declaration-perturbation-nightly.sh)
-# renders the omx-contract and omx-dsp headers from its rule table's moved declaration and runs this target twice, on the
+# The value is moved by its owner's mechanism, never here: a nightly job renders
+# the omx-contract and omx-dsp headers from its rule table's moved declaration and runs this target twice, on the
 # unmoved headers (the control) and on the moved ones. Green on both: the panel follows the declaration. Red on the moved
 # one alone: a value of the declaration is restated somewhere the panel compiles or tests.
 #
