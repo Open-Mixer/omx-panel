@@ -379,7 +379,7 @@ jobs:
   packages:
     name: build the RPM
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     # the build runs in the job's own container, so the channel it reads is the one add-openmixer adds (a wave's devel
     # channel and staging above the real one), as in every other job: a container started by hand read the real channel
@@ -519,7 +519,7 @@ jobs:
   offline:
     name: build with no network (rpm)
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     container:
       image: fedora:45
@@ -659,7 +659,7 @@ jobs:
   # is red
   catalogs:
     name: language packs and catalogs
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     container:
       image: fedora:45
