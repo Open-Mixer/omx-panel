@@ -1,3 +1,10 @@
+omx-panel (0.18.0) unstable; urgency=medium
+
+  * Wave devel-wave-2026-12-07-n36, one train: Open-Mixer/omx-panel #344
+    #339 #341
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 07 Dec 2026 23:48:46 +0100
+
 omx-panel (0.17.7) unstable; urgency=medium
 
   * docs: Open-Mixer and OpenMixer throughout, and tonight's changes
