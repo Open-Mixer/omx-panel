@@ -32,8 +32,11 @@ DEPS := sqlite3 libcjson libomx-domain
 CONTRACTDIR ?= $(shell $(PKG_CONFIG) --variable=contractdir libomx-domain 2>/dev/null)
 PLUGIN_DB_DOMAIN ?= $(firstword $(foreach d,$(subst :, ,$(OMX_CONTRACT_PATH)),$(wildcard $(d)/plugin-db/plugin-db.json)) \
   $(if $(CONTRACTDIR),$(wildcard $(CONTRACTDIR)/plugin-db/plugin-db.json)))
+# OMX_CONTRACT_INC=<dir>: an include directory (omxcontract/, omxdsp/omxdsp_definitions.h) searched before the installed
+# omx-contract and omx-dsp headers: a moved render of the declarations, for `make perturb-contract` (tools/perturb-contract.sh)
+OMX_CONTRACT_INC ?=
 CFLAGS ?= -O2 -g
-CFLAGS += -std=c11 -fPIC -fvisibility=hidden -Wall -Wextra -Werror -Iinclude -Isrc -I$(B) $(shell $(PKG_CONFIG) --cflags $(DEPS))
+CFLAGS += -std=c11 -fPIC -fvisibility=hidden -Wall -Wextra -Werror -Iinclude -Isrc -I$(B) $(if $(OMX_CONTRACT_INC),-I$(OMX_CONTRACT_INC)) $(shell $(PKG_CONFIG) --cflags $(DEPS))
 LDLIBS += $(shell $(PKG_CONFIG) --libs $(DEPS))
 SOVERSION := 0
 SONAME := libomx-panel-store.so.$(SOVERSION)
