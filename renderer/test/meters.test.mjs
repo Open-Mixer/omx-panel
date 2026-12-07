@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { FIXTURES, RENDERER, descriptionFile, render, scratch, stateFile } from './harness.mjs';
+import { FIXTURES, PERTURBED, RENDERER, definedNumber, descriptionFile, render, scratch, stateFile } from './harness.mjs';
 
 const modgui = await import(join(RENDERER, '..', 'dist', 'tools', 'modgui-gen.mjs'));
 const fx = FIXTURES.find((f) => f.name === 'meters');
@@ -29,10 +29,12 @@ const frame = (symbol) => ({ x: lay.band.x + g.sectionPad, y: lay.band.y + g.sec
 
 const pc = (variable, pkg = 'omxdsp') => execFileSync('pkg-config', [`--variable=${variable}`, pkg], { encoding: 'utf8' }).trim();
 /** The meter law the renderer was compiled against: omx-dsp's header (omxdsp_definitions.h, OMX_METER_VIEW_FALL_DB_PER_SECOND), held
- * equal to the file it is generated from (data/primitives/meter.json in omx-dsp's contract data) and to the version the build checked. */
+ * equal to the file it is generated from (data/primitives/meter.json in omx-dsp's contract data) and to the version the build checked.
+ * Under a moved header (`make perturb-contract`) the header is the declaration and the installed data is not: that equality is
+ * omx-dsp's own check, not this consumer's, and is not asked. */
 function lawFall() {
-  const defs = readFileSync(join(pc('includedir'), 'omxdsp', 'omxdsp_definitions.h'), 'utf8');
-  const fall = Number(/#define OMX_METER_VIEW_FALL_DB_PER_SECOND ([0-9.]+)/.exec(defs)[1]);
+  const fall = definedNumber('OMX_METER_VIEW_FALL_DB_PER_SECOND');
+  if (PERTURBED) return fall;
   const file = join(pc('contractdir', 'omx-contract'), 'omx-dsp', 'primitives', 'meter.json');
   assert.ok(existsSync(file), `omx-dsp's contract data names ${file}`);
   assert.equal(fall, JSON.parse(readFileSync(file, 'utf8')).METER_VIEW.value.fallDbPerSecond, 'the header is the file\'s value');
