@@ -17,7 +17,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
-import { FIXTURES, RENDERER, ROOT, DATA, compare, decodePng, descriptionFile, encodePng, render, scratch, stateFile } from './harness.mjs';
+import { FIXTURES, RENDERER, ROOT, DATA, compare, decodePng, definedNumber, descriptionFile, encodePng, render, scratch, stateFile } from './harness.mjs';
 
 const fx = FIXTURES.find((f) => f.name === 'dyn-curve');
 const ref = JSON.parse(readFileSync(join(ROOT, 'test/fixtures/rta/console-scene.json'), 'utf8'));
@@ -30,10 +30,7 @@ const BOOST = rgb('--eq-delta-boost'), CUT = rgb('--eq-delta-cut');
 const over = (under, c, a) => under.map((u, k) => Math.round(u + (c[k] - u) * a));
 const DIM = over(BODY, INKDIM, 0.7);
 // omx-dsp's numbers the delta is drawn by, from the header the renderer was compiled against: the deadband and the EQ's gain limit
-const defs = readFileSync(join(execFileSync('pkg-config', ['--variable=includedir', 'omxdsp'], { encoding: 'utf8' }).trim(), 'omxdsp',
-  'omxdsp_definitions.h'), 'utf8');
-const define = (name) => Number(defs.match(new RegExp(`#define ${name} (-?[0-9.]+)`))[1]);
-const DEADBAND = define('OMX_RTA_DELTA_DEADBAND_DB_DOUBLE'), EQ_MAX = define('OMX_EQ_GAIN_RANGE_MAX');
+const DEADBAND = definedNumber('OMX_RTA_DELTA_DEADBAND_DB_DOUBLE'), EQ_MAX = definedNumber('OMX_EQ_GAIN_RANGE_MAX');
 const geometry = JSON.parse(readFileSync(join(DATA, 'look/geometry.json'), 'utf8')).geometry;
 const g = geometry;
 // the eq_response frame of the dyn-curve fixture at 1x (curve.test.mjs's), and its plot box
@@ -328,6 +325,28 @@ test('delta: a pair whose larger difference is under omx-dsp\'s deadband draws n
   for (const k of [1, 3, 5]) assert.ok(near(centre(k), BODY, 6), `pair ${k} (${SMALL.toFixed(3)} dB) is drawn: ${centre(k)}`);
   const alpha = Math.round(45 + 45 * Math.min(1, BIG / EQ_MAX)) / 100;
   for (const k of [9, 11, 13]) assert.ok(near(centre(k), over(BODY, BOOST, alpha), 8), `pair ${k} (${BIG.toFixed(3)} dB): ${centre(k)}`);
+});
+
+// the strength is the pair's difference over omx-dsp's EQ gain limit (EQ_MAX, read from the header the renderer was compiled
+// against), to the percent: one pair just under the limit and one at its half, POST above PRE, on a window wide enough to hold
+// them. A limit restated anywhere the drawing passes through (a 15 where the declaration says otherwise) moves an alpha by a
+// percent or two, which the wedge tests above, at 8 levels, do not see; at the pair's centre the wedge covers the pixel fully,
+// so its colour is the blend to the level.
+const WIDE = { dbMin: -20, dbMax: 0, gridDb: 20 };
+const SHARE = [0.998, 0.998, 0.5, 0.5];
+const whz = [100, 300, 3000, 9000];
+const wpost = whz.map(() => -1), wpre = SHARE.map((f) => -1 - f * EQ_MAX);
+const WSPEC = { hz: whz, pre: wpre, post: wpost, peak: wpost, mode: 'both', delta: true, ...WIDE };
+const wx = (k) => PLOT.x + (Math.log10(whz[k]) - 2) / 2 * PLOT.w, wy = (db) => PLOT.y + (WIDE.dbMax - db) / (WIDE.dbMax - WIDE.dbMin) * PLOT.h;
+
+test('delta: a wedge\'s strength is its difference over omx-dsp\'s EQ gain limit, to the percent', () => {
+  const img = render(...Object.values(withSpectrum(scratch(), { spectrum: WSPEC, curve: null })));
+  for (const k of [0, 2]) {
+    const m = SHARE[k] * EQ_MAX, alpha = Math.round(45 + 45 * Math.min(1, m / EQ_MAX)) / 100;
+    const at = px(img, Math.round((wx(k) + wx(k + 1)) / 2), Math.round((wy(wpre[k]) + wy(wpost[k])) / 2));
+    const want = over(BODY, BOOST, alpha);
+    assert.ok(near(at, want, 1), `pair ${k} (${m.toFixed(3)} dB of the ${EQ_MAX} dB limit): ${at}, want ${want} (alpha ${alpha})`);
+  }
 });
 
 test('delta: PRE and POST are full-strength lines and nothing is filled', () => {
