@@ -23,7 +23,7 @@ PKGDIR = $(DATADIR)/omx-panel
 OMX_CONTRACT_LIB ?= $(PREFIX)/lib/omx-contract
 VERSION := $(shell sed -n 's/^  "version": "\(.*\)",$$/\1/p' package.json)
 
-.PHONY: base install-base all build check test spdx public-sources look look-gate copies gestures codes group-words install install-contract renderer renderer-check install-renderer test-host-reads store store-check install-store console-map shapes shapes-check install-python link-packaged
+.PHONY: perturb-contract base install-base all build check test spdx public-sources look look-gate copies gestures codes group-words install install-contract renderer renderer-check install-renderer test-host-reads store store-check install-store console-map shapes shapes-check install-python link-packaged
 
 all: build
 
@@ -142,6 +142,13 @@ docs-site:
 renderer-check: build
 	OMX_ROLE_MEANINGS="$${OMX_ROLE_MEANINGS:-$(CURDIR)/test/fixtures/role-meanings/panel-roles.json}" \
 	  sh tools/renderer-scratch-check.sh $(MAKE) -C renderer check WINDOW=$(WINDOW)
+
+# The panel's C built against a moved render of the declarations (OMX_CONTRACT_INC=<dir>: omxcontract/ and
+# omxdsp/omxdsp_definitions.h, searched before the installed headers) and the renderer tests that read a declared value run
+# over it, in a scratch copy of the tree (tools/perturb-contract.sh). openmixer's nightly declaration perturbation renders
+# <dir> and runs this twice, unmoved and moved: red on the moved render alone names a restated value.
+perturb-contract:
+	MAKE="$(MAKE)" OMX_CONTRACT_INC="$(OMX_CONTRACT_INC)" sh tools/perturb-contract.sh
 
 # a host that is not JavaScript reads the gesture word names and the compare values from what the panel ships (#23):
 # the shared library and the command of this tree, or an installed package's (OMX_PANEL_RENDER_LIB, OMX_PANEL)
