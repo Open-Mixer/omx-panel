@@ -15,11 +15,11 @@
 # this checkout: node_modules is linked from it when present (the caller's `npm ci && make link-packaged`), else both run in
 # the copy against the installed packages (PREFIX=/usr). The tests run are the
 # renderer's that read the compiled header (harness.mjs definedNumber/DEFINITIONS: found by that use, never listed here).
-# Exit: the tests' status; 2 when OMX_CONTRACT_INC is unset or holds no omxcontract/omx_contract_limits.h (refused).
+# Exit: the tests' status; 2 when OMX_CONTRACT_INC is unset or holds no omxcontract/omx_contract_codes.h (refused).
 set -eu
 INC=${OMX_CONTRACT_INC:-}
-[ -n "$INC" ] && [ -f "$INC/omxcontract/omx_contract_limits.h" ] || {
-  echo "perturb-contract: OMX_CONTRACT_INC (${INC:-unset}) holds no omxcontract/omx_contract_limits.h: refused" >&2; exit 2; }
+[ -n "$INC" ] && [ -f "$INC/omxcontract/omx_contract_codes.h" ] || {
+  echo "perturb-contract: OMX_CONTRACT_INC (${INC:-unset}) holds no omxcontract/omx_contract_codes.h: refused" >&2; exit 2; }
 INC=$(cd "$INC" && pwd)
 export OMX_CONTRACT_INC="$INC"
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
