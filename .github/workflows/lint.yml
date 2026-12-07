@@ -3,7 +3,7 @@
 name: lint
 
 # The ONE lint workflow of this repository (delivery pipeline §12) and the only file allowed to run on a pull request
-# (never on a push). It is cheap and does nothing else: the shared trigger gate, which refuses a push or pull-request
+# (never on a push). It is cheap and does nothing else: the contract ratchet, the shared trigger gate, which refuses a push or pull-request
 # trigger in every other workflow, and the shared public-sources check (commit messages, private references). The
 # build and the tests are the cluster's verify row on each pull request (context cluster/verify: npm ci, make test,
 # make spdx, make public-sources).
@@ -36,6 +36,40 @@ jobs:
     with:
       # the one shared Fedora workflow guard (.github#175): no workflow names a Fedora release outside 45
       fedora-workflows: true
+
+  # the contract ratchet (omx-contract-ratchet, from the omx-contract the OpenMixer channel installs; no copy here):
+  # every exported JS/TS, header-declared C and public Python function this pull request touches carries a docstring
+  # with PRE and POST, its PRE checked (make contract-ratchet, judged against the merge base with devel)
+  contract-ratchet:
+    name: every touched function carries its contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: fedora:45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: dnf install -y --setopt=install_weak_deps=False git libatomic make python3
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - name: Add the OpenMixer channel
+        uses: Open-Mixer/.github/.github/actions/add-openmixer@openmixer-v1
+        with:
+          devel-channel: ${{ github.base_ref == 'devel' && vars.OMX_DEVEL_CHANNEL || '' }}
+          devel-base: ${{ github.base_ref == 'devel' && vars.OMX_DEVEL_BASE || '' }}
+      - run: dnf install -y --setopt=install_weak_deps=False omx-contract
+      # typescript for the ts judge, from this repository's own lockfile
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: |
+          set -euo pipefail
+          git fetch --no-tags origin devel
+          make contract-ratchet
 
   # a pull request names the issue it fixes (Open-Mixer/.github's pr-fixes-issue)
   pr-fixes-issue:
