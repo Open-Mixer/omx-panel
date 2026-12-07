@@ -1,0 +1,33 @@
+{
+  "$comment": "The stock skin's tk file (docs/looks-widget-library-and-skin.md section 11): zynthian-ui's own colours and font, so stock draws as upstream Zynthian does. It selects the stock drawing, which reads no tk-drawing token. Rendered by `omx-panel skin --library tk stock` into zynthian-sys config/ui-looks/stock.sh.",
+  "skin": "stock",
+  "library": "tk",
+  "contract": "0.17.4",
+  "title": "Stock: zynthian-ui's own colours and font (zyngui/zynthian_gui_config.py).",
+  "values": {
+    "ZYNTHIAN_UI_COLOR_BG": "#000000",
+    "ZYNTHIAN_UI_COLOR_TX": "#ffffff",
+    "ZYNTHIAN_UI_COLOR_TX_OFF": "#e0e0e0",
+    "ZYNTHIAN_UI_COLOR_ON": "#ff0000",
+    "ZYNTHIAN_UI_COLOR_OFF": "#5a626d",
+    "ZYNTHIAN_UI_COLOR_LOW_ON": "#b00000",
+    "ZYNTHIAN_UI_COLOR_HL": "#00c000",
+    "ZYNTHIAN_UI_COLOR_ML": "#f0f000",
+    "ZYNTHIAN_UI_COLOR_PANEL_BG": "#3a424d",
+    "ZYNTHIAN_UI_COLOR_PANEL_HL": "#2a323d",
+    "ZYNTHIAN_UI_COLOR_INFO": "#8080ff",
+    "ZYNTHIAN_UI_COLOR_MIDI": "#19b1f7",
+    "ZYNTHIAN_UI_COLOR_ALT": "#ff00ff",
+    "ZYNTHIAN_UI_COLOR_ALT2": "#ff9000",
+    "ZYNTHIAN_UI_COLOR_ERROR": "#ff0000",
+    "ZYNTHIAN_UI_COLOR_WARN": "#ff9000",
+    "ZYNTHIAN_UI_FONT_FAMILY": "Audiowide",
+    "ZYNTHIAN_UI_COLOR_GRID_BG": "#3a424d",
+    "ZYNTHIAN_UI_COLOR_GRID_TILE": "#666666",
+    "ZYNTHIAN_UI_COLOR_GRID_TILE_OFF": "#444444",
+    "ZYNTHIAN_UI_COLOR_GRID_TX": "#ffffff",
+    "ZYNTHIAN_UI_COLOR_GRID_TX_OFF": "#aaaaaa",
+    "ZYNTHIAN_UI_COLOR_GRID_SEL": "yellow",
+    "ZYNTHIAN_UI_LOOK": "stock"
+  }
+}

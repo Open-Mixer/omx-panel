@@ -1,0 +1,16 @@
+{
+  "library": "native",
+  "contract": "0.1",
+  "description": "The omx-panel native window (pugl + NanoVG, renderer/): every plugin's LV2 X11 UI and clap.gui. The styles it draws today (docs/looks-widget-library-and-skin.md section 3.2).",
+  "styles": {
+    "knob": ["flat"],
+    "fader": [],
+    "on-off": ["flat"],
+    "momentary": [],
+    "selector": ["segments"],
+    "meter": ["bar"],
+    "lamp": ["dot"],
+    "display": ["glass"],
+    "curve": ["glass-trace"]
+  }
+}

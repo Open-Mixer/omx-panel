@@ -42,10 +42,11 @@ override_dh_auto_install:
 	# the catalogs are the language packs' (debian/omx-panel-l10n-<lang>.install takes them from debian/tmp)
 	install -d debian/tmp/usr/share/omx-panel/catalogs
 	mv debian/omx-panel/usr/share/omx-panel/catalogs/*.json debian/tmp/usr/share/omx-panel/catalogs/
-	# the panel and gestures domains are omx-panel-contract's (debian/omx-panel-contract.install takes them from debian/tmp)
+	# the panel, gestures and look domains are omx-panel-contract's (debian/omx-panel-contract.install takes them from debian/tmp)
 	install -d debian/tmp/usr/share/omx-contract/contract.d
 	mv debian/omx-panel/usr/share/omx-contract/contract.d/panel debian/tmp/usr/share/omx-contract/contract.d/
 	mv debian/omx-panel/usr/share/omx-contract/contract.d/gestures debian/tmp/usr/share/omx-contract/contract.d/
+	mv debian/omx-panel/usr/share/omx-contract/contract.d/look debian/tmp/usr/share/omx-contract/contract.d/
 	# and the panel domain's codes header (row V1)
 	install -d debian/tmp/usr/include/omxdomain
 	mv debian/omx-panel/usr/include/omxdomain/panel_codes.h debian/tmp/usr/include/omxdomain/
@@ -58,7 +59,8 @@ ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 	tools/installed-tools-check.sh $(CURDIR)/debian/omx-panel/usr/share/omx-panel $(CURDIR)/debian/tmp/usr/share/omx-contract/contract.d
 endif
 
-# the one pass's unit is enabled by default where systemd exists (docs/descriptions-store.md 14, 5) and never started
-# by the package: it runs at boot and after each plugin-qualify sync; an upgrade has nothing of ours to stop
+# the one pass's unit, its path watch and its timer are enabled by default where systemd exists (docs/descriptions-store.md
+# 14, 5) and never started by the package: the pass runs at boot, after each plugin-qualify sync, when a plugin directory
+# changes and daily; an upgrade has nothing of ours to stop
 override_dh_installsystemd:
 	dh_installsystemd --no-start --no-stop-on-upgrade

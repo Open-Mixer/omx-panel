@@ -51,6 +51,9 @@ for now; an xy pad gets its own drawing when a description carries what it needs
 
 A section's `bars` (a bar group, [panel-layout.md](panel-layout.md) "Bars") is a row of faders: each control of a run is drawn as a fader,
 its label the bar's, in its own cell, so `omx_panel_view_control_rect` gives each bar's rectangle for hit-testing as for every control.
+A section with a bar group is never reflowed to fewer controls a row: it keeps the face's own (`rowControls`), so a group that fits
+one row stays one row in every box (omx-multiband's Split, a choice and four crossovers), and a longer one (an organ's nine drawbars)
+wraps where the natural face wraps it. Reflowing it made a staircase of the faders, each bar a row below the one before.
 
 A section of a repeated group (an EQ's bands, a multiband compressor's bands: [group-model.md](group-model.md)) carries `matrix`,
 the group model's served matrix (`servedMatrix`, "The served matrix") exactly as `omx-panel describe --layout` serves it:
@@ -70,7 +73,7 @@ controls). A head row whose cells differ from the heads' `on`, a second head row
 whose `on` is not a `{ symbol, sense }` object is refused. A null cell is empty and nothing moves into it. A matrix is as wide
 as its drawn heads (its rows, in `rows`) and never narrower, whatever width a host gives: a smaller buffer scales the panel, it
 does not wrap a matrix. `omx_panel_view_visible_columns(view, width, scale)` is the group model's `visibleColumns` (L7):
-`min(across, max(1, floor(width / (cellW x scale))))`, `across` the drawn heads in `columns` and the served rows (the head row
+`min(across, max(1, floor(width / (cellW x scale))))`, `across` the drawn heads in `columns` and the drawn rows (the head row
 among them) in `rows`, 0 with no matrix; the command's `--visible-columns <width>` prints it, and the test vector
 `test/fixtures/group-model/visible-columns.json` holds it to the JavaScript answer. The EQ is `columns`, its high-pass the
 first column and its low-pass the last: the order is of the drawing, the audio order is the plugin's.
@@ -79,7 +82,8 @@ first column and its low-pass the last: the order is of the drawing, the audio o
 names the control that says how many instances the plugin runs (an EQ's band count); the served matrix carries it only where no
 `visibleWhen` rule already governs the instances. The heads drawn are the group model's `drawnHeads`: every head that has an
 `edge`, and the first `count` of the others, closed up in order: a hidden head's controls take no cell, are not drawn and have
-no rect (as a control `visibleWhen` hides). The value is the control's integer, `default` until the host gives one with
+no rect (as a control `visibleWhen` hides). A row whose cell is null at every drawn head is the group model's empty row (L6,
+`drawnLines`): it takes no row (no column, in `rows`) and the rows after it close up; the head row is always drawn. The value is the control's integer, `default` until the host gives one with
 `omx_panel_view_set_integer`; the control itself is drawn as the selector it is, a control of the section. A hidden control of
 a drawn head keeps its cell empty. A `matrix` that is not an object, names a control that is not there or not in its section,
 places one twice, has a `cells` row of another length than `heads`, or whose `orientation` is neither word is refused by
@@ -177,9 +181,26 @@ this library reads. `omx-panel layout` alone lays out the declared panel and der
 no display.
 
 `omx_panel_view_draw` fills every pixel of the buffer, transparent where the panel does not reach. At the
-natural size times the scale the panel is drawn as laid out. A smaller buffer gets the number of controls
-a row that lets the panel be drawn largest, then the panel scaled down to fit; a larger one gets the panel
-at its natural size in the top-left corner.
+natural size times the scale the panel is drawn as laid out, its sections in one column. Any other buffer gets the
+number of controls a row and the number of columns its sections flow into that let the panel be drawn largest, and
+the panel is drawn at the scale that fits it in the buffer, in the top-left corner: smaller than the natural size it
+shrinks, larger it **grows, up to `fill.maxScale`** of `tools/look/geometry.json` times the scale (owner ruling
+2026-11-28, Open-Mixer/omx-panel#309). A surface with room gets larger widgets, every one of them (knobs, switches,
+selectors, faders, displays, curves, meters, the text) by the one factor, so the skin's proportions stand and the
+controls read like the host's own (Zynthian's Tk controllers beside the panel); it never gets small widgets in a
+larger, empty enclosure. `maxScale` 2 draws a 48 px knob at most 96 px, about a Zynthian V5 controller's arc. A data
+set without `fill` grows nothing (the factor is 1), as before this rule.
+
+**Columns.** A box wider than one column needs, whose height binds (a tall panel on a wide screen: omx-multiband,
+or omx-delay's Taps, on Zynthian's V5 layout), lets the sections flow into columns rather than leave the width
+empty. The sections keep their order, top to bottom and then left to right; each column is one section wide (every
+section of a face has the one width), with `sectionGap` between columns as between sections; the meters band flows
+after the last section, as one more. Of the splits into that many columns the one whose tallest column is shortest
+is taken, the later column the shorter at a tie. A layout is taken only when it draws the panel larger: at a tie
+the fewest columns win, then the most controls a row, so a panel drawn at its natural size (or at `maxScale`) keeps
+its one column, and the MOD GUI face (always the natural size, one column) is unchanged. The head spans the
+columns. Nothing is clipped: a column split only changes where a section stands, never what it holds. *Test:
+`renderer/test/columns.test.mjs`; the compact goldens are drawn with it.*
 
 The buffer names its pixel format: RGBA or BGRA, each with its colours premultiplied by alpha (the default,
 what a compositor blends) or straight. The panel is drawn with straight alpha and premultiplied at the end,
@@ -449,9 +470,25 @@ redraws after it. The binding of those events to a plugin's parameters is the ui
 
 Next: Wayland when there is a desktop to prove it on, and redrawing only what changed.
 
+## A picture of a panel
+
+`omx-panel picture --descriptor <file> [--panel <file>] --png <out.png> [--stem <name>] [--scale S] [--style <style>]`
+(`tools/panel-picture.mjs`) draws a plugin's panel from its declaration alone, for a document that shows it: the layout
+`omx-panel describe --layout` derives from the descriptor and the declared panel, the host's side every control at its
+declared default with the text the MOD GUI face writes for it and the static curves the face draws (`defaultState`, the
+same host side the golden images are drawn with), drawn by this renderer into a PNG. No host runs and nothing is
+screenshotted or drawn by hand. The renderer is `$OMX_PANEL_RENDER`, else `omx-panel-render` on the path; the look is
+`tools/look.json` in its default style unless `--style` names another of its `looks`. It prints `<width> <height>`; a
+descriptor the derivation refuses draws nothing and exits 1, naming the refusal.
+
+The same two files draw the same bytes, and a declaration that changes what is drawn (a section's label, a control taken
+off the panel) draws another picture: `renderer/test/picture.test.mjs` holds both, and holds the picture of the served
+omx-delay to the renderer's own drawing of the same layout and state, pixel for pixel. omx-plugins' `make panel-images`
+draws every plugin's documentation picture this way.
+
 ## Dependencies
 
-| What | Used for | Fedora 44 | Debian (bookworm, trixie) | Licence |
+| What | Used for | Fedora 45 | Debian trixie | Licence |
 |---|---|---|---|---|
 | cJSON | reading the description, the look and the geometry | `cjson-devel` | `libcjson-dev` | MIT |
 | omx-contract's C headers | the standard widget names | `omx-contract-devel` | `libomx-contract-dev` | GPL-3.0-or-later |

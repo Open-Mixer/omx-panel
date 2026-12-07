@@ -27,6 +27,7 @@ export const SHEET_ITEMS = [
   { domain: 'panel', item: 'PANEL_DESCRIBE_CODES' },
   { domain: 'panel', item: 'PANEL_LABELS' },
   { domain: 'gestures', item: 'GESTURES_CODES' },
+  { domain: 'look', item: 'LOOK_CODES' },
 ];
 const SHEET_DOC = "The refusal codes omx-panel emits, by the code word a refusal carries, and the words its surfaces draw of their own (panel.label.*, by the key a description serves), each with its source sentence in English and the placeholders it may use (omx-contract's codes shape; translations are not here). Each language's sentences are in catalogs/<lang>.json, keyed by the code. The surfaces read both; no module repeats a sentence. A code is never reworded.";
 const OWNER = 'omx-panel';

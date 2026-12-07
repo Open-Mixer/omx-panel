@@ -173,6 +173,23 @@ description). A display whose axis is absent or no word of the item is refused b
 (`panel.describe.layout-invalid`), by a skin (`panel.describe.skin-dropped`, reason `axis`) and by the renderer; nothing is inferred.
 Like `basis`, `axis` is a view and stays out of the canonical form.
 
+### Order displays
+
+Draft, not built (owner, 2026-11-29; omx-panel#317). A chain plugin's run order is to be one stepped position parameter per
+reorderable element, the run order the elements sorted by (position, declared index), designed in omx-plugins
+`docs/chain-order-positions.md` (omx-plugins#262), which carries the whole design; this is its cross-reference. omx-panel's
+part is a display kind `order`, appended to `PANEL_DISPLAY_KINDS` (code 5): it binds the position parameters by their meaning
+`position` (never by symbol), draws one block per element in run order, the block named by the element's section label and
+dimmed when its switch is off, and a drag and drop of a block writes the positions that changed, renumbered `0 .. m-1`, as one
+gesture (one undo step); a tap selects the element; with a block selected each encoder detent moves it one place. The
+`gestures` domain gains the reorder word, held by the parity fixtures, and the renderer and Zynthian's Tk drawing draw it from
+the same description. Its `axis`, RULED 2026-11-29 (owner, omx-panel#319): one rule for every display, no exception; the
+order display's axis is a new word of `PANEL_DISPLAY_AXES`, `slots`, the elements' places first to last, which later chain
+views reuse. A host without the display shows the positions as stepped sliders,
+and every value is still a valid order. Owner ruling 2026-11-29 (that spec's section 10): omx-strip's packed `order` parameter is
+replaced by the positions in one coordinated change, id 50 declared but unused, with no automatic conversion of saved values (the owner's shows hold `order = 0`, the positions' default). A parameter declared
+but unused, as `order` now is, is `hidden` and drawn nowhere; the layout's readers already skip a `hidden` control.
+
 The description also serves `easy` (the Easy controls) and its `pages`, cut after the skin applies; a control the values hide keeps its slot in a page, blank.
 
 ## Bars
@@ -230,8 +247,16 @@ runs): each meter is a meter control in the description's `meters` list, in the 
   or atom:String (a scan writes it under `extensions.lv2["patch:writable"]` as `{ uri, label, range }`) is served in
   `params` as `{ kind: 'path' | 'text', symbol, name, default: '' }`, its symbol the URI's fragment, and drawn as a
   control of the panel's last section. It is never on a surface page (a page drives a number) and stays out of the
-  fingerprint. A plugin whose only parameters are paths or texts has a panel of one section, `controls`. A patch
-  parameter of another range is not served and is reported as `panel.describe.param-unserved`.
+  fingerprint. A plugin whose only parameters are paths or texts has a panel of one section, `controls`.
+- A patch:writable parameter of range atom:Int, atom:Long, atom:Float, atom:Double or atom:Bool is an ordinary control
+  (a scan adds `minimum`, `maximum` and `default` where the plugin states them). It is served in `params` as a
+  `number`: Int and Long `stepped` (step 1), Float and Double `linear`, Bool `stepped` over 0..1 (a toggle); `min` and
+  `max` the declared ends (a Bool's 0 and 1; both or neither for the rest), `default` the declared default inside the
+  ends, else the floor (0 without ends). It carries `patch: true`: a host writes it with a `patch:Set` atom of the
+  range's type (the number's value as that type, a Bool as 0 or 1) and reads it back by `patch:Get` / `patch:Set`
+  notifications, never as a control port. It is a control of the last section like a path, off every surface page and out
+  of the fingerprint. A patch parameter of any other range is not served and is reported as
+  `panel.describe.param-unserved`.
 - A dynamics, gate, limiter or de-esser family's gain-reduction meter is its section's `gain_reduction_bar` display (source
   `meters`, `meterIds` its index in `meters`). The transfer curve's operating point reads the level meters whose symbols
   name the input (`in`, `input`) and the output (`out`, `output`), as `meterIds`.
@@ -276,11 +301,20 @@ Every surface pages a plugin's controls from the one description, cut at its own
 emitter cuts with it too. The width is the surface's (Zynthian 4, the X-Touch and the Mackie 8, CLAP remote-controls 8;
 `perPage` left out is eight) and a surface declares nothing else. The sequence:
 
-1. **The Easy controls first**, on pages of their own named `Easy`, `Easy 2` (the description's `easy`; a skin's `easy` wins,
-   see [skin-package.md](skin-package.md)). A symbol of no control is no slot.
+1. **The Easy controls first**, on pages of their own named `Easy`, `Easy 2/2` (the description's `easy`; a skin's `easy` wins,
+   see [skin-package.md](skin-package.md)). A symbol of no control is no slot. **One Easy, the plugin's own when it declares
+   one**: a declared remote-controls page named `Easy` (step 2) is the Easy page, cut in this place, and the description's
+   `easy` is not cut beside it. A scan keeps no meanings, so the rule's `easy` of a scanned descriptor is not the list the
+   plugin declared (omx-strip's Easy page holds Trim, HPF Freq, HPF Slope and LPF Freq; its scan's rule took the first four
+   controls in order), and a surface showed two Easy pages. A skin's `easy` still wins: the plugin's Easy page is not cut then.
 2. **Then the plugin's declared remote-controls pages, as given**, when the host that has the instance reports them (`remote`:
    `[{ name, ids }]`, a slot a control's id or `null`). They replace the derived pages and are not edited, so an Easy control may
-   also sit on its remote page; a slot of no control is blank. The served description carries none.
+   also sit on its remote page; a slot of no control is blank. A declared page that holds exactly the Easy controls is the
+   Easy page the cut already made (a plugin whose remote-controls pages are this cut at eight declares one): it is not cut
+   twice. A declared page wider than the surface runs on under its own name, `Gate`, `Gate 2/2`;
+   declared pages that are this cut at eight carry its numbers (`Gate`, `Gate 2/2`), which a narrower surface takes off
+   and numbers again over the whole run (`Gate`, `Gate 2/3`, `Gate 3/3` at four). The served description
+   carries none.
 3. **Else the sections in their effective order** (a skin's `sections` win), each cut at the width with **a group kept whole at
    every width**: a page ends early rather than split a group, and a group longer than a page is the only one split, on pages of
    its own, never mixed with its neighbour. **A repeated group is cut by instance**: where a section carries a group-model
@@ -290,7 +324,14 @@ emitter cuts with it too. The width is the surface's (Zynthian 4, the X-Touch an
    blank. An instance longer than the page keeps its first `perPage` places, and each place past them is a row of the
    aligned matrix, after the instances: that parameter of `perPage` instances a screen (`Bands: Type`, `Bands: Type 2`).
    A control with no group is its own. A derived page holds a control once, so the Easy
-   controls are not repeated: in an instance, the slot of a control the Easy pages took stays, blank. A section of several pages names each page by the controls it holds (`Band: Freq - Q`).
+   controls are not repeated: in an instance, the slot of a control the Easy pages took stays, blank. **A page is named by the labels the description declares, never by the controls it holds**: a page
+   of one group is `<section>: <group>` (`EQ: EQ 2`, an instance `Bands: Band 3`, a matrix row `Bands: Type`), a page of
+   several groups `<section>: <first group> – <last group>` (`Bands: Band 1 – Band 2`), a page of the section's own
+   controls alone `<section>` (`Gate`); the section's own controls beside a group leave the group's name. A name a section repeats is numbered from
+   its second page as the page's place among them, `Gate 2/2`, `Bands: Type 2/2`, counted over the pages the governing
+   values could show, so a name does not move with the values (a page they leave empty is not cut, its number kept). A
+   group names a page only where its section holds several: a section all of one group (a `Gate` group in the `Gate`
+   section) is named by the section alone.
 
 Every page carries `perPage` slots, a short page's last ones `null`. **No screen has zero visible items**: a page whose
 every slot is blank (its controls on the Easy pages, hidden by the values, or a declared page naming none) is not cut. Below two encoders a bar group (the Bars section)
@@ -345,7 +386,7 @@ the controls the come-up values show.
 A face can set any control that is not a reading, a trigger or a bypass. The list is a view of the panel, so it stays out of
 the canonical serialisation and the fingerprint.
 
-The pages put the Easy controls first (see Pages), on pages named `Easy`, `Easy 2`, with no control on two derived pages. With
+The pages put the Easy controls first (see Pages), on pages named `Easy`, `Easy 2/2`, with no control on two derived pages. With
 `omx-panel layout --pages --easy-first` a scanned descriptor takes the `easy` of the descriptor the plugin's package installed
 under the same plugin id, as a scan has nothing to read one from. `omx-panel modgui --easy-first` draws the Easy controls as a
 MOD GUI's first section and lists them as `modgui:port`.
