@@ -36,6 +36,22 @@ export function pinnedData(style = 'console') {
 export const DATA = pinnedData();
 const OMX_PANEL = join(ROOT, 'dist', 'bin', 'omx-panel.mjs');
 
+/** The omx-dsp definitions header the renderer was compiled against: `$OMX_CONTRACT_INC/omxdsp/omxdsp_definitions.h` when
+ * the build was given that include directory (renderer/Makefile searches it before the installed headers; `make
+ * perturb-contract`, tools/perturb-contract.sh), else the installed one (pkg-config omxdsp). A test that reads a declared
+ * value reads it here, so under a moved declaration the expectation moves with the C. */
+export const DEFINITIONS = process.env.OMX_CONTRACT_INC
+  ? join(process.env.OMX_CONTRACT_INC, 'omxdsp', 'omxdsp_definitions.h')
+  : join(execFileSync('pkg-config', ['--variable=includedir', 'omxdsp'], { encoding: 'utf8' }).trim(), 'omxdsp', 'omxdsp_definitions.h');
+/** Whether the header is a moved render (`make perturb-contract`), not the installed one its owner's data renders. */
+export const PERTURBED = Boolean(process.env.OMX_CONTRACT_INC);
+/** The numeric value of `#define <name> <number>[f]` in {@link DEFINITIONS}; throws when the header defines no such number. */
+export function definedNumber(name) {
+  const m = readFileSync(DEFINITIONS, 'utf8').match(new RegExp(`^#define ${name} (-?[0-9.]+)f?\\b`, 'm'));
+  if (!m) throw new Error(`${DEFINITIONS} defines no number ${name}`);
+  return Number(m[1]);
+}
+
 /** The panels drawn: ours (omx-delay, a declared panel) and a third party's LV2 plugin (ZamComp, scanned), the latter
  * both as the layout lays it out from the scan alone and under the panel the worked example writes for it. Each names
  * the MOD GUI face the generator committed for it, where one exists. */

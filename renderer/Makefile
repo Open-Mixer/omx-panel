@@ -26,8 +26,11 @@ DEPS := libcjson
 # <omxdsp/mix/omx_meter_view.h> and its rate OMX_METER_VIEW_FALL_DB_PER_SECOND, header-only, from omx-dsp-devel
 # (pkg-config omxdsp); no number of the law is copied here.
 # -ffp-contract=off: a fused multiply-add rounds differently, and the drawing is held to the bit
+# OMX_CONTRACT_INC=<dir>: an include directory (omxcontract/, omxdsp/omxdsp_definitions.h) searched before the installed
+# omx-contract and omx-dsp headers: a moved render of the declarations, for `make perturb-contract` (tools/perturb-contract.sh)
+OMX_CONTRACT_INC ?=
 CFLAGS ?= -O2 -g
-CFLAGS += -std=c11 -D_DEFAULT_SOURCE -fPIC -ffp-contract=off -Wall -Wextra -Werror -Iinclude -I../include $(shell $(PKG_CONFIG) --cflags $(DEPS) omxdsp)
+CFLAGS += -std=c11 -D_DEFAULT_SOURCE -fPIC -ffp-contract=off -Wall -Wextra -Werror -Iinclude -I../include $(if $(OMX_CONTRACT_INC),-I$(OMX_CONTRACT_INC)) $(shell $(PKG_CONFIG) --cflags $(DEPS) omxdsp)
 LDLIBS += $(shell $(PKG_CONFIG) --libs libcjson) -lm
 
 B := build
