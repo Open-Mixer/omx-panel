@@ -173,6 +173,23 @@ description). A display whose axis is absent or no word of the item is refused b
 (`panel.describe.layout-invalid`), by a skin (`panel.describe.skin-dropped`, reason `axis`) and by the renderer; nothing is inferred.
 Like `basis`, `axis` is a view and stays out of the canonical form.
 
+### Order displays
+
+Draft, not built (owner, 2026-11-29; omx-panel#317). A chain plugin's run order is to be one stepped position parameter per
+reorderable element, the run order the elements sorted by (position, declared index), designed in omx-plugins
+`docs/chain-order-positions.md` (omx-plugins#262), which carries the whole design; this is its cross-reference. omx-panel's
+part is a display kind `order`, appended to `PANEL_DISPLAY_KINDS` (code 5): it binds the position parameters by their meaning
+`position` (never by symbol), draws one block per element in run order, the block named by the element's section label and
+dimmed when its switch is off, and a drag and drop of a block writes the positions that changed, renumbered `0 .. m-1`, as one
+gesture (one undo step); a tap selects the element; with a block selected each encoder detent moves it one place. The
+`gestures` domain gains the reorder word, held by the parity fixtures, and the renderer and Zynthian's Tk drawing draw it from
+the same description. Its `axis`, RULED 2026-11-29 (owner, omx-panel#319): one rule for every display, no exception; the
+order display's axis is a new word of `PANEL_DISPLAY_AXES`, `slots`, the elements' places first to last, which later chain
+views reuse. A host without the display shows the positions as stepped sliders,
+and every value is still a valid order. Owner ruling 2026-11-29 (that spec's section 10): omx-strip's packed `order` parameter is
+replaced by the positions in one coordinated change, id 50 declared but unused, with no automatic conversion of saved values (the owner's shows hold `order = 0`, the positions' default). A parameter declared
+but unused, as `order` now is, is `hidden` and drawn nowhere; the layout's readers already skip a `hidden` control.
+
 The description also serves `easy` (the Easy controls) and its `pages`, cut after the skin applies; a control the values hide keeps its slot in a page, blank.
 
 ## Bars
@@ -230,8 +247,16 @@ runs): each meter is a meter control in the description's `meters` list, in the 
   or atom:String (a scan writes it under `extensions.lv2["patch:writable"]` as `{ uri, label, range }`) is served in
   `params` as `{ kind: 'path' | 'text', symbol, name, default: '' }`, its symbol the URI's fragment, and drawn as a
   control of the panel's last section. It is never on a surface page (a page drives a number) and stays out of the
-  fingerprint. A plugin whose only parameters are paths or texts has a panel of one section, `controls`. A patch
-  parameter of another range is not served and is reported as `panel.describe.param-unserved`.
+  fingerprint. A plugin whose only parameters are paths or texts has a panel of one section, `controls`.
+- A patch:writable parameter of range atom:Int, atom:Long, atom:Float, atom:Double or atom:Bool is an ordinary control
+  (a scan adds `minimum`, `maximum` and `default` where the plugin states them). It is served in `params` as a
+  `number`: Int and Long `stepped` (step 1), Float and Double `linear`, Bool `stepped` over 0..1 (a toggle); `min` and
+  `max` the declared ends (a Bool's 0 and 1; both or neither for the rest), `default` the declared default inside the
+  ends, else the floor (0 without ends). It carries `patch: true`: a host writes it with a `patch:Set` atom of the
+  range's type (the number's value as that type, a Bool as 0 or 1) and reads it back by `patch:Get` / `patch:Set`
+  notifications, never as a control port. It is a control of the last section like a path, off every surface page and out
+  of the fingerprint. A patch parameter of any other range is not served and is reported as
+  `panel.describe.param-unserved`.
 - A dynamics, gate, limiter or de-esser family's gain-reduction meter is its section's `gain_reduction_bar` display (source
   `meters`, `meterIds` its index in `meters`). The transfer curve's operating point reads the level meters whose symbols
   name the input (`in`, `input`) and the output (`out`, `output`), as `meterIds`.

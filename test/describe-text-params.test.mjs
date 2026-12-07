@@ -107,15 +107,15 @@ test('control: a plugin with no control and no path or text parameter is still r
 
 test('a patch parameter of another range is not served and is refused by its own code, naming it', () => {
   const d = fixture('scanned-lv2-zeroconvolv-cfg-stereo.json');
-  d.extensions.lv2['patch:writable'] = [...d.extensions.lv2['patch:writable'], { uri: 'urn:test#gain', label: 'Gain', range: 'Float' }];
+  d.extensions.lv2['patch:writable'] = [...d.extensions.lv2['patch:writable'], { uri: 'urn:test#gain', label: 'Gain', range: 'Vector' }];
   const { description, refusals } = describe(d);
   assert.ok(!description.params.some((p) => p.symbol === 'gain'));
   assert.equal(typeof DESCRIBE_CODES.paramUnserved, 'string');
-  assert.deepEqual(refusals.filter((r) => r.code === DESCRIBE_CODES.paramUnserved).map((r) => r.args), [{ plugin: d.plugin.id, symbol: 'gain', range: 'Float' }]);
+  assert.deepEqual(refusals.filter((r) => r.code === DESCRIBE_CODES.paramUnserved).map((r) => r.args), [{ plugin: d.plugin.id, symbol: 'gain', range: 'Vector' }]);
 });
 
 test('a file-only plugin whose patch parameter is of another range is refused for having no controls, and names it', () => {
-  const { description, refusals } = describe(fileOnly('Float'));
+  const { description, refusals } = describe(fileOnly('Vector'));
   assert.equal(description, null);
   assert.ok(refusals.some((r) => r.code === DESCRIBE_CODES.noControls));
   assert.ok(refusals.some((r) => r.code === DESCRIBE_CODES.paramUnserved));
