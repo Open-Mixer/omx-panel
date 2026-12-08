@@ -8,7 +8,7 @@
 %{!?python3_sitelib:%global python3_sitelib %(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')}
 
 Name: omx-panel
-Version: 0.17.7
+Version: 0.18.0
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: Panels for LV2 and CLAP plugins, generated from what each plugin declares
@@ -355,6 +355,9 @@ English source sentence.
 # END langpacks
 
 %changelog
+* Tue Dec 08 2026 Pau Aliagas <linuxnow@gmail.com> - 0.18.0-1
+- Wave devel-wave-2026-12-07-n36, one train: Open-Mixer/omx-panel #339
+
 * Tue Dec 01 2026 Pau Aliagas <linuxnow@gmail.com> - 0.17.7-1
 - docs: Open-Mixer and OpenMixer throughout, and tonight's changes
   documented (#292)

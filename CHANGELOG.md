@@ -190,6 +190,8 @@
   `unheld` and `Gain reduction` with their keys (`panel.label.*`), rendered into `schema/codes.json` and the six catalogs, and a
   layout and a description serve them in `words`. The renderer, the MOD GUI, the skin package and the layout spell none of them.
 
+- 0.18.0: the wave's one version raise (Wave devel-wave-2026-12-07-n36, one train: Open-Mixer/omx-panel #339).
+
 - 0.16.2: the units a control can serve are read from `PARAM_UNITS_CLAP_ENCODED` of omx-contract's param domain;
   omx-contract 3.22.0 no longer installs `param-contract.json` (#256). The role table names 3.22.0's ids: `coef`,
   `dBPerOct` and `dBPerS` (it named `x`, `dB-oct` and `dB-s`). A descriptor's unit is read by its symbol, as before; `x`
