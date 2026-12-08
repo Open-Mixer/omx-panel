@@ -18,7 +18,15 @@ make                               # dist/: tsc over src/ and the .mjs tools (al
 make test                          # the node suite, over the built tree
 make check                         # the licence lines, no private pointer in a tracked file, the example validates, look.json is fresh
 make install PREFIX=/usr DESTDIR=…   # the built tree under share/omx-panel, the omx-panel command, the empty skins directory
+make contract-ratchet              # every function your change touches states its PRE and POST and checks them
 ```
+
+`make contract-ratchet` runs omx-contract's `omx-contract-ratchet` (installed with omx-contract, see its
+docs/contract-ratchet.md): every exported JS/TS function of src/, lib/, bin/ and tools/, header-declared C function of
+renderer/, store/ and include/, and public Python function of python/ and store/python/ that your change touches needs a
+docstring with `PRE:` and `POST:` lines, its PRE checked (JS/TS: a throw, assert or refusal, plus a test naming it; C:
+an assertion such as `OMXC_PRE` from `<omxcontract/omx_check.h>`; Python: `assert` or `raise`). Only touched functions;
+old code gets its contract when it is next changed. The lint workflow runs it on every pull request.
 
 The panel renderer (`renderer/`, [docs/renderer.md](docs/renderer.md)) is C and builds on its own: a C11 compiler, cJSON
 (`cjson-devel`; `libcjson-dev` on Debian), omx-contract's C headers (`omx-contract-devel`; `libomx-contract-dev`) and omx-dsp's
