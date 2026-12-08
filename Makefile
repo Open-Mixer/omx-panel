@@ -250,3 +250,16 @@ install: build install-contract
 	install -d $(DESTDIR)$(UNITDIR)/plugin-qualify-sync.service.d
 	install -m 0644 systemd/plugin-qualify-sync.service.d/omx-panel-sync.conf $(DESTDIR)$(UNITDIR)/plugin-qualify-sync.service.d/
 	install -m 0644 etc/omx/modgui-sync.conf $(DESTDIR)$(SYSCONFDIR)/omx/
+
+# The contract ratchet (omx-contract's omx-contract-ratchet, installed with omx-contract; never a copy here): every
+# exported JS/TS function of src, lib, bin and tools, every header-declared C function of the renderer and the store,
+# and every public Python function of the readers that a change touches carries a docstring with PRE and POST, its PRE
+# checked. Judged against the merge base with origin/devel (CONTRACT_BASE names another), red-first; existing code gets
+# its contract when it is next touched. lint.yml runs it on every pull request.
+OMX_CONTRACT_RATCHET ?= omx-contract-ratchet
+.PHONY: contract-ratchet
+contract-ratchet:
+	$(OMX_CONTRACT_RATCHET) --self-test ts c py
+	$(OMX_CONTRACT_RATCHET) ts . --src src --src lib --src bin --src tools
+	$(OMX_CONTRACT_RATCHET) c . --src renderer --src store --src include
+	$(OMX_CONTRACT_RATCHET) py . --src python --src store/python
