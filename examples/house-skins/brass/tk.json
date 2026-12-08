@@ -2,7 +2,7 @@
   "$comment": "A demonstration house skin's tk file, not shipped (docs/looks-widget-library-and-skin.md section 11): a second colour and geometry set over the same Tk drawing, to show that a new Zynthian look is this one file. `omx-panel skin --library tk examples/house-skins/brass` renders its preset; copy the directory under skins/ to ship it.",
   "skin": "brass",
   "library": "tk",
-  "contract": "0.17.4",
+  "contract": "0.18.0",
   "title": "Brass: a demonstration skin (warm wood, brass knobs, seven ticks over 300 degrees).",
   "values": {
     "ZYNTHIAN_UI_COLOR_BG": "#1a120b",

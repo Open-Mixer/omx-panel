@@ -1,7 +1,7 @@
 {
   "$comment": "The nuxt library's skin file (docs/looks-widget-library-and-skin.md section 12): the tokens the console's token sheet takes from a skin. `roles` names the role file whose every colour role and font pair is a token of this library, by reference: none is listed here. `tokens` declares the console's chrome the role file says is not a role, in the order the rendering lists them. skins/<skin id>/nuxt.json values them; `omx-panel skin --library nuxt` (and `emitSkin('nuxt', id)` of `@openmixer/omx-panel/skin`) renders the token set the console's tokens/generate.mjs fills its @look slots with. The generator and its tests read this file and list no token of their own.",
   "library": "nuxt",
-  "version": "0.17.7",
+  "version": "0.18.0",
   "roles": "look-roles.json",
   "axes": ["theme", "accent", "finish", "style"],
   "tokens": [
