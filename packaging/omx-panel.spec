@@ -9,7 +9,7 @@
 
 Name: omx-panel
 Version: 0.18.0
-Release: 1%{?dist}
+Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 License: GPL-3.0-or-later
 Summary: Panels for LV2 and CLAP plugins, generated from what each plugin declares
 URL: https://github.com/Open-Mixer/omx-panel
