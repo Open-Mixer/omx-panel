@@ -69,7 +69,8 @@ jobs:
       - run: |
           set -euo pipefail
           git fetch --no-tags origin devel
-          make contract-ratchet
+          # the self-test's end-to-end arm judges a temp repository: typescript reaches it from this checkout's npm ci
+          NODE_PATH="$PWD/node_modules" make contract-ratchet
 
   # a pull request names the issue it fixes (Open-Mixer/.github's pr-fixes-issue)
   pr-fixes-issue:
