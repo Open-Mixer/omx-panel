@@ -55,8 +55,8 @@ function described(edit) {
 }
 const meterOf = (d, symbol) => d.meters.find((m) => m.symbol === symbol);
 
-/** omx-dsp's clip vector (vectors/meter-view.json, pkg-config omxdsp's meterviewvectors): the clips, the clears and the word lit. */
-const CLIP = JSON.parse(readFileSync(execFileSync('pkg-config', ['--variable=meterviewvectors', 'omxdsp'], { encoding: 'utf8' }).trim(), 'utf8')).cases.find((c) => c.set === 'clip');
+/** omx-dsp's clip vector (vectors/meter-view.json, pkg-config omx-dsp's meterviewvectors): the clips, the clears and the word lit. */
+const CLIP = JSON.parse(readFileSync(execFileSync('pkg-config', ['--variable=meterviewvectors', 'omx-dsp'], { encoding: 'utf8' }).trim(), 'utf8')).cases.find((c) => c.set === 'clip');
 
 test('the lamp is omx-dsp\'s clip word: every tick of its clip vector, lit by a clip, kept lit, cleared', () => {
   assert.ok(CLIP && CLIP.lit.length >= 8 && CLIP.lit.some((v) => v) && CLIP.lit.some((v) => !v), 'omx-dsp\'s clip vector lights and clears');

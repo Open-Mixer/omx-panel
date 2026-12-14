@@ -45,8 +45,8 @@ jobs:
           # omx-dsp's curve module (omx-dsp-wasm): the tree links it in place of the registry's copy (make link-packaged)
           dnf install -y --setopt=install_weak_deps=False omx-contract-data omx-dsp-wasm
           # the panel domain's checks: omx-contract (validate, fmt), its domain installer (omx-contract-devel) and the C
-          # loader's omx-domain command (libomx-domain-devel), from the release that has all three
-          dnf install -y --setopt=install_weak_deps=False omx-contract omx-contract-devel libomx-domain-devel
+          # loader's omx-domain command (libomx-contract-domain-devel), from the release that has all three
+          dnf install -y --setopt=install_weak_deps=False omx-contract omx-contract-devel libomx-contract-domain-devel
           # plugin-db's lv2 domain: the F1 mapping rule 2 of the port-group inference reads (sorting pass P3)
           dnf install -y --setopt=install_weak_deps=False plugin-db-contract
       # an ordinary run builds against the channel: name where each omx package came from, refuse one from staging (D25,
@@ -209,7 +209,7 @@ jobs:
           devel-base: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
       - name: Install omx-contract's C domain loader and the vocabulary describe reads (the rules golden runs it)
         run: |
-          dnf install -y --setopt=install_weak_deps=False libomx-domain-devel omx-contract-data
+          dnf install -y --setopt=install_weak_deps=False libomx-contract-domain-devel omx-contract-data
           # the twins the tree links in place of the registry's copies (make link-packaged): omx-dsp's curve and omx-contract
           dnf install -y --setopt=install_weak_deps=False omx-dsp-wasm omx-contract
           # plugin-db's lv2 domain: the layout reads a unit's LV2 term from its LV2_UNIT_IDS (tools/vocabulary.mjs lv2UnitTerms)
@@ -413,7 +413,7 @@ jobs:
           rpmbuild -bb --nocheck packaging/omx-panel.spec
           cp ~/rpmbuild/RPMS/*/omx-panel-[0-9]*.rpm ~/rpmbuild/RPMS/*/omx-panel-render-[0-9]*.rpm \
             ~/rpmbuild/RPMS/*/omx-panel-render-devel-[0-9]*.rpm ~/rpmbuild/RPMS/*/omx-panel-contract-[0-9]*.rpm \
-            ~/rpmbuild/RPMS/*/omx-panel-store-[0-9]*.rpm ~/rpmbuild/RPMS/*/omx-panel-store-devel-[0-9]*.rpm ~/rpmbuild/RPMS/*/omx-panel-descriptions-[0-9]*.rpm out/
+            ~/rpmbuild/RPMS/*/omx-panel-db-[0-9]*.rpm ~/rpmbuild/RPMS/*/omx-panel-db-devel-[0-9]*.rpm ~/rpmbuild/RPMS/*/omx-panel-db-base-[0-9]*.rpm out/
       # the renderer's library package carries libomx-panel-render.so.1 with its SONAME and C API (tools/render-package-check.sh)
       - name: The renderer's library in its RPMs
         run: tools/render-package-check.sh --self-test out/omx-panel-render-[0-9]*.rpm out/omx-panel-[0-9]*.rpm
@@ -430,7 +430,7 @@ jobs:
       # the store's packages carry the library with its SONAME and C API, the command, and the .so link, header,
       # pkg-config file and panel.sql; the check is red with any of them missing (tools/store-package-check.sh)
       - name: The descriptions store in its RPMs
-        run: tools/store-package-check.sh --self-test out/omx-panel-store-[0-9]*.rpm out/omx-panel-store-devel-[0-9]*.rpm
+        run: tools/store-package-check.sh --self-test out/omx-panel-db-[0-9]*.rpm out/omx-panel-db-devel-[0-9]*.rpm
       - uses: actions/upload-artifact@v4
         with:
           name: omx-panel-rpm
@@ -484,7 +484,7 @@ jobs:
           # dpkg-buildpackage checks them (no -d)
           (cd /b/omx-panel-* && apt-get build-dep -y -qq --no-install-recommends -P nocheck ./ && DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -b -us -uc -P nocheck)
           cp /b/omx-panel_*.deb /b/libomx-panel-render1_*.deb /b/libomx-panel-render-dev_*.deb /b/omx-panel-contract_*_all.deb \
-            /b/libomx-panel-store0_*.deb /b/libomx-panel-store-dev_*.deb /b/omx-panel-store_*.deb /b/omx-panel-descriptions_*.deb out/
+            /b/libomx-panel-db0_*.deb /b/libomx-panel-db-dev_*.deb /b/omx-panel-db_*.deb /b/omx-panel-db-base_*.deb out/
       # the renderer's library package carries libomx-panel-render.so.1 with its SONAME and C API, and the check is red
       # on omx-panel, which does not (tools/render-package-check.sh)
       - name: The renderer's library in its packages
@@ -492,7 +492,7 @@ jobs:
       # the store's packages carry the library with its SONAME and C API, the command, and the .so link, header,
       # pkg-config file and panel.sql; the check is red with any of them missing (tools/store-package-check.sh)
       - name: The descriptions store in its DEBs
-        run: tools/store-package-check.sh --self-test out/libomx-panel-store0_*.deb out/libomx-panel-store-dev_*.deb out/omx-panel-store_*.deb
+        run: tools/store-package-check.sh --self-test out/libomx-panel-db0_*.deb out/libomx-panel-db-dev_*.deb out/omx-panel-db_*.deb
       # omx-dsp is omx-dsp-wasm's: the packages carry the one link node_modules/@openmixer/omx-dsp and no file under it
       - name: No copy of omx-dsp in the packages
         run: |

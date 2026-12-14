@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * The shared library (build/libomx-panel-render.so.1, what a surface loads at run time) exports every function its two headers
- * declare (omx_panel_render.h, omx_panel_gesture.h) and nothing else, under its soname. An arm drops a function from the export
+ * declare (omx-panel/render.h, omx-panel/gesture.h) and nothing else, under its soname. An arm drops a function from the export
  * map and the first check goes red; an arm exports `*` and the second does. abi/omx_panel_gesture.abi lists the gesture unit's
  * symbols with their version and prototype: it is held to the header and to the library both ways.
  */
@@ -15,9 +15,9 @@ import { test } from 'node:test';
 const HERE = new URL('..', import.meta.url).pathname;
 const SO = join(HERE, 'build', 'libomx-panel-render.so.1');
 
-const header = (name, prefix) => [...readFileSync(join(HERE, 'include', name), 'utf8').matchAll(new RegExp(`\\b(${prefix}[a-z_]+)\\s*\\(`, 'g'))].map((m) => m[1]);
-const gestureDeclared = header('omx_panel_gesture.h', 'omx_gesture_');
-const declared = [...header('omx_panel_render.h', 'omx_panel_'), ...gestureDeclared];
+const header = (name, prefix) => [...readFileSync(join(HERE, 'include', 'omx-panel', name), 'utf8').matchAll(new RegExp(`\\b(${prefix}[a-z_]+)\\s*\\(`, 'g'))].map((m) => m[1]);
+const gestureDeclared = header('gesture.h', 'omx_gesture_');
+const declared = [...header('render.h', 'omx_panel_'), ...gestureDeclared];
 const exported = execFileSync('nm', ['-D', '--defined-only', SO], { encoding: 'utf8' })
   .split('\n')
   .map((l) => l.trim().split(/\s+/))
@@ -45,7 +45,7 @@ test('the gesture unit\'s ABI file lists the functions of its header, and the li
 });
 
 test('each prototype the ABI file gives is the header\'s', () => {
-  const text = readFileSync(join(HERE, 'include', 'omx_panel_gesture.h'), 'utf8').replace(/\s+/g, ' ');
+  const text = readFileSync(join(HERE, 'include', 'omx-panel', 'gesture.h'), 'utf8').replace(/\s+/g, ' ');
   for (const a of abi) assert.ok(text.includes(`${a.proto};`), a.proto);
 });
 
@@ -59,7 +59,7 @@ const docOf = (text, declaration) => {
 };
 
 test('every public symbol of the gesture header is documented, each parameter and the return (the doc gate)', () => {
-  const text = readFileSync(join(HERE, 'include', 'omx_panel_gesture.h'), 'utf8');
+  const text = readFileSync(join(HERE, 'include', 'omx-panel', 'gesture.h'), 'utf8');
   assert.match(text, /@file/);
   assert.ok(docOf(text, 'typedef struct omx_gesture omx_gesture_t;'), 'the context type is documented');
   for (const a of abi) {

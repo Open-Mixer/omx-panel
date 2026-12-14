@@ -143,8 +143,8 @@ renderer-check: build
 	OMX_ROLE_MEANINGS="$${OMX_ROLE_MEANINGS:-$(CURDIR)/test/fixtures/role-meanings/panel-roles.json}" \
 	  sh tools/renderer-scratch-check.sh $(MAKE) -C renderer check WINDOW=$(WINDOW)
 
-# The panel's C built against a moved render of the declarations (OMX_CONTRACT_INC=<dir>: omxcontract/ and
-# omxdsp/omxdsp_definitions.h, searched before the installed headers) and the renderer tests that read a declared value run
+# The panel's C built against a moved render of the declarations (OMX_CONTRACT_INC=<dir>:  and
+# omx-dsp/definitions.h, searched before the installed headers) and the renderer tests that read a declared value run
 # over it, in a scratch copy of the tree (tools/perturb-contract.sh). openmixer's nightly declaration perturbation renders
 # <dir> and runs this twice, unmoved and moved: red on the moved render alone names a restated value.
 perturb-contract:
@@ -156,7 +156,7 @@ test-host-reads: build renderer
 	python3 test/host_reads.py
 
 # The descriptions store's reader and writer, C (docs/descriptions-store.md): its own Makefile (needs sqlite-devel 3.38 or above,
-# cjson-devel and omx-contract's libomx-domain-devel). store-check builds it, runs its tests and the Python door's over the
+# cjson-devel and omx-contract's libomx-contract-domain-devel). store-check builds it, runs its tests and the Python door's over the
 # built tree: the tests build their fixtures with node 22's SQLite, and the golden of the rules version reads the built dist/.
 store:
 	$(MAKE) -C store
@@ -165,9 +165,9 @@ store-check: build store
 	$(MAKE) -C store check
 	python3 store/test/door.py
 
-# The packages ship the store (omx-panel-store and -devel; libomx-panel-store0, libomx-panel-store-dev and the command's
-# omx-panel-store): store/'s install, all of it: the library, its .so link, header and pkg-config file, the command and
-# its page, and the DDL as $(DATADIR)/omx-panel-store/panel.sql. Never the static library: it is not installed.
+# The packages ship the store (omx-panel-db and -devel; libomx-panel-db0, libomx-panel-db-dev and the command's
+# omx-panel-db): store/'s install, all of it: the library, its .so link, header and pkg-config file, the command and
+# its page, and the DDL as $(DATADIR)/omx-panel-db/panel.sql. Never the static library: it is not installed.
 # The descriptions store's base (docs/descriptions-store.md 6, lane 5): base/inputs/ derived by omx-panel base and written
 # by the store's command (built by make store) into base/build/panel.sqlite. The word checks read one contract directory:
 # base/build/contract.d holds the installed domains (BASE_CONTRACTDIR, omx-contract's contractdir: plugin-db's among
@@ -186,7 +186,7 @@ base: build store
 	ln -s $(CURDIR)/contract.d/panel base/build/contract.d/panel
 	PATH=$(CURDIR)/store/build:$$PATH OMX_CONTRACT_PATH=$(CURDIR)/base/build/contract.d node dist/bin/omx-panel.mjs base --in base/inputs --out base/build/panel.sqlite $(BASE_SETS:%=--set %)
 
-# omx-panel-descriptions: the base, the one file
+# omx-panel-db-base: the base, the one file
 install-base:
 	install -D -m 0644 base/build/panel.sqlite $(DESTDIR)$(DATADIR)/omx/panel/panel.sqlite
 
@@ -215,7 +215,7 @@ install-contract:
 	sh "$(OMX_CONTRACT_INSTALLER)" --domain contract.d/gestures "$(DESTDIR)$(CONTRACTDIR)" omx-panel
 	sh "$(OMX_CONTRACT_INSTALLER)" --domain contract.d/look "$(DESTDIR)$(CONTRACTDIR)" omx-panel
 	# the panel domain's one codes header (omx-contract render), for C that tables the panel words by code (row V1)
-	install -Dm 0644 include/omxdomain/panel_codes.h "$(DESTDIR)$(INCLUDEDIR)/omxdomain/panel_codes.h"
+	install -Dm 0644 include/omx-panel/codes.h "$(DESTDIR)$(INCLUDEDIR)/omx-panel/codes.h"
 
 install: build install-contract
 	install -d $(DESTDIR)$(PKGDIR) $(DESTDIR)$(BINDIR) $(DESTDIR)$(DATADIR)/omx/skins

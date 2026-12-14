@@ -64,7 +64,7 @@ test('a requirement on the contract package is satisfied by the one this build m
 });
 
 test('a recommendation is installed with this build\'s runtime packages and must leave the package under test installed', () => {
-  // plugin-hostd needs libomx-panel-store; the channel's pins the channel's omx-panel-contract, so taken from the channel
+  // plugin-hostd needs libomx-panel-db; the channel's pins the channel's omx-panel-contract, so taken from the channel
   // it downgraded omx-panel (run 46040290184: "omx-panel --version says omx-panel 0.17.2, the package is 0.17.3")
   const s = script();
   assert.match(s, /for f in "\$\(dirname "\$PKG"\)"\/\*\."\$FORMAT"; do/, 'the build\'s packages beside the package are not gathered');

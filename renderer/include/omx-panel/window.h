@@ -2,9 +2,9 @@
  * Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
  */
 /**
- * @file omx_panel_window.h
+ * @file window.h
  * @brief A panel view in a window: pugl opens it (embedded in a host's window, or on its own) and
- * NanoVG draws it on OpenGL, with the same layout and the same widget code as the CPU buffer (omx_panel_render.h).
+ * NanoVG draws it on OpenGL, with the same layout and the same widget code as the CPU buffer (omx-panel/render.h).
  * Built only with the renderer's window option (docs/renderer.md); a build that never opens a window links none of it.
  *
  * X11. One window per view; the view must outlive its window. Not thread-safe: every call from the thread that
@@ -17,7 +17,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include "omx_panel_render.h"
+#include <omx-panel/render.h>
 
 #ifdef __cplusplus
 extern "C" {

@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 #
-# The descriptions store's reader and writer (docs/descriptions-store.md, section 5): libomx-panel-store.so.0 (and a static
-# copy for the command), its header, its pkg-config file and the command omx-panel-store. Needs a C11 compiler, SQLite 3.38.0
-# or above (STRICT and json_valid; pkg-config sqlite3), cJSON (libcjson) and omx-contract's C domain loader (libomx-domain:
-# omx-contract-devel, pkg-config libomx-domain). The schema version and the DDL are compiled in from ../schema/panel.sql, and
+# The descriptions store's reader and writer (docs/descriptions-store.md, section 5): libomx-panel-db.so.0 (and a static
+# copy for the command), its header, its pkg-config file and the command omx-panel-db. Needs a C11 compiler, SQLite 3.38.0
+# or above (STRICT and json_valid; pkg-config sqlite3), cJSON (libcjson) and omx-contract's C domain loader (omx-contract-domain:
+# omx-contract-devel, pkg-config omx-contract-domain). The schema version and the DDL are compiled in from ../schema/panel.sql, and
 # the panel domain's version from ../contract.d/panel/panel.json, so each is held once.
 #
 #   make [-C store]     build/ : the library, the command, the pkg-config file
 #   make check          the tests (node 22 or above: its SQLite builds the fixtures), over the built command
 #   make install PREFIX=... DESTDIR=...   the library, its .so link, header and pkg-config file, the command and its page,
-#                                         and the DDL as $(DATADIR)/omx-panel-store/panel.sql (compiled in; the copy is for
+#                                         and the DDL as $(DATADIR)/omx-panel-db/panel.sql (compiled in; the copy is for
 #                                         a build that makes a store with other tools)
 
 PREFIX ?= /usr/local
@@ -24,25 +24,25 @@ VERSION := $(shell sed -n 's/^  "version": "\(.*\)",$$/\1/p' ../package.json)
 SQLITE_FLOOR := 3.38.0
 
 B := build
-DEPS := sqlite3 libcjson libomx-domain
+DEPS := sqlite3 libcjson omx-contract-domain
 # the installed plugin-db domain, whose version a new store records: <contractdir>/plugin-db/plugin-db.json, the contract
 # directory found as omx-contract's docs/contract-dir.md says, $OMX_CONTRACT_PATH (the first of its directories holding the
-# domain), else pkg-config's contractdir of libomx-domain, the one omx-contract package the store builds against (DEPS)
+# domain), else pkg-config's contractdir of omx-contract-domain, the one omx-contract package the store builds against (DEPS)
 # and whose .pc names it as omx-contract.pc does. None found is refused by name when the store is built.
-CONTRACTDIR ?= $(shell $(PKG_CONFIG) --variable=contractdir libomx-domain 2>/dev/null)
+CONTRACTDIR ?= $(shell $(PKG_CONFIG) --variable=contractdir omx-contract-domain 2>/dev/null)
 PLUGIN_DB_DOMAIN ?= $(firstword $(foreach d,$(subst :, ,$(OMX_CONTRACT_PATH)),$(wildcard $(d)/plugin-db/plugin-db.json)) \
   $(if $(CONTRACTDIR),$(wildcard $(CONTRACTDIR)/plugin-db/plugin-db.json)))
-# OMX_CONTRACT_INC=<dir>: an include directory (omxcontract/, omxdsp/omxdsp_definitions.h) searched before the installed
+# OMX_CONTRACT_INC=<dir>: an include directory (omx_contract.h, omx-dsp/definitions.h) searched before the installed
 # omx-contract and omx-dsp headers: a moved render of the declarations, for `make perturb-contract` (tools/perturb-contract.sh)
 OMX_CONTRACT_INC ?=
 CFLAGS ?= -O2 -g
 CFLAGS += -std=c11 -fPIC -fvisibility=hidden -Wall -Wextra -Werror -Iinclude -Isrc -I$(B) $(if $(OMX_CONTRACT_INC),-I$(OMX_CONTRACT_INC)) $(shell $(PKG_CONFIG) --cflags $(DEPS))
 LDLIBS += $(shell $(PKG_CONFIG) --libs $(DEPS))
 SOVERSION := 0
-SONAME := libomx-panel-store.so.$(SOVERSION)
+SONAME := libomx-panel-db.so.$(SOVERSION)
 
 .PHONY: all check install clean FORCE
-all: $(B)/$(SONAME) $(B)/libomx-panel-store.a $(B)/omx-panel-store $(B)/omx-panel-store.pc
+all: $(B)/$(SONAME) $(B)/libomx-panel-db.a $(B)/omx-panel-db $(B)/omx-panel-db.pc
 
 $(B):
 	mkdir -p $@
@@ -55,7 +55,7 @@ $(B)/sqlite-version: FORCE | $(B)
 # the DDL and its version, and the two domains' versions, each from the file that holds it
 $(B)/schema_gen.h: ../schema/panel.sql ../contract.d/panel/panel.json $(PLUGIN_DB_DOMAIN) | $(B)
 	@test -n "$(PLUGIN_DB_DOMAIN)" || { \
-	  if [ -z "$(OMX_CONTRACT_PATH)$(CONTRACTDIR)" ]; then echo "store: no contract directory: OMX_CONTRACT_PATH is unset and '$(PKG_CONFIG) --variable=contractdir libomx-domain' names none (install libomx-domain-devel)" >&2; \
+	  if [ -z "$(OMX_CONTRACT_PATH)$(CONTRACTDIR)" ]; then echo "store: no contract directory: OMX_CONTRACT_PATH is unset and '$(PKG_CONFIG) --variable=contractdir omx-contract-domain' names none (install libomx-contract-domain-devel)" >&2; \
 	  else echo "store: no plugin-db domain (plugin-db/plugin-db.json) in $(or $(OMX_CONTRACT_PATH),$(CONTRACTDIR)): install plugin-db-contract" >&2; fi; exit 1; }
 	{ echo '/* generated by store/Makefile from schema/panel.sql and contract.d/panel/panel.json */'; \
 	  echo "#define OMX_PANEL_STORE_SCHEMA_VERSION $$(sed -n 's/^PRAGMA user_version = \([0-9][0-9]*\);$$/\1/p' ../schema/panel.sql)"; \
@@ -67,33 +67,33 @@ $(B)/schema_gen.h: ../schema/panel.sql ../contract.d/panel/panel.json $(PLUGIN_D
 	grep '^#define OMX_PANEL_STORE_SCHEMA_VERSION [0-9]' $@.tmp > /dev/null
 	mv $@.tmp $@
 
-$(B)/store.o: src/store.c src/internal.h include/omx-panel/omx_panel_store.h $(B)/schema_gen.h $(B)/sqlite-version | $(B)
+$(B)/store.o: src/store.c src/internal.h include/omx-panel/db.h $(B)/schema_gen.h $(B)/sqlite-version | $(B)
 	$(CC) $(CFLAGS) -c -o $@ $<
-$(B)/cli.o: src/cli.c src/internal.h include/omx-panel/omx_panel_store.h | $(B)
+$(B)/cli.o: src/cli.c src/internal.h include/omx-panel/db.h | $(B)
 	$(CC) $(CFLAGS) -c -o $@ $<
-$(B)/libomx-panel-store.a: $(B)/store.o
+$(B)/libomx-panel-db.a: $(B)/store.o
 	$(AR) rcs $@ $^
 $(B)/$(SONAME): $(B)/store.o src/exports.map
 	$(CC) $(LDFLAGS) -shared -Wl,-soname,$(SONAME) -Wl,--version-script=src/exports.map -o $@ $(B)/store.o $(LDLIBS)
-	ln -sf $(SONAME) $(B)/libomx-panel-store.so
+	ln -sf $(SONAME) $(B)/libomx-panel-db.so
 # the command links the static copy: it reaches the places and the writer's rule the shared library does not export
-$(B)/omx-panel-store: $(B)/cli.o $(B)/libomx-panel-store.a
-	$(CC) $(LDFLAGS) -o $@ $(B)/cli.o $(B)/libomx-panel-store.a $(LDLIBS)
-$(B)/omx-panel-store.pc: omx-panel-store.pc.in | $(B)
+$(B)/omx-panel-db: $(B)/cli.o $(B)/libomx-panel-db.a
+	$(CC) $(LDFLAGS) -o $@ $(B)/cli.o $(B)/libomx-panel-db.a $(LDLIBS)
+$(B)/omx-panel-db.pc: omx-panel-db.pc.in | $(B)
 	sed -e 's|@PREFIX@|$(PREFIX)|' -e 's|@LIBDIR@|$(LIBDIR)|' -e 's|@INCLUDEDIR@|$(INCLUDEDIR)|' -e 's|@VERSION@|$(VERSION)|' $< > $@
 
 check: all
 	node --no-warnings --test --test-concurrency=2 test/*.test.mjs
 
 install: all
-	install -d $(DESTDIR)$(LIBDIR)/pkgconfig $(DESTDIR)$(INCLUDEDIR)/omx-panel $(DESTDIR)$(BINDIR) $(DESTDIR)$(MANDIR)/man1 $(DESTDIR)$(DATADIR)/omx-panel-store
+	install -d $(DESTDIR)$(LIBDIR)/pkgconfig $(DESTDIR)$(INCLUDEDIR)/omx-panel $(DESTDIR)$(BINDIR) $(DESTDIR)$(MANDIR)/man1 $(DESTDIR)$(DATADIR)/omx-panel-db
 	install -m 0755 $(B)/$(SONAME) $(DESTDIR)$(LIBDIR)/
-	ln -sf $(SONAME) $(DESTDIR)$(LIBDIR)/libomx-panel-store.so
-	install -m 0644 include/omx-panel/omx_panel_store.h $(DESTDIR)$(INCLUDEDIR)/omx-panel/
-	install -m 0644 $(B)/omx-panel-store.pc $(DESTDIR)$(LIBDIR)/pkgconfig/
-	install -m 0755 $(B)/omx-panel-store $(DESTDIR)$(BINDIR)/
-	install -m 0644 ../man/omx-panel-store.1 $(DESTDIR)$(MANDIR)/man1/
-	install -m 0644 ../schema/panel.sql $(DESTDIR)$(DATADIR)/omx-panel-store/
+	ln -sf $(SONAME) $(DESTDIR)$(LIBDIR)/libomx-panel-db.so
+	install -m 0644 include/omx-panel/db.h $(DESTDIR)$(INCLUDEDIR)/omx-panel/
+	install -m 0644 $(B)/omx-panel-db.pc $(DESTDIR)$(LIBDIR)/pkgconfig/
+	install -m 0755 $(B)/omx-panel-db $(DESTDIR)$(BINDIR)/
+	install -m 0644 ../man/omx-panel-db.1 $(DESTDIR)$(MANDIR)/man1/
+	install -m 0644 ../schema/panel.sql $(DESTDIR)$(DATADIR)/omx-panel-db/
 
 clean:
 	rm -rf $(B)

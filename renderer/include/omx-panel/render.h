@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
  */
 /**
- * @file omx_panel_render.h
+ * @file render.h
  * @brief The panel renderer: one C library that draws a panel description (what
  * `omx-panel layout` writes, tools/panel-description.mjs) in the omx look, into a plain CPU pixel
  * buffer. Every surface that shows a plugin's panel draws through it: a plugin window (the buffer is
@@ -120,7 +120,7 @@ int32_t omx_panel_view_meter_find(const omx_panel_view_t *view, const char *symb
 bool omx_panel_view_set_meter(omx_panel_view_t *view, uint32_t index, double value, double elapsed);
 
 /** A meter's clip at a draw tick: `clip` whether its source reported a clip since the last tick. The clip word is omx-dsp's view law
- * (omx_meter_view_clip of <omxdsp/mix/omx_meter_view.h>): a clip lights it and it stays lit across ticks until
+ * (omx_meter_view_clip of <omx-dsp/mix/meter_view.h>): a clip lights it and it stays lit across ticks until
  * omx_panel_view_clear_clip(). A meter whose description does not say `clip: true` has no clip word and never lights one, whatever
  * its source says. A meter of the band with a clip word draws it as a lamp at its frame's top right.
  * @param view the view
@@ -252,7 +252,7 @@ bool omx_panel_view_draw_dirty(omx_panel_view_t *view, const omx_panel_buffer_t 
 /* ------------------------------------------------------------------------------------------------- input
  * One gesture vocabulary (one-panel spec 7.8, docs/panel-gestures.md, schema/gestures.json): the renderer maps a pointer, a wheel,
  * an encoder detent or a key onto it and answers each call with the control, its value, and the gesture's begin and end. It reads
- * every timing, threshold and table cell from gestures.json and keeps none; the arithmetic is gesture.c's (omx_panel_gesture.h), the one implementation that tools/gestures.mjs answers equal to.
+ * every timing, threshold and table cell from gestures.json and keeps none; the arithmetic is gesture.c's (omx-panel/gesture.h), the one implementation that tools/gestures.mjs answers equal to.
  *
  * Positions are in the panel's logical px, the layout's (the buffer's device px divided by the scale it was laid out at). A
  * control's value is its fraction along its travel (the layout's cell) and, once the host has given the control's travel, the value

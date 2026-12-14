@@ -137,7 +137,7 @@ The parity of a surface that draws with another rasteriser is held in `renderer/
 
 ## The C API
 
-`renderer/include/omx_panel_render.h`:
+`renderer/include/omx-panel/render.h`:
 
 ```c
 omx_panel_view_t *omx_panel_view_create(const omx_panel_sources_t *sources, char *err, size_t err_size);
@@ -278,7 +278,7 @@ sections: a frame captioned with the label, the range and its unit, a bar along 
 `omx_panel_view_set_meter(view, index, value, elapsed)` gives a reading: the bar is the value over the description's range (a
 level from the foot, a gain reduction from 0 dB), the marker holds the peak (the deepest reduction) and falls by `elapsed`
 seconds at omx-dsp's rate (`fallDbPerSecond` of its `data/primitives/meter.json`, 18 dB/s), the same at any draw rate and on
-silence. The marker is omx-dsp's own view law, `omx_meter_view_step` of `<omxdsp/mix/omx_meter_view.h>` (header-only, omx-dsp-devel
+silence. The marker is omx-dsp's own view law, `omx_meter_view_step` of `<omx-dsp/mix/meter_view.h>` (header-only, omx-dsp-devel
 at or above 0.32.2, checked by the build), the meter's range standing for the scale; no number of the law is
 copied into the source, and the tests hold the drawn marker to omx-dsp's golden fall vectors. Until a reading is given only
 the frame stands, which is what the MOD GUI face draws.
@@ -363,7 +363,7 @@ interpolated, one gesture id per sweep), ownership and the claim, the safety hol
 mapping: which of the view's controls form a target, where each sits on the surface, and what a gesture changed in the
 controls; it hands the engine (`src/gesture.h`, internal) the targets and the event on every call.
 
-The same unit has a JSON door, `renderer/include/omx_panel_gesture.h`, three calls and no struct across them:
+The same unit has a JSON door, `renderer/include/omx-panel/gesture.h`, three calls and no struct across them:
 `omx_gesture_open(gestures_json, settings_json)`, `omx_gesture_run(ctx, control_json, events_json, answer, cap)` and
 `omx_gesture_close(ctx)`. A run takes one control (the member the JavaScript reference's `runGesture` takes) and a
 script of events, replays it through a fresh engine and answers as JSON what `runGesture` answers. The ABI of the three is
@@ -439,7 +439,7 @@ that sets the bit after each value, each turns its vector red.
 
 ### The window
 
-`renderer/include/omx_panel_window.h`, built with `WINDOW=1`:
+`renderer/include/omx-panel/window.h`, built with `WINDOW=1`:
 
 ```c
 omx_panel_window_t *omx_panel_window_create(omx_panel_view_t *view, uintptr_t parent, double scale,
@@ -509,16 +509,16 @@ published by the channel from Open-Mixer/.github's packaging (`packaging/pugl`, 
 omx-panel (the release chain's order gains the two rows ahead of omx-panel's), and read here by floor, `pugl-devel >=
 0.5.9^20261102` and `nanovg-devel >= 0^20260219`, the versions those specs build. The `renderer-window` job installs them from
 the channel the day the channel serves them, and its `pinned-rpms` step goes. `libomx-panel-ui` is a binary package of
-omx-panel's own spec (`libomx-panel-ui` and `libomx-panel-ui-devel`, header `omx_panel_ui.h`), BuildRequires on those two
+omx-panel's own spec (`libomx-panel-ui` and `libomx-panel-ui-devel`, header `omx-panel/ui.h`), BuildRequires on those two
 floors, its own floor the plugin adapters declare; it is packaged with the library it ships (PR #184).
 
 ## Building and testing
 
 ```
 npm ci && make                 # the tree the tests read: dist/
-make -C renderer               # renderer/build/: libomx-panel-render.a and .so.1, omx_panel_render.h, omx-panel-render.pc, omx-panel-render
+make -C renderer               # renderer/build/: libomx-panel-render.a and .so.1, omx-panel/render.h, omx-panel-render.pc, omx-panel-render
 make -C renderer check         # the golden images, the pixel formats and the parity with the MOD GUI face
-make -C renderer WINDOW=1      # the window too: libomx-panel-window.a, omx_panel_window.h, omx-panel-window.pc
+make -C renderer WINDOW=1      # the window too: libomx-panel-window.a, omx-panel/window.h, omx-panel-window.pc
 xvfb-run -a make -C renderer WINDOW=1 check   # and the window held to the buffer
 make -C renderer install PREFIX=/usr DESTDIR=...
 ```

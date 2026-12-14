@@ -84,7 +84,7 @@ const PLANTS = {
   'spec ceiling': ['packaging/omx-panel.spec', 'BuildRequires: npm', 'BuildRequires: (omx-contract with omx-contract < 99)\nBuildRequires: npm'],
   'control floor': ['debian/control', '               npm,', '               omx-contract (>= 9~),\n               npm,'],
   'package.json range': ['package.json', '"@openmixer/omx-dsp": "*"', '"@openmixer/omx-dsp": ">=0.33.0"'],
-  'Makefile version check': ['store/Makefile', '.PHONY: all check install clean', 'X := $(shell pkg-config --atleast-version=3 omxdsp)\n.PHONY: all check install clean'],
+  'Makefile version check': ['store/Makefile', '.PHONY: all check install clean', 'X := $(shell pkg-config --atleast-version=3 omx-dsp)\n.PHONY: all check install clean'],
   'workflow floor': ['.github/workflows/ci.yml', 'jobs:', "# dnf install 'omx-contract >= 3.21.0'\njobs:"],
   'tool floor constant': ['tools/modgui-gen.mjs', 'import ', "const DSP_FLOOR = '>=1';\nimport "],
 };
