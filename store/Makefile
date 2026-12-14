@@ -24,7 +24,7 @@ VERSION := $(shell sed -n 's/^  "version": "\(.*\)",$$/\1/p' ../package.json)
 SQLITE_FLOOR := 3.38.0
 
 B := build
-DEPS := sqlite3 libcjson libomx-contract-domain
+DEPS := sqlite3 libcjson omx-contract-domain
 # the installed plugin-db domain, whose version a new store records: <contractdir>/plugin-db/plugin-db.json, the contract
 # directory found as omx-contract's docs/contract-dir.md says, $OMX_CONTRACT_PATH (the first of its directories holding the
 # domain), else pkg-config's contractdir of omx-contract-domain, the one omx-contract package the store builds against (DEPS)

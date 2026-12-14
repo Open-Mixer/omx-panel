@@ -45,7 +45,7 @@ SONAME := libomx-panel-render.so.$(SOVERSION)
 WINDOW ?= 0
 # the ui library (omx_panel_ui.h): the view and the binding of a plugin's panel to its parameters, and, with WINDOW=1, the window under it.
 # A plugin's CLAP and LV2 adapters load it at run time (dlopen), so its only exports are omx_panel_ui_* (src/ui-exports.map).
-# the ui library's own version: its API (include/omx_panel_ui.h) did not break when the renderer's moved to 1
+# the ui library's own version: its API (include/omx-panel/ui.h) did not break when the renderer's moved to 1
 UI_SOVERSION := 0
 UI_SONAME := libomx-panel-ui.so.$(UI_SOVERSION)
 UI_CFLAGS :=
@@ -71,13 +71,13 @@ $(B):
 $(B)/omxdsp-version: FORCE | $(B)
 	@$(PKG_CONFIG) --exists --print-errors omx-dsp
 	@$(PKG_CONFIG) --modversion omx-dsp | cmp -s - $@ || $(PKG_CONFIG) --modversion omx-dsp > $@
-$(B)/%.o: src/%.c $(B)/omxdsp-version src/raster.h src/scene.h src/draw.h src/view.h src/look_roles.h src/gesture_words.h src/gesture.h include/omx_panel_render.h include/omx_panel_gesture.h | $(B)
+$(B)/%.o: src/%.c $(B)/omxdsp-version src/raster.h src/scene.h src/draw.h src/view.h src/look_roles.h src/gesture_words.h src/gesture.h include/omx-panel/render.h include/omx-panel/gesture.h | $(B)
 	$(CC) $(CFLAGS) -c -o $@ $<
 $(B)/libomx-panel-render.a: $(LIB_OBJ)
 	$(AR) rcs $@ $^
 $(B)/$(SONAME): $(LIB_OBJ) src/exports.map
 	$(CC) $(LDFLAGS) -shared -Wl,-soname,$(SONAME) -Wl,--version-script=src/exports.map -o $@ $(LIB_OBJ) $(LDLIBS)
-$(B)/ui.o: src/ui.c include/omx_panel_ui.h include/omx_panel_render.h include/omx_panel_window.h | $(B)
+$(B)/ui.o: src/ui.c include/omx-panel/ui.h include/omx-panel/render.h include/omx-panel/window.h | $(B)
 	$(CC) $(CFLAGS) $(UI_CFLAGS) -DOMX_PANEL_DATA_DIR='"$(DATADIR)/omx-panel/tools"' -c -o $@ $<
 $(B)/ui.o: $(B)/window-option
 # the ui library carries the renderer's objects inside, whatever its own exports: a surface that loads it needs no other file of ours
@@ -85,7 +85,7 @@ $(B)/$(UI_SONAME): $(UI_OBJ) src/ui-exports.map $(WINDOW_TARGETS)
 	$(CC) $(LDFLAGS) -shared -Wl,-soname,$(UI_SONAME) -Wl,--version-script=src/ui-exports.map -o $@ $(UI_OBJ) $(UI_LIBS) $(LDLIBS)
 $(B)/omx-panel-ui.pc: omx-panel-ui.pc.in | $(B)
 	sed -e 's|@PREFIX@|$(PREFIX)|' -e 's|@LIBDIR@|$(LIBDIR)|' -e 's|@INCLUDEDIR@|$(INCLUDEDIR)|' -e 's|@VERSION@|$(VERSION)|' $< > $@
-$(B)/window.o: src/window.c $(B)/omxdsp-version src/draw.h src/view.h src/raster.h include/omx_panel_render.h include/omx_panel_window.h | $(B)
+$(B)/window.o: src/window.c $(B)/omxdsp-version src/draw.h src/view.h src/raster.h include/omx-panel/render.h include/omx-panel/window.h | $(B)
 	$(CC) $(CFLAGS) $(shell $(PKG_CONFIG) --cflags $(WINDOW_DEPS)) -c -o $@ $<
 $(B)/libomx-panel-window.a: $(B)/window.o
 	$(AR) rcs $@ $^
@@ -105,15 +105,15 @@ $(B)/omx-panel-render.pc: omx-panel-render.pc.in | $(B)
 	    -e 's|@DATADIR@|$(DATADIR)|' -e 's|@VERSION@|$(VERSION)|' $< > $@
 
 # the gesture unit's test driver (test/gesture_driver.c): runs cases through omx_gesture_run for test/gesture-c.test.mjs
-$(B)/gesture_driver: test/gesture_driver.c $(B)/libomx-panel-render.a include/omx_panel_gesture.h | $(B)
+$(B)/gesture_driver: test/gesture_driver.c $(B)/libomx-panel-render.a include/omx-panel/gesture.h | $(B)
 	$(CC) $(CFLAGS) -o $@ $< $(B)/libomx-panel-render.a $(LDLIBS)
 
 # the ui's test driver (test/ui_driver.c): the binding of a layout to parameters, headless, for test/ui.test.mjs
-$(B)/ui_driver: test/ui_driver.c test/ui_case.h $(B)/ui.o $(B)/libomx-panel-render.a $(WINDOW_TARGETS) include/omx_panel_ui.h | $(B)
+$(B)/ui_driver: test/ui_driver.c test/ui_case.h $(B)/ui.o $(B)/libomx-panel-render.a $(WINDOW_TARGETS) include/omx-panel/ui.h | $(B)
 	$(CC) $(CFLAGS) -o $@ $< $(B)/ui.o $(B)/libomx-panel-render.a $(UI_LIBS) $(LDLIBS)
 
 # the ui's window driver (test/ui_window_driver.c, WINDOW=1 only): opens the ui's window under a display, for test/ui-window.test.mjs
-$(B)/ui_window_driver: test/ui_window_driver.c $(B)/ui.o $(B)/libomx-panel-render.a $(WINDOW_TARGETS) include/omx_panel_ui.h | $(B)
+$(B)/ui_window_driver: test/ui_window_driver.c $(B)/ui.o $(B)/libomx-panel-render.a $(WINDOW_TARGETS) include/omx-panel/ui.h | $(B)
 	$(CC) $(CFLAGS) -o $@ $< $(B)/ui.o $(B)/libomx-panel-render.a $(UI_LIBS) $(LDLIBS)
 
 # the scene painter's test driver (test/scene_driver.c): paints a drawing of look.json for test/scene.test.mjs
@@ -130,28 +130,28 @@ check: all $(B)/gesture_driver $(B)/scene_driver $(B)/scene_cache_driver $(B)/ui
 # the renderer's share of one drag frame, full draw against dirty draw, 1000 frames at 1024 x 416 (bench/dirty_frame.c):
 #   make -C renderer bench DESC=<layout.json> [DATA=<tools dir>] [CONTROL=<symbol>]
 DATA ?= ../tools
-$(B)/dirty_frame: bench/dirty_frame.c $(B)/libomx-panel-render.a include/omx_panel_render.h | $(B)
+$(B)/dirty_frame: bench/dirty_frame.c $(B)/libomx-panel-render.a include/omx-panel/render.h | $(B)
 	$(CC) $(CFLAGS) -o $@ $< $(B)/libomx-panel-render.a $(LDLIBS)
 bench: $(B)/dirty_frame
 	@test -n "$(DESC)" || { echo "make bench DESC=<layout.json>" >&2; exit 2; }
 	$(B)/dirty_frame $(DESC) $(DATA) $(CONTROL)
 
 install: all
-	install -d $(DESTDIR)$(LIBDIR)/pkgconfig $(DESTDIR)$(INCLUDEDIR) $(DESTDIR)$(BINDIR)
+	install -d $(DESTDIR)$(LIBDIR)/pkgconfig $(DESTDIR)$(INCLUDEDIR)/omx-panel $(DESTDIR)$(BINDIR)
 	install -m 0644 $(B)/libomx-panel-render.a $(DESTDIR)$(LIBDIR)/
 	install -m 0755 $(B)/$(SONAME) $(DESTDIR)$(LIBDIR)/
 	ln -sf $(SONAME) $(DESTDIR)$(LIBDIR)/libomx-panel-render.so
-	install -m 0644 include/omx_panel_render.h include/omx_panel_gesture.h $(DESTDIR)$(INCLUDEDIR)/
+	install -m 0644 include/omx-panel/render.h include/omx-panel/gesture.h $(DESTDIR)$(INCLUDEDIR)/omx-panel/
 	install -m 0644 $(B)/omx-panel-render.pc $(DESTDIR)$(LIBDIR)/pkgconfig/
 	install -m 0755 $(B)/omx-panel-render $(DESTDIR)$(BINDIR)/
 ifeq ($(WINDOW),1)
 	# the ui library is installed whole or not at all: its header and pkg-config file go with it (its package is omx-panel#187)
 	install -m 0755 $(B)/$(UI_SONAME) $(DESTDIR)$(LIBDIR)/
 	ln -sf $(UI_SONAME) $(DESTDIR)$(LIBDIR)/libomx-panel-ui.so
-	install -m 0644 include/omx_panel_ui.h $(DESTDIR)$(INCLUDEDIR)/
+	install -m 0644 include/omx-panel/ui.h $(DESTDIR)$(INCLUDEDIR)/omx-panel/
 	install -m 0644 $(B)/omx-panel-ui.pc $(DESTDIR)$(LIBDIR)/pkgconfig/
 	install -m 0644 $(B)/libomx-panel-window.a $(DESTDIR)$(LIBDIR)/
-	install -m 0644 include/omx_panel_window.h $(DESTDIR)$(INCLUDEDIR)/
+	install -m 0644 include/omx-panel/window.h $(DESTDIR)$(INCLUDEDIR)/omx-panel/
 	install -m 0644 $(B)/omx-panel-window.pc $(DESTDIR)$(LIBDIR)/pkgconfig/
 endif
 

@@ -66,9 +66,10 @@ test('one render of the domain: omx-panel/codes.h, what omx-contract render give
   t.after(() => rmSync(out, { recursive: true, force: true }));
   const r = run([...contractCli(), 'render', '--target', 'c', '--out', out, '--contract-dir', 'contract.d', '--package', 'panel']);
   assert.equal(r.status, 0, `omx-contract render:\n${r.stdout}${r.stderr}`);
-  assert.deepEqual(readdirSync(out), ['panel_codes.h']);
-  assert.equal(read('include/omx-panel/codes.h'), readFileSync(join(out, 'panel_codes.h'), 'utf8'), 'include/omx-panel/codes.h is not what omx-contract render gives: re-render it');
-  assert.deepEqual(readdirSync(join(ROOT, 'include/omx-panel')), ['panel_codes.h']);
+  // the codes header sits under its owner's directory, named without the words omx-panel says (omx-contract's docs/naming.md)
+  assert.deepEqual(readdirSync(out, { recursive: true }).sort(), ['omx-panel', 'omx-panel/codes.h']);
+  assert.equal(read('include/omx-panel/codes.h'), readFileSync(join(out, 'omx-panel/codes.h'), 'utf8'), 'include/omx-panel/codes.h is not what omx-contract render gives: re-render it');
+  assert.deepEqual(readdirSync(join(ROOT, 'include/omx-panel')), ['codes.h']);
   // read from the files: git grep, refused (no .git in a package build, a checkout another user owns in CI), printed
   // nothing on stdout and so passed whatever the tree named
   const named = treeGrep(ROOT, /panel_vocabulary/, ['.'], ['CHANGELOG.md', 'debian/changelog', 'test/panel-domain-contract.test.mjs']);

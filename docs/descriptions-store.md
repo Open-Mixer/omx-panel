@@ -673,7 +673,7 @@ and a host uses a matching staged file instead of generating.
 - **Every plugin of omx-plugins offers `clap.gui` and an LV2 `ui:X11UI`**, both drawn from its description by omx-panel's renderer
   window (`renderer/include/omx-panel/window.h`). `clap.gui` comes first as a Wayland floating window
   (`CLAP_WINDOW_API_WAYLAND`), then X11 embedded and floating; omx-clap-core's host already opens both
-  (omx-clap-core `src/window.c:350`, `src/clap_host.h:963`). The window is X11 only today (its header: "X11"): Wayland
+  (omx-clap-core `src/window.c:350`, `include/omx-clap/host.h:963`). The window is X11 only today (its header: "X11"): Wayland
   is a NEW backend of the window. The window reads its plugin's entry from the store; with no store or no entry it
   derives the description in process from the plugin's own (`org.openmixer.panel-description/1`, omx-plugins
   `include/omx_panel_description.h`), draws it and writes nothing: the store is a cache of that derivation, not its
