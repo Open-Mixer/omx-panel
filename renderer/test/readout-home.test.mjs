@@ -18,7 +18,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const includedir = execFileSync('pkg-config', ['--variable=includedir', 'omx-dsp'], { encoding: 'utf8' }).trim();
 
 test('(1) omx-dsp\'s header defines OMX_READOUT_RATE_HZ, 50 Hz', () => {
-  const defs = readFileSync(join(includedir, 'omxdsp', 'omxdsp_definitions.h'), 'utf8');
+  const defs = readFileSync(join(includedir, 'omx-dsp', 'definitions.h'), 'utf8');
   assert.match(defs, /^#define OMX_READOUT_RATE_HZ 50\b/m, `omx-dsp (${includedir}) does not define OMX_READOUT_RATE_HZ: it needs omx-dsp with the readout item (omx-dsp#123)`);
 });
 

@@ -41,8 +41,8 @@ const OMX_PANEL = join(ROOT, 'dist', 'bin', 'omx-panel.mjs');
  * perturb-contract`, tools/perturb-contract.sh), else the installed one (pkg-config omx-dsp). A test that reads a declared
  * value reads it here, so under a moved declaration the expectation moves with the C. */
 export const DEFINITIONS = process.env.OMX_CONTRACT_INC
-  ? join(process.env.OMX_CONTRACT_INC, 'omxdsp', 'omxdsp_definitions.h')
-  : join(execFileSync('pkg-config', ['--variable=includedir', 'omx-dsp'], { encoding: 'utf8' }).trim(), 'omx-dsp', 'omxdsp_definitions.h');
+  ? join(process.env.OMX_CONTRACT_INC, 'omx-dsp', 'definitions.h')
+  : join(execFileSync('pkg-config', ['--variable=includedir', 'omx-dsp'], { encoding: 'utf8' }).trim(), 'omx-dsp', 'definitions.h');
 /** Whether the header is a moved render (`make perturb-contract`), not the installed one its owner's data renders. */
 export const PERTURBED = Boolean(process.env.OMX_CONTRACT_INC);
 /** The numeric value of `#define <name> <number>[f]` in {@link DEFINITIONS}; throws when the header defines no such number. */

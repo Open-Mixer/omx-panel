@@ -28,7 +28,7 @@ const row = (symbol) => METERS.indexOf(symbol);
 const frame = (symbol) => ({ x: lay.band.x + g.sectionPad, y: lay.band.y + g.sectionTitleH + row(symbol) * (g.meterH + g.meterGap), w: lay.band.w - 2 * g.sectionPad });
 
 const pc = (variable, pkg = 'omx-dsp') => execFileSync('pkg-config', [`--variable=${variable}`, pkg], { encoding: 'utf8' }).trim();
-/** The meter law the renderer was compiled against: omx-dsp's header (omxdsp_definitions.h, OMX_METER_VIEW_FALL_DB_PER_SECOND), held
+/** The meter law the renderer was compiled against: omx-dsp's header (omx-dsp/definitions.h, OMX_METER_VIEW_FALL_DB_PER_SECOND), held
  * equal to the file it is generated from (data/primitives/meter.json in omx-dsp's contract data) and to the version the build checked.
  * Under a moved header (`make perturb-contract`) the header is the declaration and the installed data is not: that equality is
  * omx-dsp's own check, not this consumer's, and is not asked. */
