@@ -4,6 +4,14 @@
 
 ## Unreleased
 
+- 0.19.0: the naming standard (omx-contract `docs/naming.md`), an incompatible change. The headers install under
+  `include/omx-panel/`: `<omx-panel/codes.h>`, `<omx-panel/render.h>`, `<omx-panel/gesture.h>`, `<omx-panel/ui.h>`,
+  `<omx-panel/window.h>` and `<omx-panel/db.h>`, each guarded by its path. The descriptions store is the panel db: the
+  library `libomx-panel-db.so.0`, the pc file `omx-panel-db`, the command `omx-panel-db`, the packages `omx-panel-db`,
+  `omx-panel-db-devel` and `omx-panel-db-base` (DEB `libomx-panel-db0`, `libomx-panel-db-dev`, `omx-panel-db`,
+  `omx-panel-db-base`), which obsolete and provide (DEB: replace and break) the old names. The store builds against
+  omx-contract's loader by its pc file `omx-contract-domain`, the renderer against `omx-dsp`.
+
 - `omx-panel skin --library nuxt <skin id>` renders a house skin's `nuxt` file into the console's token set (the skin
   id, the four axes and a flat `tokens` map), and `@openmixer/omx-panel/skin` exports it as `emitSkin(library, target)`
   (docs/looks-widget-library-and-skin.md section 12, the owner's ruling of 2026-11-28: one skin for the console and

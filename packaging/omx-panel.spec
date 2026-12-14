@@ -8,7 +8,7 @@
 %{!?python3_sitelib:%global python3_sitelib %(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')}
 
 Name: omx-panel
-Version: 0.18.0
+Version: 0.19.0
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: Panels for LV2 and CLAP plugins, generated from what each plugin declares
@@ -364,6 +364,14 @@ English source sentence.
 # END langpacks
 
 %changelog
+* Mon Dec 14 2026 Pau Aliagas <linuxnow@gmail.com> - 0.19.0-1
+- the naming standard (omx-contract docs/naming.md), an incompatible change:
+  the headers install under include/omx-panel/ (codes.h, render.h,
+  gesture.h, ui.h, window.h, db.h); the store is the panel db, its library
+  libomx-panel-db, pc omx-panel-db and command omx-panel-db, the packages
+  omx-panel-db, omx-panel-db-devel and omx-panel-db-base obsoleting and
+  providing the old names
+
 * Tue Dec 08 2026 Pau Aliagas <linuxnow@gmail.com> - 0.18.0-1
 - Wave devel-wave-2026-12-07-n36, one train: Open-Mixer/omx-panel #339
 
