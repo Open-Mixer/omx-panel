@@ -56,9 +56,9 @@ BuildRequires: pkgconfig(libcjson)
 # the panel domain is installed by omx-contract's domain installer (install-contract-dir.sh --domain) into
 # %%{omx_contract_dir}; %%check validates and formats it with omx-contract and opens it with omx-domain
 BuildRequires: omx-contract-devel
-BuildRequires: libomx-domain-devel
-BuildRequires: pkgconfig(omxdsp)
-# the descriptions store (store/Makefile): SQLite at its floor (STRICT, json_valid), cJSON and libomx-domain above
+BuildRequires: libomx-contract-domain-devel
+BuildRequires: pkgconfig(omx-dsp)
+# the descriptions store (store/Makefile): SQLite at its floor (STRICT, json_valid), cJSON and libomx-contract-domain above
 BuildRequires: sqlite-devel >= 3.38.0
 
 Requires: nodejs >= 18
@@ -92,7 +92,7 @@ display sources and placements a panel description speaks, with their
 translations, and the gestures domain (contract.d/gestures): the gesture
 words, timings, thresholds, table and codes every surface moves a panel's
 controls with, installed into the contract directory where omx-contract's
-loader reads them, and the panel domain's codes header omxdomain/panel_codes.h.
+loader reads them, and the panel domain's codes header omx-panel/codes.h.
 A program that reads these words requires this package.
 
 %package -n omx-panel-render
@@ -116,39 +116,48 @@ The headers omx_panel_render.h and omx_panel_gesture.h, the
 libomx-panel-render.so link and the omx-panel-render pkg-config file, to
 build against the omx-panel renderer and its gesture reference.
 
-%package -n omx-panel-store
+%package -n omx-panel-db
 Summary: The descriptions store of panel descriptions: its library and its command
+# the upgrade path from omx-panel-store (omx-contract docs/naming.md, rule 6): it goes in the next release
+Obsoletes: omx-panel-store < %{version}-%{release}
+Provides: omx-panel-store = %{version}-%{release}
 # the store checks its words against the panel domain at open and at put
 Requires: omx-panel-contract = %{version}-%{release}
 # without a base the store answers absent and its readers infer: the base package makes it a store
-Recommends: omx-panel-descriptions
+Recommends: omx-panel-db-base
 
-%description -n omx-panel-store
-libomx-panel-store.so.0 reads and writes the descriptions store: the base, the
+%description -n omx-panel-db
+libomx-panel-db.so.0 reads and writes the descriptions store: the base, the
 system layer and the user layer of panel.sqlite, merged in that order of
-precedence. The command omx-panel-store gets, puts and removes an entry and
+precedence. The command omx-panel-db gets, puts and removes an entry and
 checks the layers; omx-panel's tools and the console's server call it.
 
-%package -n omx-panel-descriptions
+%package -n omx-panel-db-base
 Summary: The base of the descriptions store: panel descriptions of the reference plugin sets
+# the upgrade path from omx-panel-descriptions (omx-contract docs/naming.md, rule 6): it goes in the next release
+Obsoletes: omx-panel-descriptions < %{version}-%{release}
+Provides: omx-panel-descriptions = %{version}-%{release}
 BuildArch: noarch
 
-%description -n omx-panel-descriptions
+%description -n omx-panel-db-base
 The base of the descriptions store, /usr/share/omx/panel/panel.sqlite: each
 reference plugin's panel description and port groups, derived once, keyed by
 its binary's SHA-256, read below the system and user layers. One file serves
 every architecture.
 
-%package -n omx-panel-store-devel
+%package -n omx-panel-db-devel
 Summary: Header, link, pkg-config file and schema of the descriptions store
-Requires: omx-panel-store%{?_isa} = %{version}-%{release}
+# the upgrade path from omx-panel-store-devel (omx-contract docs/naming.md, rule 6): it goes in the next release
+Obsoletes: omx-panel-store-devel < %{version}-%{release}
+Provides: omx-panel-store-devel = %{version}-%{release}
+Requires: omx-panel-db%{?_isa} = %{version}-%{release}
 Requires: sqlite-devel >= 3.38.0
 Requires: pkgconfig(libcjson)
-Requires: libomx-domain-devel
+Requires: libomx-contract-domain-devel
 
-%description -n omx-panel-store-devel
-The header omx-panel/omx_panel_store.h, the libomx-panel-store.so link, the
-omx-panel-store pkg-config file and the store's DDL (panel.sql), to build
+%description -n omx-panel-db-devel
+The header omx-panel/db.h, the libomx-panel-db.so link, the
+omx-panel-db pkg-config file and the store's DDL (panel.sql), to build
 against the descriptions store.
 
 %package -n python3-omx-panel
@@ -232,8 +241,8 @@ tools/installed-tools-check.sh %{buildroot}%{_datadir}/omx-panel %{buildroot}%{o
 %{omx_contract_dir}/gestures/
 %{omx_contract_dir}/look/
 %{omx_contract_dir}/panel/
-%dir %{_includedir}/omxdomain
-%{_includedir}/omxdomain/panel_codes.h
+%dir %{_includedir}/omx-panel
+%{_includedir}/omx-panel/codes.h
 
 %files -n python3-omx-panel
 %license LICENSE
@@ -245,28 +254,28 @@ tools/installed-tools-check.sh %{buildroot}%{_datadir}/omx-panel %{buildroot}%{o
 
 %files -n omx-panel-render-devel
 %{_libdir}/libomx-panel-render.so
-%{_includedir}/omx_panel_render.h
-%{_includedir}/omx_panel_gesture.h
+%{_includedir}/omx-panel/render.h
+%{_includedir}/omx-panel/gesture.h
 %{_libdir}/pkgconfig/omx-panel-render.pc
 
-%files -n omx-panel-store
+%files -n omx-panel-db
 %license LICENSE
-%{_libdir}/libomx-panel-store.so.0
-%{_bindir}/omx-panel-store
-%{_mandir}/man1/omx-panel-store.1*
+%{_libdir}/libomx-panel-db.so.0
+%{_bindir}/omx-panel-db
+%{_mandir}/man1/omx-panel-db.1*
 
-%files -n omx-panel-descriptions
+%files -n omx-panel-db-base
 %license LICENSE
 %dir %{_datadir}/omx/panel/
 %{_datadir}/omx/panel/panel.sqlite
 
-%files -n omx-panel-store-devel
-%{_libdir}/libomx-panel-store.so
+%files -n omx-panel-db-devel
+%{_libdir}/libomx-panel-db.so
 %dir %{_includedir}/omx-panel/
-%{_includedir}/omx-panel/omx_panel_store.h
-%{_libdir}/pkgconfig/omx-panel-store.pc
-%dir %{_datadir}/omx-panel-store/
-%{_datadir}/omx-panel-store/panel.sql
+%{_includedir}/omx-panel/db.h
+%{_libdir}/pkgconfig/omx-panel-db.pc
+%dir %{_datadir}/omx-panel-db/
+%{_datadir}/omx-panel-db/panel.sql
 
 # BEGIN langpacks: generated by langpacks.py, do not edit
 %package langpack-ca

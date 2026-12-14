@@ -20,7 +20,7 @@
 
 #include "gesture.h"
 #include "gesture_words.h"
-#include "omx_panel_gesture.h"
+#include <omx-panel/gesture.h>
 
 /* ------------------------------------------------------------------------------------------------- the vocabulary */
 

@@ -25,7 +25,7 @@ make contract-ratchet              # every function your change touches states i
 docs/contract-ratchet.md): every exported JS/TS function of src/, lib/, bin/ and tools/, header-declared C function of
 renderer/, store/ and include/, and public Python function of python/ and store/python/ that your change touches needs a
 docstring with `PRE:` and `POST:` lines, its PRE checked (JS/TS: a throw, assert or refusal, plus a test naming it; C:
-an assertion such as `OMXC_PRE` from `<omxcontract/omx_check.h>`; Python: `assert` or `raise`). Only touched functions;
+an assertion such as `OMXC_PRE` from `<omx_check.h>`; Python: `assert` or `raise`). Only touched functions;
 old code gets its contract when it is next changed. The lint workflow runs it on every pull request.
 
 The panel renderer (`renderer/`, [docs/renderer.md](docs/renderer.md)) is C and builds on its own: a C11 compiler, cJSON

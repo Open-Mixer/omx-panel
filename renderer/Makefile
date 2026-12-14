@@ -2,8 +2,8 @@
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 #
 # The panel renderer (docs/renderer.md): libomx-panel-render.a (static, PIC), its header, its pkg-config file and the
-# omx-panel-render command. Needs a C11 compiler, cJSON (libcjson), the panel domain's codes header (../include/omxdomain/panel_codes.h,
-# rendered from contract.d/panel by omx-contract render) and omx-dsp's meter view (omx-dsp-devel, pkg-config omxdsp). `make check` draws the fixtures and holds them to the golden images and to the MOD GUI
+# omx-panel-render command. Needs a C11 compiler, cJSON (libcjson), the panel domain's codes header (../include/omx-panel/codes.h,
+# rendered from contract.d/panel by omx-contract render) and omx-dsp's meter view (omx-dsp-devel, pkg-config omx-dsp). `make check` draws the fixtures and holds them to the golden images and to the MOD GUI
 # face (node, the parent tree's `npm ci` and the installed vocabulary its layout reads).
 #
 #   make [-C renderer] [WINDOW=1] build/ : the library (static and shared), the command (and the window: pugl-devel,
@@ -23,14 +23,14 @@ VERSION := $(shell sed -n 's/^  "version": "\(.*\)",$$/\1/p' ../package.json)
 
 DEPS := libcjson
 # The meter's view law is omx-dsp's (contract 7.9): the marker's hold and fall by elapsed time are omx_meter_view_step() of
-# <omxdsp/mix/omx_meter_view.h> and its rate OMX_METER_VIEW_FALL_DB_PER_SECOND, header-only, from omx-dsp-devel
-# (pkg-config omxdsp); no number of the law is copied here.
+# <omx-dsp/mix/meter_view.h> and its rate OMX_METER_VIEW_FALL_DB_PER_SECOND, header-only, from omx-dsp-devel
+# (pkg-config omx-dsp); no number of the law is copied here.
 # -ffp-contract=off: a fused multiply-add rounds differently, and the drawing is held to the bit
-# OMX_CONTRACT_INC=<dir>: an include directory (omxcontract/, omxdsp/omxdsp_definitions.h) searched before the installed
+# OMX_CONTRACT_INC=<dir>: an include directory (, omx-dsp/definitions.h) searched before the installed
 # omx-contract and omx-dsp headers: a moved render of the declarations, for `make perturb-contract` (tools/perturb-contract.sh)
 OMX_CONTRACT_INC ?=
 CFLAGS ?= -O2 -g
-CFLAGS += -std=c11 -D_DEFAULT_SOURCE -fPIC -ffp-contract=off -Wall -Wextra -Werror -Iinclude -I../include $(if $(OMX_CONTRACT_INC),-I$(OMX_CONTRACT_INC)) $(shell $(PKG_CONFIG) --cflags $(DEPS) omxdsp)
+CFLAGS += -std=c11 -D_DEFAULT_SOURCE -fPIC -ffp-contract=off -Wall -Wextra -Werror -Iinclude -I../include $(if $(OMX_CONTRACT_INC),-I$(OMX_CONTRACT_INC)) $(shell $(PKG_CONFIG) --cflags $(DEPS) omx-dsp)
 LDLIBS += $(shell $(PKG_CONFIG) --libs libcjson) -lm
 
 B := build
@@ -69,8 +69,8 @@ $(B):
 	mkdir -p $@
 # omx-dsp, found before the view is compiled against its header
 $(B)/omxdsp-version: FORCE | $(B)
-	@$(PKG_CONFIG) --exists --print-errors omxdsp
-	@$(PKG_CONFIG) --modversion omxdsp | cmp -s - $@ || $(PKG_CONFIG) --modversion omxdsp > $@
+	@$(PKG_CONFIG) --exists --print-errors omx-dsp
+	@$(PKG_CONFIG) --modversion omx-dsp | cmp -s - $@ || $(PKG_CONFIG) --modversion omx-dsp > $@
 $(B)/%.o: src/%.c $(B)/omxdsp-version src/raster.h src/scene.h src/draw.h src/view.h src/look_roles.h src/gesture_words.h src/gesture.h include/omx_panel_render.h include/omx_panel_gesture.h | $(B)
 	$(CC) $(CFLAGS) -c -o $@ $<
 $(B)/libomx-panel-render.a: $(LIB_OBJ)

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com> */
-/* omx-panel-store: the command over the reader and the writer (docs/descriptions-store.md, section 5). Only this command
+/* omx-panel-db: the command over the reader and the writer (docs/descriptions-store.md, section 5). Only this command
  * and the tests read OMX_PANEL_STORE_BASE, _SYSTEM, _USER and OMX_CONTRACT_PATH; the library reads none. */
 #define _GNU_SOURCE
 #include "internal.h"
@@ -13,15 +13,15 @@
 #include <unistd.h>
 
 #define USAGE \
-    "usage: omx-panel-store get --sha256 H --format F --uri U --source H [--rules N] --json\n" \
-    "       omx-panel-store put --sha256 H --format F --uri U       (the entry as JSON on stdin)\n" \
-    "       omx-panel-store remove --sha256 H --format F --uri U\n" \
-    "       omx-panel-store list                                    (the keys of the layer of the effective uid)\n" \
-    "       omx-panel-store build --out F --built-from C [--contract-dir D]   (the base, from [{sha256, format, uri, entry}] on stdin)\n" \
-    "       omx-panel-store check\n" \
-    "       omx-panel-store source --format lv2|clap --path P\n" \
-    "       omx-panel-store places --production user|system\n" \
-    "       omx-panel-store rules                                   (OMX_PANEL_RULES_VERSION: the rules an entry is put with)\n" \
+    "usage: omx-panel-db get --sha256 H --format F --uri U --source H [--rules N] --json\n" \
+    "       omx-panel-db put --sha256 H --format F --uri U       (the entry as JSON on stdin)\n" \
+    "       omx-panel-db remove --sha256 H --format F --uri U\n" \
+    "       omx-panel-db list                                    (the keys of the layer of the effective uid)\n" \
+    "       omx-panel-db build --out F --built-from C [--contract-dir D]   (the base, from [{sha256, format, uri, entry}] on stdin)\n" \
+    "       omx-panel-db check\n" \
+    "       omx-panel-db source --format lv2|clap --path P\n" \
+    "       omx-panel-db places --production user|system\n" \
+    "       omx-panel-db rules                                   (OMX_PANEL_RULES_VERSION: the rules an entry is put with)\n" \
     "  places: [--scope user|system] [--base F] [--system F] [--user F] [--contract-dir D]\n" \
     "          (else OMX_PANEL_STORE_BASE, _SYSTEM, _USER, OMX_CONTRACT_PATH, then the installed places)\n" \
     "  exit: 0, 1 with the code on stderr, 2 on usage\n"

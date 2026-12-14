@@ -3,7 +3,7 @@
 // The drop-in omx-panel ships for plugin-qualify-sync.service (systemd/plugin-qualify-sync.service.d/) queues the one
 // pass's unit after each good sync, when it is enabled (the default where systemd exists; an administrator may disable it). Each ExecStartPost command, run under a systemctl that answers as the machine would:
 // with its unit disabled it exits 0 and starts nothing, so a good sync never reports a failed
-// post step (plugin-qualify#56: "ExecStartPost exits 1" after every sync on a Raspberry Pi 5); with it enabled it
+// post step (plugin-qualification#56: "ExecStartPost exits 1" after every sync on a Raspberry Pi 5); with it enabled it
 // queues the unit with --no-block and exits 0.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';

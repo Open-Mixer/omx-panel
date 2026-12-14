@@ -6,7 +6,7 @@
 #include "schema_gen.h"
 
 #include <cjson/cJSON.h>
-#include <omxcontract/omx_domain.h>
+#include <omx_domain.h>
 #include <sqlite3.h>
 
 #include <dirent.h>

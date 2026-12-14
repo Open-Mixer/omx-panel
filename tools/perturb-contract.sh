@@ -3,8 +3,8 @@
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 #
 # tools/perturb-contract.sh — `make perturb-contract OMX_CONTRACT_INC=<dir>`: the panel's C built against a declaration
-# render, and the tests that read a declared value run over it. <dir> holds omxcontract/ (every omx-contract header) and
-# omxdsp/omxdsp_definitions.h; renderer/ and store/ search it before the installed headers (their OMX_CONTRACT_INC).
+# render, and the tests that read a declared value run over it. <dir> holds  (every omx-contract header) and
+# omx-dsp/definitions.h; renderer/ and store/ search it before the installed headers (their OMX_CONTRACT_INC).
 #
 # The value is moved by its owner's mechanism, never here: a nightly job renders
 # the omx-contract and omx-dsp headers from its rule table's moved declaration and runs this target twice, on the
@@ -15,11 +15,11 @@
 # this checkout: node_modules is linked from it when present (the caller's `npm ci && make link-packaged`), else both run in
 # the copy against the installed packages (PREFIX=/usr). The tests run are the
 # renderer's that read the compiled header (harness.mjs definedNumber/DEFINITIONS: found by that use, never listed here).
-# Exit: the tests' status; 2 when OMX_CONTRACT_INC is unset or holds no omxcontract/omx_contract_codes.h (refused).
+# Exit: the tests' status; 2 when OMX_CONTRACT_INC is unset or holds no omx_contract_codes.h (refused).
 set -eu
 INC=${OMX_CONTRACT_INC:-}
-[ -n "$INC" ] && [ -f "$INC/omxcontract/omx_contract_codes.h" ] || {
-  echo "perturb-contract: OMX_CONTRACT_INC (${INC:-unset}) holds no omxcontract/omx_contract_codes.h: refused" >&2; exit 2; }
+[ -n "$INC" ] && [ -f "$INC/omx_contract_codes.h" ] || {
+  echo "perturb-contract: OMX_CONTRACT_INC (${INC:-unset}) holds no omx_contract_codes.h: refused" >&2; exit 2; }
 INC=$(cd "$INC" && pwd)
 export OMX_CONTRACT_INC="$INC"
 ROOT=$(cd "$(dirname "$0")/.." && pwd)

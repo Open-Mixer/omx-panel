@@ -15,14 +15,14 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BUILD = os.path.join(ROOT, "store", "build")
-os.environ.setdefault("OMX_PANEL_STORE_LIB", os.path.join(BUILD, "libomx-panel-store.so.0"))
+os.environ.setdefault("OMX_PANEL_STORE_LIB", os.path.join(BUILD, "libomx-panel-db.so.0"))
 sys.path.insert(0, os.path.join(ROOT, "store", "python"))
 import omx_panel_store as door  # noqa: E402
 
-CMD = os.path.join(BUILD, "omx-panel-store")
+CMD = os.path.join(BUILD, "omx-panel-db")
 SHA, SRC = "a" * 64, "1" * 64
 # the derivation's rules version the reader holds (the header's), so the fixture entry is current
-with open(os.path.join(ROOT, "store", "include", "omx-panel", "omx_panel_store.h"), encoding="utf-8") as f:
+with open(os.path.join(ROOT, "store", "include", "omx-panel", "db.h"), encoding="utf-8") as f:
     RULES = int(re.search(r"#define OMX_PANEL_RULES_VERSION (\d+)", f.read()).group(1))
 ENTRY = {"edited": 0, "made_by": "door test", "rules": RULES, "source": SRC, "family": "eq", "fingerprint": "f" * 64,
          "body": {"family": "eq"}, "groups": {"repeated": []}, "refused": None,
@@ -128,7 +128,7 @@ class test_the_door_reads_through_the_library(unittest.TestCase):
 class test_the_store_codes_are_the_domains(unittest.TestCase):
     """Sorting pass row V2 (omx-panel#156): the refusal strings stay in C (store.c CODES: the domain-too-old answer must
     be given when the domain cannot open), and every one is the panel domain's PANEL_STORE_CODES word of its code."""
-    ABSENT, ENTRY_INVALID = 2, 11  # omx_panel_store.h: OMX_PANEL_STORE_ABSENT .. OMX_PANEL_STORE_ENTRY_INVALID
+    ABSENT, ENTRY_INVALID = 2, 11  # db.h: OMX_PANEL_STORE_ABSENT .. OMX_PANEL_STORE_ENTRY_INVALID
 
     def domain_words(self, path=os.path.join(ROOT, "contract.d", "panel", "panel.json")):
         with open(path) as f:

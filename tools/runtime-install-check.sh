@@ -11,7 +11,7 @@
 #      -devel (-dev) package;
 #   3. each recommendation (plugin-hostd), installed after it, adds none either, and leaves the package
 #      under test installed: it is installed with this build's other runtime packages beside $1, so a recommendation
-#      that needs one of them (plugin-hostd needs libomx-panel-store, whose channel copy pins the channel's
+#      that needs one of them (plugin-hostd needs libomx-panel-db, whose channel copy pins the channel's
 #      omx-panel-contract) takes this build's and never downgrades omx-panel to the channel's;
 #   4. `omx-panel vocabulary` reads the meanings, the standard units and the served units (omx-contract's param domain) from
 #      /usr/share/omx-contract, with no omx-contract.pc and no variable set;
@@ -157,9 +157,9 @@ for m in "${missing[@]}"; do stand_in "$m"; done
 
 # 3. each recommendation, with this build's other runtime packages
 # The channel holds this build's siblings only at the version before it, each pinned to that version's omx-panel-contract,
-# so a recommendation that needs one (plugin-hostd: libomx-panel-store) took the channel's and the resolver replaced the
+# so a recommendation that needs one (plugin-hostd: libomx-panel-db) took the channel's and the resolver replaced the
 # package under test with the channel's omx-panel (run 46040290184: "omx-panel --version says omx-panel 0.17.2, the
-# package is 0.17.3"; apt: "libomx-panel-store0=0.17.2 Depends omx-panel-contract (= 0.17.2)"). They are this build's
+# package is 0.17.3"; apt: "libomx-panel-db0=0.17.2 Depends omx-panel-contract (= 0.17.2)"). They are this build's
 # packages, offered as omx-panel-contract is to omx-panel; a development one is never offered.
 pkg_name() { case "$FORMAT" in rpm) rpm -qp --qf '%{NAME}' "$1" ;; deb) dpkg-deb -f "$1" Package ;; esac; }
 pkg_ver() { case "$FORMAT" in rpm) rpm -qp --qf '%{VERSION}-%{RELEASE}' "$1" ;; deb) dpkg-deb -f "$1" Version ;; esac; }

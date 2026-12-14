@@ -8,7 +8,7 @@
  * look_roles.h carries), valued by the look its host passes, tools/look.json by default; nothing here types a size or
  * a colour. The widget names are omx-panel's panel domain's (PANEL_STANDARD_WIDGETS).
  */
-#include "omx_panel_render.h"
+#include <omx-panel/render.h>
 
 #include <cjson/cJSON.h>
 #include <ctype.h>

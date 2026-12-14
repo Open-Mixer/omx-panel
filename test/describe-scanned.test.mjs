@@ -23,7 +23,7 @@ const fixture = (name) => JSON.parse(readFileSync(join(FIXTURES, name), 'utf8'))
 test('a CLAP plugin\'s params, controls and Easy list are served under each parameter\'s id in decimal', () => {
   const d = fixture('scanned-clap-balancer.json');
   const ids = d.controls.map((c) => String(c.id));
-  // its bypass parameter is the header's (plugin-qualify#27): served as a param, not drawn, not slotted on a page
+  // its bypass parameter is the header's (plugin-qualification#27): served as a param, not drawn, not slotted on a page
   const drawn = d.controls.filter((c) => c.meaning !== 'bypass');
   assert.equal(drawn.length, d.controls.length - 1);
   const { description, refusals } = describe(d);
@@ -200,7 +200,7 @@ test('omx-eq8 as CLAP scans it (ids, no units, no meanings): the bands are read 
   assert.deepEqual(description.displays.map((x) => x.kind), ['eq_response']);
 });
 
-// -- a bypass is the header's: a control meaning bypass is not drawn a second time (plugin-qualify#27, EQ10Q's eq*qm)
+// -- a bypass is the header's: a control meaning bypass is not drawn a second time (plugin-qualification#27, EQ10Q's eq*qm)
 const eq10qm = (bypassMeaning) => {
   const t = (id, name, meaning, unit, min, max) => ({ id, name, kind: 'travel', meaning, travel: { min, max, unit, scale: 'linear', default: 0 } });
   return {

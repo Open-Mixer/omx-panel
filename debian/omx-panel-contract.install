@@ -3,4 +3,4 @@
 usr/share/omx-contract/contract.d/gestures/
 usr/share/omx-contract/contract.d/look/
 usr/share/omx-contract/contract.d/panel/
-usr/include/omxdomain/panel_codes.h
+usr/include/omx-panel/codes.h

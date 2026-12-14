@@ -10,14 +10,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "omx_panel_ui.h"
+#include <omx-panel/ui.h>
 
 /* the installed tools directory (the Makefile gives it): the look, the geometry and the font */
 #ifndef OMX_PANEL_DATA_DIR
 #define OMX_PANEL_DATA_DIR "/usr/share/omx-panel/tools"
 #endif
 #ifdef OMX_PANEL_WINDOW
-#include "omx_panel_window.h"
+#include <omx-panel/window.h>
 #endif
 
 #define CHANGES 64
