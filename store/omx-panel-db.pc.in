@@ -9,4 +9,4 @@ Description: Reads and writes the descriptions store: the base, the system layer
 Version: @VERSION@
 Requires.private: sqlite3 libcjson omx-contract-domain
 Cflags: -I${includedir}
-Libs: -L${libdir} -lomx-panel-store
+Libs: -L${libdir} -lomx-panel-db
