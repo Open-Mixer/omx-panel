@@ -120,6 +120,6 @@ test('the domain and its codes header ship alone in omx-panel-contract: noarch i
   assert.match(control, /^Package: omx-panel-contract\nArchitecture: all$/m);
   const lines = read('debian/omx-panel-contract.install').split('\n').filter((l) => l && !l.startsWith('#'));
   assert.deepEqual(lines, ['usr/share/omx-contract/contract.d/gestures/', 'usr/share/omx-contract/contract.d/look/', 'usr/share/omx-contract/contract.d/panel/', 'usr/include/omx-panel/codes.h']);
-  assert.match(spec, /^%files contract\n(?:.*\n)*?%\{_includedir\}\/omx-panel\/panel_codes\.h$/m);
-  assert.doesNotMatch(mainFiles, /omx-panel/, 'the main package lists the codes header');
+  assert.match(spec, /^%files contract\n(?:.*\n)*?%\{_includedir\}\/omx-panel\/codes\.h$/m);
+  assert.doesNotMatch(mainFiles, /_includedir/, 'the main package lists the codes header');
 });

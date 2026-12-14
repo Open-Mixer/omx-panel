@@ -20,7 +20,7 @@ import { CONTRACT_DIR, GesturesDomainError, declarationIn } from './gestures-ren
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const WORDS_HEADER = join(ROOT, 'renderer', 'src', 'gesture_words.h');
-const API_HEADER = join(ROOT, 'renderer', 'include', 'omx_panel_render.h');
+const API_HEADER = join(ROOT, 'renderer', 'include', 'omx-panel', 'render.h');
 
 /** The declared words, in their order: GESTURES_WORDS of the gestures domain in `dir`. */
 export const declaredWords = (dir = CONTRACT_DIR) => Object.keys(declarationIn(dir).words);

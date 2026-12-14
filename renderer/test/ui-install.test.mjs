@@ -22,6 +22,6 @@ test('an install without the window stages nothing of the ui library: no header,
   const r = spawnSync('make', ['-C', RENDERER, '-o', 'all', 'install', 'WINDOW=0', `DESTDIR=${dest}`, 'PREFIX=/usr', 'LIBDIR=/usr/lib'], { encoding: 'utf8' });
   assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
   const files = staged(dest);
-  assert.ok(files.includes('omx_panel_render.h') && files.includes('omx-panel-render.pc'), `the renderer is staged: ${files.join(', ')}`);
-  assert.deepEqual(files.filter((f) => /omx[-_]panel[-_]ui/.test(f)), []);
+  assert.ok(files.includes('render.h') && files.includes('omx-panel-render.pc'), `the renderer is staged: ${files.join(', ')}`);
+  assert.deepEqual(files.filter((f) => f === 'ui.h' || /omx[-_]panel[-_]ui/.test(f)), []);
 });

@@ -69,7 +69,7 @@ Architecture: any
 Multi-Arch: same
 Depends: libomx-panel-render1 (= ${binary:Version}), libcjson-dev, ${misc:Depends}
 Description: omx-panel renderer, development files
- The headers omx_panel_render.h and omx_panel_gesture.h, the
+ The headers omx-panel/render.h and omx-panel/gesture.h, the
  libomx-panel-render.so link and the omx-panel-render pkg-config file, to
  build against the omx-panel renderer and its gesture reference.
 

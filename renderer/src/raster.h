@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
  *
  * raster.h — the renderer's drawing primitives over a plain pixel buffer, and the TrueType reader its
- * text needs. Internal: the public surface is omx_panel_render.h.
+ * text needs. Internal: the public surface is omx-panel/render.h.
  */
 #ifndef OMX_PANEL_RASTER_H
 #define OMX_PANEL_RASTER_H

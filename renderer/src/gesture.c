@@ -8,7 +8,7 @@
  * control's own unit. Every timing, threshold and table cell is read from the declaration; no number of that kind is typed here.
  *
  * Two doors lead in. The engine (gesture.h) is stateful and incremental: input.c holds one over a view's controls. The JSON door
- * (omx_panel_gesture.h: omx_gesture_open, omx_gesture_run, omx_gesture_close) takes one control and a whole script and answers
+ * (omx-panel/gesture.h: omx_gesture_open, omx_gesture_run, omx_gesture_close) takes one control and a whole script and answers
  * as JSON, the answer tools/gestures.mjs's runGesture gives, by replaying the script through a fresh engine.
  */
 #include <cjson/cJSON.h>

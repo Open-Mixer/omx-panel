@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
  */
 /**
- * @file omx_panel_ui.h
+ * @file ui.h
  * @brief A plugin's own panel as a host protocol needs it, with no CLAP or LV2 in it (docs/plugin-ui.md). A plugin
  * hands in its panel description (`omx-panel layout`'s output) and its parameters; the library binds each control to its
  * parameter (the travel, the value read-back, the gesture the control takes) and tells the host, through three callbacks, which

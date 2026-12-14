@@ -5,7 +5,7 @@
  * the gesture vocabulary of docs/panel-gestures.md: a set of TARGETS (a single control, a bar group, a curve handle), each with
  * its members' travels, values and geometry in the surface's logical px, and the events that move them. gesture.c holds all of
  * the arithmetic (the drag threshold, fine, step, second, reset, paint, toggle, ownership and the claim); input.c maps a view's
- * controls onto targets and applies what the engine changed; the JSON door of omx_panel_gesture.h maps a control and a script
+ * controls onto targets and applies what the engine changed; the JSON door of omx-panel/gesture.h maps a control and a script
  * onto one target and answers as JSON. Nothing here reads the renderer's view, a file or a clock.
  *
  * The declaration (schema/gestures.json) is handed in as its JSON text; every timing, threshold and table cell is read from it.

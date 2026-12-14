@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Pau Aliagas
  */
 /**
- * @file omx_panel_gesture.h
+ * @file gesture.h
  * @brief The one gesture vocabulary of OpenMixer panels, as one C implementation behind three calls.
  *
  * Every surface moves a panel's controls with the gestures docs/panel-gestures.md and schema/gestures.json declare: drag past

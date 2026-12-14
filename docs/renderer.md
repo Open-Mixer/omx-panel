@@ -509,16 +509,16 @@ published by the channel from Open-Mixer/.github's packaging (`packaging/pugl`, 
 omx-panel (the release chain's order gains the two rows ahead of omx-panel's), and read here by floor, `pugl-devel >=
 0.5.9^20261102` and `nanovg-devel >= 0^20260219`, the versions those specs build. The `renderer-window` job installs them from
 the channel the day the channel serves them, and its `pinned-rpms` step goes. `libomx-panel-ui` is a binary package of
-omx-panel's own spec (`libomx-panel-ui` and `libomx-panel-ui-devel`, header `omx_panel_ui.h`), BuildRequires on those two
+omx-panel's own spec (`libomx-panel-ui` and `libomx-panel-ui-devel`, header `omx-panel/ui.h`), BuildRequires on those two
 floors, its own floor the plugin adapters declare; it is packaged with the library it ships (PR #184).
 
 ## Building and testing
 
 ```
 npm ci && make                 # the tree the tests read: dist/
-make -C renderer               # renderer/build/: libomx-panel-render.a and .so.1, omx_panel_render.h, omx-panel-render.pc, omx-panel-render
+make -C renderer               # renderer/build/: libomx-panel-render.a and .so.1, omx-panel/render.h, omx-panel-render.pc, omx-panel-render
 make -C renderer check         # the golden images, the pixel formats and the parity with the MOD GUI face
-make -C renderer WINDOW=1      # the window too: libomx-panel-window.a, omx_panel_window.h, omx-panel-window.pc
+make -C renderer WINDOW=1      # the window too: libomx-panel-window.a, omx-panel/window.h, omx-panel-window.pc
 xvfb-run -a make -C renderer WINDOW=1 check   # and the window held to the buffer
 make -C renderer install PREFIX=/usr DESTDIR=...
 ```

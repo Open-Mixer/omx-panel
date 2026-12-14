@@ -484,7 +484,7 @@ jobs:
           # dpkg-buildpackage checks them (no -d)
           (cd /b/omx-panel-* && apt-get build-dep -y -qq --no-install-recommends -P nocheck ./ && DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -b -us -uc -P nocheck)
           cp /b/omx-panel_*.deb /b/libomx-panel-render1_*.deb /b/libomx-panel-render-dev_*.deb /b/omx-panel-contract_*_all.deb \
-            /b/libomx-panel-db0_*.deb /b/libomx-panel-db-dev_*.deb /b/omx-panel-store_*.deb /b/omx-panel-descriptions_*.deb out/
+            /b/libomx-panel-db0_*.deb /b/libomx-panel-db-dev_*.deb /b/omx-panel-db_*.deb /b/omx-panel-db-base_*.deb out/
       # the renderer's library package carries libomx-panel-render.so.1 with its SONAME and C API, and the check is red
       # on omx-panel, which does not (tools/render-package-check.sh)
       - name: The renderer's library in its packages
@@ -492,7 +492,7 @@ jobs:
       # the store's packages carry the library with its SONAME and C API, the command, and the .so link, header,
       # pkg-config file and panel.sql; the check is red with any of them missing (tools/store-package-check.sh)
       - name: The descriptions store in its DEBs
-        run: tools/store-package-check.sh --self-test out/libomx-panel-db0_*.deb out/libomx-panel-db-dev_*.deb out/omx-panel-store_*.deb
+        run: tools/store-package-check.sh --self-test out/libomx-panel-db0_*.deb out/libomx-panel-db-dev_*.deb out/omx-panel-db_*.deb
       # omx-dsp is omx-dsp-wasm's: the packages carry the one link node_modules/@openmixer/omx-dsp and no file under it
       - name: No copy of omx-dsp in the packages
         run: |

@@ -297,7 +297,7 @@ function against(ref, leg) {
 
 const report = { look: LOOK.name, stream: { ticks: stream.ticks.length, seconds: stream.ticks.reduce((s, t) => s + t.elapsed, 0), meters: meters.map((m) => m.symbol) }, omxDspTwin: dspVersion, sabotage: sabotage || null, legs: {} };
 const ref = rendererLeg();
-report.legs.renderer = { omx-dsp: execFileSync('pkg-config', ['--modversion', 'omx-dsp'], { encoding: 'utf8' }).trim(), edges: ref.edges, lamps: ref.lamps, ticks: ref.ticks };
+report.legs.renderer = { 'omx-dsp': execFileSync('pkg-config', ['--modversion', 'omx-dsp'], { encoding: 'utf8' }).trim(), edges: ref.edges, lamps: ref.lamps, ticks: ref.ticks };
 const nonEmpty = ref.ticks.flat().filter((r) => r.bar !== null).length, markers = ref.ticks.flat().filter((r) => r.marker !== null).length;
 // the renderer's lamps follow the law tick by tick, lit and dark both seen, and a meter with no clip word never lit
 const law13 = clipTrack(), litSeen = ref.ticks.flat().filter((r) => r.lit).length;

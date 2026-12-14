@@ -32,7 +32,7 @@ DEPS := sqlite3 libcjson omx-contract-domain
 CONTRACTDIR ?= $(shell $(PKG_CONFIG) --variable=contractdir omx-contract-domain 2>/dev/null)
 PLUGIN_DB_DOMAIN ?= $(firstword $(foreach d,$(subst :, ,$(OMX_CONTRACT_PATH)),$(wildcard $(d)/plugin-db/plugin-db.json)) \
   $(if $(CONTRACTDIR),$(wildcard $(CONTRACTDIR)/plugin-db/plugin-db.json)))
-# OMX_CONTRACT_INC=<dir>: an include directory (, omx-dsp/definitions.h) searched before the installed
+# OMX_CONTRACT_INC=<dir>: an include directory (omx_contract.h, omx-dsp/definitions.h) searched before the installed
 # omx-contract and omx-dsp headers: a moved render of the declarations, for `make perturb-contract` (tools/perturb-contract.sh)
 OMX_CONTRACT_INC ?=
 CFLAGS ?= -O2 -g

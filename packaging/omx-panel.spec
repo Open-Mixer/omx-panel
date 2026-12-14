@@ -112,7 +112,7 @@ Requires: omx-panel-render%{?_isa} = %{version}-%{release}
 Requires: pkgconfig(libcjson)
 
 %description -n omx-panel-render-devel
-The headers omx_panel_render.h and omx_panel_gesture.h, the
+The headers omx-panel/render.h and omx-panel/gesture.h, the
 libomx-panel-render.so link and the omx-panel-render pkg-config file, to
 build against the omx-panel renderer and its gesture reference.
 

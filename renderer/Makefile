@@ -26,7 +26,7 @@ DEPS := libcjson
 # <omx-dsp/mix/meter_view.h> and its rate OMX_METER_VIEW_FALL_DB_PER_SECOND, header-only, from omx-dsp-devel
 # (pkg-config omx-dsp); no number of the law is copied here.
 # -ffp-contract=off: a fused multiply-add rounds differently, and the drawing is held to the bit
-# OMX_CONTRACT_INC=<dir>: an include directory (, omx-dsp/definitions.h) searched before the installed
+# OMX_CONTRACT_INC=<dir>: an include directory (omx_contract.h, omx-dsp/definitions.h) searched before the installed
 # omx-contract and omx-dsp headers: a moved render of the declarations, for `make perturb-contract` (tools/perturb-contract.sh)
 OMX_CONTRACT_INC ?=
 CFLAGS ?= -O2 -g
@@ -43,7 +43,7 @@ SONAME := libomx-panel-render.so.$(SOVERSION)
 # WINDOW=1 adds the window (pugl and NanoVG on OpenGL): libomx-panel-window.a, its header and pkg-config file, and
 # --window in the command. Off by default: the buffer path links no window system.
 WINDOW ?= 0
-# the ui library (omx_panel_ui.h): the view and the binding of a plugin's panel to its parameters, and, with WINDOW=1, the window under it.
+# the ui library (omx-panel/ui.h): the view and the binding of a plugin's panel to its parameters, and, with WINDOW=1, the window under it.
 # A plugin's CLAP and LV2 adapters load it at run time (dlopen), so its only exports are omx_panel_ui_* (src/ui-exports.map).
 # the ui library's own version: its API (include/omx-panel/ui.h) did not break when the renderer's moved to 1
 UI_SOVERSION := 0

@@ -40,9 +40,9 @@ test('(a) the renderer reads the widget codes from omx-panel\'s rendered header,
   }
   for (const f of ['renderer/src/view.h', 'renderer/src/view.c']) {
     const src = readFileSync(join(ROOT, f), 'utf8');
-    assert.doesNotMatch(src, \/omx_vocabulary\.h/, `${f} still includes omx-contract's vocabulary`);
+    assert.doesNotMatch(src, /omx_vocabulary\.h/, `${f} still includes omx-contract's vocabulary`);
   }
-  assert.match(readFileSync(join(ROOT, 'renderer/src/view.h'), 'utf8'), /#include <omxdomain\/panel_codes\.h>/);
+  assert.match(readFileSync(join(ROOT, 'renderer/src/view.h'), 'utf8'), /#include <omx-panel\/codes\.h>/);
 });
 
 test('(b) while omx-contract still holds its copy, the panel domain\'s words are the same', (t) => {

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
  *
- * ui.c — omx_panel_ui.h: a panel view bound to a plugin's parameters, and, built with the window, a window over it. The
+ * ui.c — omx-panel/ui.h: a panel view bound to a plugin's parameters, and, built with the window, a window over it. The
  * binding is the whole of this file: which control a parameter drives, its travel, the text of a value, and the host told
  * of a gesture's value, begin and end. The drawing and the gestures are the view's (view.c, input.c).
  */
