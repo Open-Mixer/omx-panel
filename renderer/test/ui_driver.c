@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
  *
- * ui_driver — omx_panel_ui.h with no window, for test/ui.test.mjs.
+ * ui_driver — omx-panel/ui.h with no window, for test/ui.test.mjs.
  *   ui_driver <layout.json> <data dir> <case.json>
  * The case: {"params": [{"symbol","unit","min","max","def","step","has_def","log","integer","read_only","labels"}], "steps": [...]}, each step
  *   {"set": [param, value]}                       the host reads a value

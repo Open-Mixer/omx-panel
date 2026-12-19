@@ -8,8 +8,9 @@
  * look_roles.h carries), valued by the look its host passes, tools/look.json by default; nothing here types a size or
  * a colour. The widget names are omx-panel's panel domain's (PANEL_STANDARD_WIDGETS).
  */
-#include "omx_panel_render.h"
+#include <omx-panel/render.h>
 
+#include <assert.h>
 #include <cjson/cJSON.h>
 #include <ctype.h>
 #include <math.h>
@@ -750,6 +751,7 @@ bool omx_panel_view_set_clip(omx_panel_view_t *v, uint32_t index, bool clip) {
   if (!v || index >= v->nmeters) return false;
   meter *m = &v->meters[index];
   if (m->clip) omx_meter_view_clip(&m->view, clip);
+  assert(!clip || !m->clip || m->view.clip);
   return true;
 }
 

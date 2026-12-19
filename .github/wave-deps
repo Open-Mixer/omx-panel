@@ -5,4 +5,3 @@
 # its own dedupe/all and installs from those builds instead of the channel's releases (Open-Mixer/.github's wave-deps).
 omx-contract
 plugin-hostd-protocol
-plugin-hostd

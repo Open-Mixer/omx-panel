@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
- * What the ui library's tests share (omx_panel_ui.h): ZamComp's committed layout, the parameters a plugin would hand in for its knobs, the
+ * What the ui library's tests share (omx-panel/ui.h): ZamComp's committed layout, the parameters a plugin would hand in for its knobs, the
  * driver run over a case, and the cases, each with the check that its answers are the right ones. ui.test.mjs holds the real build to them
  * and ui-sabotage.test.mjs holds each arm's broken copy of src/ui.c to at least one of them.
  */

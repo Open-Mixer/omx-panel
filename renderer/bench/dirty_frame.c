@@ -14,7 +14,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "omx_panel_render.h"
+#include <omx-panel/render.h>
 
 static double now_ms(void) {
   struct timespec t;

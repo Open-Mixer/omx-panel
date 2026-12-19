@@ -7,7 +7,7 @@ name: base
 # base/; this workflow is where they are made: it installs the channel's omx-plugins in both formats, writes the set's
 # inputs with `omx-panel base-inputs`, builds the base held to the set (`make base`: every omx-plugin, LV2 and CLAP,
 # with a description with controls), and is red when what it wrote is not what is committed. The inputs it wrote are
-# its artifact: committed, they are the next omx-panel-descriptions. It runs the suite nowhere and is dispatched only.
+# its artifact: committed, they are the next omx-panel-db-base. It runs the suite nowhere and is dispatched only.
 on:
   workflow_dispatch:
 
@@ -31,7 +31,7 @@ jobs:
           devel-base: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
       - name: Install the vocabulary, and the set as the channel serves it
         run: |
-          dnf install -y --setopt=install_weak_deps=False libomx-domain-devel omx-contract omx-contract-devel omx-contract-data plugin-db-contract
+          dnf install -y --setopt=install_weak_deps=False libomx-contract-domain-devel omx-contract omx-contract-devel omx-contract-data plugin-db-contract
           # the set: its LV2 bundles, its CLAP files and its declarations; omx-clap-scan (omx-clap-host) lists the CLAP ids
           dnf install -y --setopt=install_weak_deps=False omx-plugins-lv2 omx-plugins-clap omx-plugins-contract omx-clap-host
           dnf repoquery --installed --qf '%{name} %{version} %{from_repo}\n' 'omx-plugins*' 'omx-clap-host'

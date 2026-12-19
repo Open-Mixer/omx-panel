@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
  *
- * ui_window_driver — omx_panel_ui.h's window, under a display (xvfb-run), for test/ui-window.test.mjs. Built with WINDOW=1.
+ * ui_window_driver — omx-panel/ui.h's window, under a display (xvfb-run), for test/ui-window.test.mjs. Built with WINDOW=1.
  *   ui_window_driver <layout.json> <data dir> <case.json>
  * Opens a window of its own for the case's parameters, shows it, reads two frames, one with parameter 0 at its minimum and one at its maximum,
  * and prints `natural W H`, `size W H` (the window's), `opaque N` (pixels the first frame drew), `changed N` (pixels that differ between the two

@@ -23,6 +23,9 @@ const TEXT_FLOOR = /(?:omx-[a-z-]+|libomx[a-z-]*|omxdsp|plugin-[a-z-]+)["'`]?\s*
 // our packages, as RPM, DEB, pkg-config and npm name them
 const OURS = /\b(?:lib)?(?:omx|plugin)-|\blibomx|\bomxdsp\b|@openmixer\//;
 const SPEC_DEP = /^(Build)?(Requires|Recommends|Suggests|Supplements|Conflicts|Obsoletes)(\([^)]*\))?\s*:/;
+// a relation generated at build time, the upgrade path of a renamed package among them (omx-contract docs/naming.md,
+// rule 6): `< %{version}-%{release}` and `(<< ${binary:Version})` name this build's own version, never a typed one
+const GENERATED = /[<>=]+\s*%\{version\}-%\{release\}|\(\s*[<>=]+\s*\$\{(?:binary|source):Version\}\s*\)/g;
 
 /** Every typed version relation under `root`, as `file:line text`. */
 export function typedFloors(root) {
@@ -31,11 +34,12 @@ export function typedFloors(root) {
   const lines = (file) => readFileSync(join(root, file), 'utf8').split('\n');
   for (const [n, line] of lines('packaging/omx-panel.spec').entries()) {
     if (line === '%changelog') break;
-    if (SPEC_DEP.test(line) && OURS.test(line) && (/[<>]=?/.test(line) || /=\s*\d/.test(line))) add('packaging/omx-panel.spec', n, line);
+    const typed = line.replace(GENERATED, '');
+    if (SPEC_DEP.test(line) && OURS.test(line) && (/[<>]=?/.test(typed) || /=\s*\d/.test(typed))) add('packaging/omx-panel.spec', n, line);
   }
   for (const [n, line] of lines('debian/control').entries())
     if (!line.startsWith('#')) for (const dep of line.split(','))
-      if (OURS.test(dep) && (/\(\s*[<>]/.test(dep) || /\(\s*=\s*\d/.test(dep))) add('debian/control', n, dep);
+      if (OURS.test(dep) && (/\(\s*[<>]/.test(dep.replace(GENERATED, '')) || /\(\s*=\s*\d/.test(dep))) add('debian/control', n, dep);
   for (const [n, line] of lines('package.json').entries())
     if (/"(@openmixer\/[^"]+)":\s*"[^"*]*\d/.test(line)) add('package.json', n, line);
   for (const file of ['renderer/Makefile', 'store/Makefile'])
@@ -84,9 +88,12 @@ const PLANTS = {
   'spec ceiling': ['packaging/omx-panel.spec', 'BuildRequires: npm', 'BuildRequires: (omx-contract with omx-contract < 99)\nBuildRequires: npm'],
   'control floor': ['debian/control', '               npm,', '               omx-contract (>= 9~),\n               npm,'],
   'package.json range': ['package.json', '"@openmixer/omx-dsp": "*"', '"@openmixer/omx-dsp": ">=0.33.0"'],
-  'Makefile version check': ['store/Makefile', '.PHONY: all check install clean', 'X := $(shell pkg-config --atleast-version=3 omxdsp)\n.PHONY: all check install clean'],
+  'Makefile version check': ['store/Makefile', '.PHONY: all check install clean', 'X := $(shell pkg-config --atleast-version=3 omx-dsp)\n.PHONY: all check install clean'],
   'workflow floor': ['.github/workflows/ci.yml', 'jobs:', "# dnf install 'omx-contract >= 3.21.0'\njobs:"],
   'tool floor constant': ['tools/modgui-gen.mjs', 'import ', "const DSP_FLOOR = '>=1';\nimport "],
+  // the upgrade path written with a typed version instead of the generated one
+  'typed upgrade path': ['packaging/omx-panel.spec', 'Obsoletes: omx-panel-store < %{version}-%{release}', 'Obsoletes: omx-panel-store < 0.19.0'],
+  'typed control upgrade path': ['debian/control', 'Breaks: omx-panel-store (<< ${binary:Version})', 'Breaks: omx-panel-store (<< 0.19.0~)'],
 };
 for (const [name, [file, find, plant]] of Object.entries(PLANTS))
   test(`a planted ${name} is refused`, () => {

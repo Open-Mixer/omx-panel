@@ -20,7 +20,7 @@
 #include <string.h>
 
 #include "draw.h"
-#include "omx_panel_window.h"
+#include <omx-panel/window.h>
 
 struct omx_panel_window {
   omx_panel_view_t *view;

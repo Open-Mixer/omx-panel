@@ -18,7 +18,7 @@
 #include <string.h>
 
 #include "gesture.h"
-#include "omx_panel_render.h"
+#include <omx-panel/render.h>
 #include "view.h"
 
 typedef enum { T_SINGLE, T_BAR, T_HANDLE } tkind;

@@ -235,8 +235,10 @@ runs): each meter is a meter control in the description's `meters` list, in the 
 - `unit` is the PARAM_UNITS id. `unitText` is that id's `x-symbol`, the unit as a person reads it: a renderer's caption
   shows it (`percent` is shown as `%`), never the id.
 
-- `kind` is `level` or `gain-reduction`; a level's `measurement` is `peak`, `true-peak`, `lufs-m`, `lufs-s`, `lufs-i` or
-  `lra` (units dBFS, dBTP, LUFS, LU), a gain reduction's is `gain-reduction` (dB). `rms`, `vu` and `ppm` are not words.
+- `kind` is `level` or `gain-reduction`; a level's `measurement` is one of the level words of omx-contract's meter
+  measurements, read from the installed contract (`peak`, `true-peak`, `lufs-m`, `lufs-s`, `lufs-i`, `lra`, and from
+  omx-contract 0.29.0 `rms`, `vu` and `ppm`, operator ruling 2026-12-04; units dBFS, dBTP, LUFS, LU), a gain reduction's is
+  `gain-reduction` (dB).
 - `held` says the plugin keeps the block value until the host reads it; a descriptor that does not say it is `false`, and
   the meter is unheld. `clip` is a digital clip word and only a level meter in dBFS or dBTP carries it; anything else is `false`.
 - A foreign read-only control in a level unit stays a meter: `measurement` is `null` (never guessed from the unit), `held` and

@@ -8,7 +8,7 @@
  *
  *   describe(descriptor, { overrides, applyOverride, skin, panel, ns }) -> { description, refusals }
  *   describe(descriptor, { ..., withLayout: true }) -> { description, refusals, layout }: the derived layout the description was made
- *   from, what the renderer draws (renderer/include/omx_panel_render.h), so a host draws exactly what it describes
+ *   from, what the renderer draws (renderer/include/omx-panel/render.h), so a host draws exactly what it describes
  *
  * - the override layers are omx-contract's `applyOverride` over the descriptor (the caller passes the function; omx-contract
  *   does not export it from its package entry), before the layout;

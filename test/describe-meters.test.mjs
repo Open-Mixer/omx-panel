@@ -45,8 +45,9 @@ test('held and clip default to false when the descriptor does not say; clip is d
   const m = describe(descriptor(dyn(), [meter('a', 'level', { measurement: 'lufs-m', unit: 'LUFS', min: -70, max: 0, clip: true }), meter('b', 'level', { measurement: 'peak' })])).description.meters;
   assert.deepEqual(m.map((x) => [x.held, x.clip]), [[false, false], [false, false]]);
 });
-test('the measurements are the installed descriptor schema\'s level words (its gain-reduction is the other kind\'s), and rms, vu and ppm are not among them', () => {
-  // omx-contract's descriptor schema is the one list: its `measurement` enum (every meter control states one)
+test('the measurements are what the installed contract serves: its meter measurements, gain-reduction (the other kind\'s) aside', () => {
+  // omx-contract's descriptor schema is the one list: its `measurement` enum (every meter control states one). From
+  // omx-contract 0.29.0 (operator ruling 2026-12-04) it holds rms, vu and ppm, and the panel serves them with the rest.
   const found = [];
   (function walk(n) {
     if (Array.isArray(n)) return n.forEach(walk);
@@ -55,7 +56,8 @@ test('the measurements are the installed descriptor schema\'s level words (its g
   assert.ok(found.length > 0, 'the schema declares no measurement enum');
   for (const e of found) assert.deepEqual(e, found[0], 'the schema names its measurement words once');
   assert.deepEqual(MEASUREMENTS, found[0].filter((w) => w !== 'gain-reduction'));
-  for (const w of ['rms', 'vu', 'ppm']) assert.ok(!MEASUREMENTS.includes(w));
+  for (const w of ['peak', 'true-peak', 'lufs-m', 'lufs-s', 'lufs-i', 'lra']) assert.ok(MEASUREMENTS.includes(w), w);
+  assert.ok(!MEASUREMENTS.includes('gain-reduction'));
 });
 test('a dynamics family\'s gain reduction is its section\'s gain_reduction_bar, read from the meters', () => {
   const { description } = describe(descriptor(dyn(), METERS));

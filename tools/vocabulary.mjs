@@ -102,6 +102,22 @@ export function contractSchemaFile() {
   return process.env.OMX_CONTRACT_SCHEMA || join(contractDataDir(), 'omx-contract.schema.json');
 }
 
+/** The words a descriptor meter control's `measurement` may carry, read from omx-contract's installed schema (every
+ * `measurement` enum in it, which it names once), in its order: the level words and `gain-reduction`. What the contract
+ * serves is the list (operator ruling 2026-12-04: `rms`, `vu` and `ppm` joined it in omx-contract 0.29.0). */
+export const meterMeasurements = once(() => {
+  const file = contractSchemaFile();
+  if (!existsSync(file)) throw new Error(`vocabulary: omx-contract's schema is not installed (${file}): install omx-contract-data, or name the file in $OMX_CONTRACT_SCHEMA`);
+  const found = [];
+  (function walk(n) {
+    if (Array.isArray(n)) return n.forEach(walk);
+    if (n && typeof n === 'object') for (const [k, v] of Object.entries(n)) { if (k === 'measurement' && Array.isArray(v?.enum)) found.push(v.enum); else walk(v); }
+  })(JSON.parse(readFileSync(file, 'utf8')));
+  if (found.length === 0) throw new Error(`vocabulary: ${file} declares no meter measurement enum`);
+  for (const e of found) if (JSON.stringify(e) !== JSON.stringify(found[0])) throw new Error(`vocabulary: ${file} names its meter measurements more than once, and differently`);
+  return Object.freeze([...found[0]]);
+});
+
 /** The descriptor's closed list of meanings, `unknown` aside: omx-contract's schema, `$defs.meaning`. */
 export const meanings = once(() => {
   const file = contractSchemaFile();

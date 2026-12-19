@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 // The deb: every file omx-panel-contract ships (debian/omx-panel-contract.install, taken from debian/tmp) is moved
 // there by debian/rules out of the omx-panel tree `make install` writes, or dh_install aborts on missing files (#180,
-// run 44839463463, "build with no network (deb trixie arm64)": the gestures domain and omxdomain/panel_codes.h).
+// run 44839463463, "build with no network (deb trixie arm64)": the gestures domain and omx-panel/codes.h).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-"""The descriptions store for Python: ctypes on libomx-panel-store.so.0 (docs/descriptions-store.md, section 5). It holds
+"""The descriptions store for Python: ctypes on libomx-panel-db.so.0 (docs/descriptions-store.md, section 5). It holds
 no rule: the merge, the staleness, the words and the refusals are the library's, and a refusal is a StoreError carrying
 its code. Not for a real-time path. OMX_PANEL_STORE_LIB names another library (a checkout's); the library is otherwise
 found by its soname."""
@@ -50,7 +50,14 @@ def _text(b):
 
 
 def _load():
-    lib = ctypes.CDLL(os.environ.get("OMX_PANEL_STORE_LIB") or "libomx-panel-store.so.0")
+    """Load the panel db's library and give its functions their C types.
+
+    PRE: the library's name is a non-empty path or soname: OMX_PANEL_STORE_LIB when set, else libomx-panel-db.so.0.
+    POST: the loaded library, every omx_panel_store_* function this module calls typed.
+    """
+    name = os.environ.get("OMX_PANEL_STORE_LIB") or "libomx-panel-db.so.0"
+    assert isinstance(name, str) and name, "the panel db library needs a name"
+    lib = ctypes.CDLL(name)
     vp, cp = ctypes.c_void_p, ctypes.c_char_p
     lib.omx_panel_store_open.argtypes = [ctypes.c_int, ctypes.POINTER(vp), ctypes.POINTER(_Error)]
     lib.omx_panel_store_open_at.argtypes = [cp, cp, cp, cp, ctypes.POINTER(vp), ctypes.POINTER(_Error)]
@@ -65,6 +72,7 @@ def _load():
     lib.omx_panel_store_put.argtypes = [vp, ctypes.POINTER(_Key), cp, ctypes.POINTER(_Error)]
     lib.omx_panel_store_remove.argtypes = [vp, ctypes.POINTER(_Key), ctypes.POINTER(_Error)]
     lib.omx_panel_store_source.argtypes = [cp, cp, ctypes.c_char * 65]
+    assert lib.omx_panel_store_open.argtypes is not None and lib.omx_panel_store_code.restype is cp
     return lib
 
 

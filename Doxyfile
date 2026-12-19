@@ -7,7 +7,7 @@
 PROJECT_NAME           = libomx-panel-render
 PROJECT_BRIEF          = "The panel renderer: a panel description drawn in the omx look, its window and its gestures"
 OUTPUT_DIRECTORY       = build/doxygen
-INPUT                  = renderer/include
+INPUT                  = renderer/include/omx-panel
 FILE_PATTERNS          = *.h
 RECURSIVE              = NO
 OPTIMIZE_OUTPUT_FOR_C  = YES

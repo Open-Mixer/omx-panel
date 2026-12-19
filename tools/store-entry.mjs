@@ -2,12 +2,13 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /*
  * store-entry.mjs — the one codec between a derivation and the descriptions store (docs/descriptions-store.md 3.4 and
- * section 6, lane 3). `entryOf` makes the JSON `omx-panel-store put` takes from what `describeStored` keeps and the port
- * groups' verdict; `storedOf` turns an `omx-panel-store get` answer back into what `describeFromStored` reads. A control's
+ * section 6, lane 3). `entryOf` makes the JSON `omx-panel-db put` takes from what `describeStored` keeps and the port
+ * groups' verdict; `storedOf` turns an `omx-panel-db get` answer back into what `describeFromStored` reads. A control's
  * id is stored as text: a CLAP parameter id (an integer) as its decimal digits, read back as a number for a `clap` key; an
  * LV2 id is its symbol. `withStoredGroups` gives a descriptor's ungrouped controls the stored groups, so the sections a
  * surface draws and the groups a host sees are one grouping.
  */
+import assert from 'node:assert/strict';
 import { keyOf } from './panel-description.mjs';
 import { panelCodes } from './vocabulary.mjs';
 
@@ -42,11 +43,14 @@ function idText(c) {
 }
 
 /**
- * The entry `omx-panel-store put` takes for one derivation. `derived` is `describeStored`'s answer: a stored derivation
+ * The entry `omx-panel-db put` takes for one derivation. `derived` is `describeStored`'s answer: a stored derivation
  * is the body, the controls and the repeated groups; a refused one is stored as its refusing code.
+ * PRE: `derived` is `describeStored`'s answer, a description or at least one refusal (else it throws).
+ * POST: the entry, `refused` null with a body, or a refusing code with none.
  * @param {{ derived: { stored: any, refusals: { code: string }[] }, verdict?: any, source: string, rules: number, madeBy: string }} o
  */
 export function entryOf({ derived, verdict = null, source, rules, madeBy }) {
+  assert(derived && typeof derived === 'object', 'store-entry: entryOf needs a derivation');
   const common = { edited: 0, made_by: madeBy, rules, source, verdict: verdictEntry(verdict) };
   const { stored, refusals } = derived;
   if (!stored) {
@@ -66,21 +70,26 @@ export function entryOf({ derived, verdict = null, source, rules, madeBy }) {
 }
 
 /**
- * What `describeFromStored` reads, from an `omx-panel-store get` answer of a key of `format`; null for a refused entry
+ * What `describeFromStored` reads, from an `omx-panel-db get` answer of a key of `format`; null for a refused entry
  * (it has no description to serve).
+ * PRE: `format` is clap or lv2.
+ * POST: null for a refused entry or no answer; else the stored description, one control per stored control.
  * @param {any} answer
  * @param {'clap' | 'lv2'} format
  * @param {string} [plugin] the plugin's id, named in a refusal
  */
 export function storedOf(answer, format, plugin) {
+  assert(format === 'clap' || format === 'lv2', `store-entry: storedOf reads a clap or lv2 answer, not ${format}`);
   if (!answer || answer.body === null) return null;
   const id = format === 'clap' ? (t) => Number(t) : (t) => t;
-  return {
+  const stored = {
     plugin,
     body: answer.body,
     groups: answer.groups_json,
     controls: answer.controls.map((c, ordinal) => ({ ordinal, symbol: c.symbol, key: c.key, id: id(c.id), group_key: c.group_key, governed: c.governed })),
   };
+  assert(stored.controls.length === answer.controls.length, 'store-entry: one control per stored control');
+  return stored;
 }
 
 /**

@@ -21,7 +21,7 @@ from PIL import ImageGrab
 
 
 def view_step(state, fill, dt_s, fall_db_per_s, floor_db):
-    """omx_meter_view_step (omx-dsp include/omxdsp/mix/omx_meter_view.h), state a dict {peak, elapsed}."""
+    """omx_meter_view_step (omx-dsp include/omx-dsp/mix/meter_view.h), state a dict {peak, elapsed}."""
     f = fill if fill > 0.0 else 0.0
     f = f if f < 1.0 else 1.0
     state["elapsed"] += dt_s if dt_s > 0.0 else 0.0

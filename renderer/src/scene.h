@@ -4,7 +4,7 @@
  * scene.h — a drawing of tools/look.json (`drawings`: a scene of shapes and gradients whose colours are placeholders of the look) read
  * once and painted by coverage: the vintage knob (omx-panel#123). The drawing is DATA of the look and the one source: the MOD GUI's
  * film strips and face are painted from it by tools/svg-knob.mjs, the renderer by this, and test/scene.test.mjs holds the two equal to
- * the bit. Internal: the public surface is omx_panel_render.h.
+ * the bit. Internal: the public surface is omx-panel/render.h.
  */
 #ifndef OMX_PANEL_SCENE_H
 #define OMX_PANEL_SCENE_H

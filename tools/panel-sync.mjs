@@ -9,6 +9,7 @@
  * cannot be listed: none is described and no CLAP key is pruned, and the pass says so once. The generators run after
  * it, from bin/omx-panel-sync.
  */
+import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
@@ -17,10 +18,17 @@ import { fileURLToPath } from 'node:url';
 import { describePlugin, madeBy, PluginRefusal } from './describe-plugin.mjs';
 import { binaryOf, installedBundles, readInstalledBundle } from './lv2-complement.mjs';
 
-/** The store command once; { status, stdout, stderr }, status null when it is not on PATH. */
+/**
+ * The store command once; { status, stdout, stderr }, status null when it is not on PATH.
+ * PRE: `args` is the command's argument list, its first the subcommand.
+ * POST: an object with `status` (null when the command is not on PATH), `stdout` and `stderr`.
+ */
 const store = (args, env) => {
-  const r = spawnSync('omx-panel-store', args, { encoding: 'utf8', env, maxBuffer: 64 << 20 });
-  return r.error?.code === 'ENOENT' ? { status: null, stdout: '', stderr: '' } : r;
+  assert(Array.isArray(args) && args.length > 0, 'panel-sync: the store command needs a subcommand');
+  const r = spawnSync('omx-panel-db', args, { encoding: 'utf8', env, maxBuffer: 64 << 20 });
+  const out = r.error?.code === 'ENOENT' ? { status: null, stdout: '', stderr: '' } : r;
+  assert('status' in out && 'stdout' in out && 'stderr' in out, 'panel-sync: the store command answers status, stdout and stderr');
+  return out;
 };
 
 const sha256Of = (file) => {
@@ -105,13 +113,16 @@ function describeOne(target, o, result, log) {
 /**
  * The pass's store half. Returns { described, noDescriptor, pruned, failed } and logs each plugin it could not store and
  * each key it pruned; `failed` counts the store's refusals (a plugin with no descriptor is no failure: nothing to derive).
+ * PRE: `log` is a function.
+ * POST: the counts, each a non-negative integer, and `store` false when there is no store (nothing stored or pruned).
  * @param {{ lv2Path: string, clapPath?: string, env?: NodeJS.ProcessEnv, log?: (line: string) => void }} o
  */
 export function pass({ lv2Path, env = process.env, clapPath = env.CLAP_PATH || clapDefaultPath(env), log = () => {} }) {
+  assert(typeof log === 'function', 'panel-sync: log is a function');
   const result = { described: 0, noDescriptor: 0, pruned: 0, failed: 0, store: true };
   const check = store(['check'], env);
   if (check.status === null || (check.status !== 0 && check.stderr.startsWith('panel-store.absent'))) {
-    log('no descriptions store (no omx-panel-store, or no base): nothing to store or prune');
+    log('no descriptions store (no omx-panel-db, or no base): nothing to store or prune');
     return { ...result, store: false };
   }
   const plugins = installed(lv2Path);
@@ -143,5 +154,6 @@ export function pass({ lv2Path, env = process.env, clapPath = env.CLAP_PATH || c
       log(`${format}:${uri}: cannot prune: ${r.stderr.trim()}`);
     }
   }
+  assert(['described', 'noDescriptor', 'pruned', 'failed'].every((k) => Number.isInteger(result[k]) && result[k] >= 0), 'panel-sync: the counts are counts');
   return result;
 }

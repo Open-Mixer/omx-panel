@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
  *
- * ui.c — omx_panel_ui.h: a panel view bound to a plugin's parameters, and, built with the window, a window over it. The
+ * ui.c — omx-panel/ui.h: a panel view bound to a plugin's parameters, and, built with the window, a window over it. The
  * binding is the whole of this file: which control a parameter drives, its travel, the text of a value, and the host told
  * of a gesture's value, begin and end. The drawing and the gestures are the view's (view.c, input.c).
  */
@@ -10,14 +10,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "omx_panel_ui.h"
+#include <omx-panel/ui.h>
 
 /* the installed tools directory (the Makefile gives it): the look, the geometry and the font */
 #ifndef OMX_PANEL_DATA_DIR
 #define OMX_PANEL_DATA_DIR "/usr/share/omx-panel/tools"
 #endif
 #ifdef OMX_PANEL_WINDOW
-#include "omx_panel_window.h"
+#include <omx-panel/window.h>
 #endif
 
 #define CHANGES 64

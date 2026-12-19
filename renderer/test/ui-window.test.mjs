@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 /**
- * The ui library's window (omx_panel_ui.h, "the window"), under a display: build/ui_window_driver opens a window of its own over ZamComp's layout,
+ * The ui library's window (omx-panel/ui.h, "the window"), under a display: build/ui_window_driver opens a window of its own over ZamComp's layout,
  * shows it and reads its frames. The window is the panel's natural size and has a native handle; it drew (pixels are opaque); the value a host reads
  * is what the next frame shows (parameter 0 at its minimum and at its maximum draw differently); closing it releases it.
  *

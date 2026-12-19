@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 // Sorting pass row V1 (omx-panel#155): the six panel word items (PANEL_FAMILIES, _STANDARD_WIDGETS, _WIDGETS,
 // _DISPLAY_KINDS, _DISPLAY_SOURCES, _PLACEMENTS) are read from omx-panel's own panel domain, never from omx-contract's
-// copy (data/panel.json, omx_vocabulary.h). Call level: the tools' real exports and the renderer's codes header.
+// copy (data/panel.json, omx-contract/vocabulary.h). Call level: the tools' real exports and the renderer's codes header.
 // (a) golden, frozen from omx-contract data/panel.json at 8155b8d; (b) the domain equals omx-contract's copy while it
 // exists; (c) a temporary contract directory whose panel domain lacks `knob` changes what the tools read.
 import assert from 'node:assert/strict';
@@ -31,8 +31,8 @@ test('(a) the tools\' exports are the golden words, 13/8/5/5/4/4, in code order'
   for (const [item, name] of Object.entries(EXPORT)) assert.deepEqual([...pd[name]], GOLDEN[item], `${name} (${item})`);
 });
 
-test('(a) the renderer reads the widget codes from omx-panel\'s rendered header, omxdomain/panel_codes.h, and no omx-contract vocabulary', () => {
-  const h = readFileSync(join(ROOT, 'include/omxdomain/panel_codes.h'), 'utf8');
+test('(a) the renderer reads the widget codes from omx-panel\'s rendered header, omx-panel/codes.h, and no omx-contract vocabulary', () => {
+  const h = readFileSync(join(ROOT, 'include/omx-panel/codes.h'), 'utf8');
   for (const [item, words] of Object.entries(GOLDEN)) {
     words.forEach((w, i) => assert.match(h, new RegExp(`#define OMX_${item}_${w.toUpperCase().replace(/[^A-Z0-9]/g, '_')} ${i}u\\b`), `${item} ${w}`));
     assert.match(h, new RegExp(`#define OMX_${item}_COUNT ${words.length}u?\\b`), `${item} count`);
@@ -40,9 +40,9 @@ test('(a) the renderer reads the widget codes from omx-panel\'s rendered header,
   }
   for (const f of ['renderer/src/view.h', 'renderer/src/view.c']) {
     const src = readFileSync(join(ROOT, f), 'utf8');
-    assert.doesNotMatch(src, /omxcontract\/omx_vocabulary\.h/, `${f} still includes omx-contract's vocabulary`);
+    assert.doesNotMatch(src, /omx-contract\/vocabulary\.h/, `${f} still includes omx-contract's vocabulary`);
   }
-  assert.match(readFileSync(join(ROOT, 'renderer/src/view.h'), 'utf8'), /#include <omxdomain\/panel_codes\.h>/);
+  assert.match(readFileSync(join(ROOT, 'renderer/src/view.h'), 'utf8'), /#include <omx-panel\/codes\.h>/);
 });
 
 test('(b) while omx-contract still holds its copy, the panel domain\'s words are the same', (t) => {

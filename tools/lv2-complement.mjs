@@ -31,6 +31,7 @@
  * unmarked is ever removed. --dry-run writes and removes nothing and says what it would; --check also writes nothing
  * and exits 3 when a bundle of ours is stale (the run would remove it) or out of date (it would write it again).
  */
+import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -775,7 +776,14 @@ export function summary({ counts, refusals }, dryRun = false) {
 
 const USAGE = 'usage: lv2-complement --out <dir> [--lv2-path <list>] [--state <dir>] [--only <bundle.lv2>]... [--dry-run | --check] [--verbose] [--log-prefix <name>]\n';
 
+/**
+ * The command: the options of USAGE, then one pass of `sync` over the search list, the store's verdicts read first.
+ * PRE: `argv` holds the options of USAGE with `--out` and an LV2 search list (`--lv2-path` or LV2_PATH), and not both
+ * `--dry-run` and `--check`; else the usage is printed and it exits 2.
+ * POST: the pass's summary printed; with `--check` it exits 3 when a bundle of ours is stale, else 0.
+ */
 async function main(argv) {
+  assert(Array.isArray(argv), 'lv2-complement: argv is a list');
   const opts = { only: [], dryRun: false, check: false, verbose: false, lv2Path: process.env.LV2_PATH, prefix: 'lv2-complement' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -815,9 +823,10 @@ async function main(argv) {
   const { storeVerdicts } = await import('./describe-plugin.mjs');
   const noWrite = opts.dryRun || opts.check;
   const stored = storeVerdicts({ derive: !noWrite, onNoEntry: (uri, why) => { counts.noEntry++; say(`no stored entry for ${uri}, inferred from its TTL: ${why}`); } });
-  if (!stored) say('no descriptions store (no omx-panel-store, or no base): the groups are inferred, as before');
+  if (!stored) say('no descriptions store (no omx-panel-db, or no base): the groups are inferred, as before');
   const result = sync({ lv2Path: opts.lv2Path, outDir, stateDir: resolve(opts.state ?? tmpdir()), dryRun: opts.dryRun, check: opts.check, verbose: opts.verbose, only: opts.only, log: say, verdictOf: stored ?? undefined });
   result.counts.noEntry = counts.noEntry;
+  assert(result.counts && Number.isInteger(result.counts.removed), 'lv2-complement: the pass answered its counts');
   say(summary(result, opts.dryRun || opts.check));
   if (opts.check) {
     const stale = result.counts.removed + result.counts.outOfDate;

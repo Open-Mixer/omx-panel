@@ -41,7 +41,7 @@ libraries."
 **2026-11-28, the owner:** Zynthian's look configurable like a skin, delivered as pull requests: one skin definition,
 and everything generated from it (section 11).
 
-**Versioning** (omx-clap-core#123 and the house rule): a contract file is versioned WITH the package that ships it,
+**Versioning** (omx-clap#123 and the house rule): a contract file is versioned WITH the package that ships it,
 and packages follow `0.MAJOR.MINOR-X`. No word in a contract file names a `since` past its package's version.
 
 Read together, and this is what the rest of the spec builds on:
@@ -319,7 +319,7 @@ The owner accepted this spec on 2026-11-24 with the answer beside each question.
    **RULED (owner, 2026-11-24):** `needle-vu` applies VU ballistics (300 ms), computed in the shared C core as a meter mode, so every library gets the same reading; the style only draws it.
 10. **The panel domain's own version line** (`contract.d/panel/panel.json` `info.version` 1.3.0): moves to omx-panel's
     `0.MAJOR.MINOR` with the `look` domain, under the versioned-with-its-package rule, or keeps its line.
-   **RULED (owner, 2026-11-24):** yes: the panel domain moves to omx-panel's `0.MAJOR.MINOR` (omx-clap-core#123).
+   **RULED (owner, 2026-11-24):** yes: the panel domain moves to omx-panel's `0.MAJOR.MINOR` (omx-clap#123).
 
 ## 11. The `tk` skin file, generated (owner, 2026-11-28)
 

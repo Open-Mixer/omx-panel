@@ -23,7 +23,7 @@ import { barsOf } from './bars.mjs';
 import { shapesOf, statesMeaning } from './meaning-infer.mjs';
 import { declaredFromServed, isServedPanel } from './panel-served.mjs';
 import { INDEXED_ROLES, REQUIRED_ROLES, ROLES } from './role-table.mjs';
-import { meaningOfRole, noUnitId, panelCodes, panelLabels, panelWords, servedUnit, unitIdOf, unitsOfDimensions } from './vocabulary.mjs';
+import { meaningOfRole, meterMeasurements, noUnitId, panelCodes, panelLabels, panelWords, servedUnit, unitIdOf, unitsOfDimensions } from './vocabulary.mjs';
 
 export const PANEL_ID = 'org.openmixer.panel-description/1';
 
@@ -35,9 +35,9 @@ export const WIDGETS = Object.freeze(panelWords('PANEL_WIDGETS'));
 
 /** The standard widgets a panel picks from a descriptor; a representation (a skin) draws each: PANEL_STANDARD_WIDGETS. */
 export const STANDARD_WIDGETS = Object.freeze(panelWords('PANEL_STANDARD_WIDGETS'));
-/** What a meter measures, the level kinds the descriptor spells (contract §7.9): `rms`, `vu` and
- * `ppm` are not words. */
-export const MEASUREMENTS = ['peak', 'true-peak', 'lufs-m', 'lufs-s', 'lufs-i', 'lra'];
+/** What a meter measures, the level words of omx-contract's meter measurements (contract §7.9), read from the installed
+ * contract, not listed here; its `gain-reduction` is the other kind's. */
+export const MEASUREMENTS = Object.freeze(meterMeasurements().filter((w) => w !== 'gain-reduction'));
 /** The dimensions a read-only travel is a level meter in (omx-contract's PARAM_UNIT_DIMENSIONS, M4): its unit is one of
  * their standard units (dB, dBFS, dBTP, dBu, LUFS, LU). */
 const LEVEL_DIMENSIONS = ['gain', 'level', 'loudness'];

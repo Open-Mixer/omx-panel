@@ -14,7 +14,9 @@ const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 
 /** What each file may not say, as [file, pattern, what it was]. */
 const FORBIDDEN = [
-  ['debian/control', /^(Breaks|Replaces):/m, 'a language pack Breaks/Replaces pair'],
+  // the one Breaks/Replaces form left is a renamed package's upgrade path as rule 6 generates it (omx-contract docs/naming.md):
+  // `<old> (<< ${binary:Version})`, never a typed version
+  ['debian/control', /^(Breaks|Replaces):(?!\s*[a-z0-9.+-]+ \(<< \$\{binary:Version\}\)\s*$)/m, 'a language pack Breaks/Replaces pair'],
   ['.github/workflows/ci.yml', /^\s*moved:/m, 'a `moved:` language for the langpacks step'],
   ['tools/panel-description.mjs', /choice:\s*'selector'/, 'the `choice` widget alias'],
   ['Makefile', /FREEMIXER_DOTGITHUB|freemixer-dotgithub/, 'the old shared-checks checkout name'],

@@ -3,7 +3,7 @@
 /*
  * describe-stored-cli.test.mjs — `omx-panel describe --stored <answer.json> --format <lv2|clap>` (#220,
  * docs/descriptions-store.md section 11, zynthian-ui): the door for a client that is not Node.js. The answer is what
- * `omx-panel-store get --json` prints (body, groups_json, controls with their ids as text); the command reads it by
+ * `omx-panel-db get --json` prints (body, groups_json, controls with their ids as text); the command reads it by
  * `storedOf` and cuts it by `describeFromStored`. Held by value: over the corpus, for each plugin, the command's stdout
  * is byte-equal to `describe --descriptor`'s, whole and as pages at two widths. An edited entry serves the edit, the
  * format turns a CLAP id back into its number, a refused entry says its code, and every flag that would read something
@@ -29,7 +29,7 @@ const corpus = DIRS.flatMap(([dir, ext]) => readdirSync(dir).filter((f) => f.end
 }));
 const dir = mkdtempSync(join(tmpdir(), 'omx-panel-stored-'));
 
-/** The answer `omx-panel-store get --json` prints for the entry `describe --store` puts of `descriptor` (store/src/cli.c print_entry). */
+/** The answer `omx-panel-db get --json` prints for the entry `describe --store` puts of `descriptor` (store/src/cli.c print_entry). */
 function answerOf(descriptor) {
   const e = entryOf({ derived: describeStored(descriptor), source: 'f'.repeat(64), rules: 1, madeBy: 'omx-panel test' });
   return { layer: 'user', stale_edit_layer: null, edited: e.edited, made_by: e.made_by, family: e.family, fingerprint: e.fingerprint,
