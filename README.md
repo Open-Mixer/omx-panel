@@ -40,7 +40,8 @@ omx-panel modgui --descriptor <file> --out <bundle.lv2>
 
 <https://www.openmixer.org/projects/omx-panel>, the manual pages (`omx-panel(1)`, `omx-modgui-sync(1)`,
 `omx-complement-sync(1)`), and in this repository: what each tool does and the skin package for plugin authors
-([docs/overview.md](docs/overview.md)); building from source ([BUILDING.md](BUILDING.md)).
+([docs/overview.md](docs/overview.md)); the skins the console and Zynthian share, and how to add one
+([docs/skins.md](docs/skins.md)); building from source ([BUILDING.md](BUILDING.md)).
 
 ## Licence
 
