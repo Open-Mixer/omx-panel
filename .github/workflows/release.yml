@@ -71,14 +71,36 @@ jobs:
     name: Prove the release
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || vars.OMX_RUNNER || 'ubuntu-latest' }}
     permissions:
-      contents: read
+      # contents: write is what reads a draft release, the devel tag's dependency set below
+      contents: write
     container:
       image: fedora:45
     steps:
       - name: Install node
         run: |
-          dnf install -y --setopt=install_weak_deps=False git make nodejs npm dnf5-plugins python3-lilv lilv-devel
+          # gh: the dependency set's lookup (devel-deps find) runs in this container
+          dnf install -y --setopt=install_weak_deps=False git make nodejs npm dnf5-plugins python3-lilv lilv-devel gh
+      # a devel tag of a public repository proves itself against the dependency set our hosts packed for it (the draft
+      # release devel/<tag>-deps), as build-rpm.yml builds it, never against production (omx-panel#354: v0.19.0 read
+      # production and found no libomx-contract-domain-devel); every other run adds the channel as before
+      - id: deps
+        if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push' && github.event.repository.private == false
+        uses: Open-Mixer/.github/.github/actions/devel-deps@openmixer-v1
+        with:
+          mode: find
+          tag: ${{ github.ref_name }}
+          token: ${{ github.token }}
+      - uses: Open-Mixer/.github/.github/actions/devel-deps@openmixer-v1
+        if: steps.deps.outputs.deps-release != ''
+        with:
+          mode: rpm
+          release: ${{ steps.deps.outputs.deps-release }}
+          # the cell of this job's container (fedora:45) and runner
+          release-name: '45'
+          arch: ${{ runner.arch == 'ARM64' && 'aarch64' || 'x86_64' }}
+          token: ${{ github.token }}
       - name: Add the OpenMixer repository
+        if: steps.deps.outputs.deps-release == ''
         uses: Open-Mixer/.github/.github/actions/add-openmixer@openmixer-v1
         with:
           # a devel push stages its build, so its proof reads the staging channel, as build-rpm.yml's jobs do

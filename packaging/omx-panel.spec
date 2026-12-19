@@ -8,7 +8,7 @@
 %{!?python3_sitelib:%global python3_sitelib %(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')}
 
 Name: omx-panel
-Version: 0.19.0
+Version: 0.19.1
 Release: 1%{?dist}
 License: GPL-3.0-or-later
 Summary: Panels for LV2 and CLAP plugins, generated from what each plugin declares
@@ -364,6 +364,12 @@ English source sentence.
 # END langpacks
 
 %changelog
+* Sat Dec 19 2026 Pau Aliagas <linuxnow@gmail.com> - 0.19.1-1
+- The store's missing contract directory refusal names the module omx-
+  contract-domain, the one libomx-contract-domain-devel installs.
+- A devel tag's release proof installs from the tag's own dependency set
+  (devel/<tag>-deps), never production (omx-panel#354).
+
 * Mon Dec 14 2026 Pau Aliagas <linuxnow@gmail.com> - 0.19.0-1
 - the naming standard (omx-contract docs/naming.md), an incompatible change:
   the headers install under include/omx-panel/ (codes.h, render.h,

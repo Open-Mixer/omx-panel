@@ -3,7 +3,7 @@
 /*
  * Where store/Makefile reads the plugin-db domain whose version a new store records: <contractdir>/plugin-db/plugin-db.json,
  * the contract directory found as omx-contract's docs/contract-dir.md says ($OMX_CONTRACT_PATH, else pkg-config's
- * contractdir of libomx-contract-domain, the omx-contract package the store builds against). A machine with neither, or with no
+ * contractdir of omx-contract-domain, the omx-contract module the store builds against). A machine with neither, or with no
  * plugin-db domain in it, is refused by name, never read as the path '/plugin-db/plugin-db.json'.
  */
 import assert from 'node:assert/strict';
@@ -35,7 +35,7 @@ function libomxDomainPc(t, contractdir) {
 test('no contract directory at all is refused by name, never read as /plugin-db/plugin-db.json', (t) => {
   const r = header(t);
   assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /store: no contract directory: OMX_CONTRACT_PATH is unset and '.*--variable=contractdir libomx-contract-domain' names none \(install libomx-contract-domain-devel\)/);
+  assert.match(r.stderr, /store: no contract directory: OMX_CONTRACT_PATH is unset and '.*--variable=contractdir omx-contract-domain' names none \(install libomx-contract-domain-devel\)/);
   assert.doesNotMatch(r.stderr, /No rule to make target '\/plugin-db/);
 });
 

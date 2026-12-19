@@ -4,7 +4,7 @@
 # The descriptions store's reader and writer (docs/descriptions-store.md, section 5): libomx-panel-db.so.0 (and a static
 # copy for the command), its header, its pkg-config file and the command omx-panel-db. Needs a C11 compiler, SQLite 3.38.0
 # or above (STRICT and json_valid; pkg-config sqlite3), cJSON (libcjson) and omx-contract's C domain loader (omx-contract-domain:
-# omx-contract-devel, pkg-config omx-contract-domain). The schema version and the DDL are compiled in from ../schema/panel.sql, and
+# libomx-contract-domain-devel, pkg-config omx-contract-domain). The schema version and the DDL are compiled in from ../schema/panel.sql, and
 # the panel domain's version from ../contract.d/panel/panel.json, so each is held once.
 #
 #   make [-C store]     build/ : the library, the command, the pkg-config file

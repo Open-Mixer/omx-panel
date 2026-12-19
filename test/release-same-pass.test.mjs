@@ -11,22 +11,12 @@ import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { jobsOf } from './workflow-jobs.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const RELEASE = '.github/workflows/release.yml';
 const SHARED = /Open-Mixer\/\.github\/\.github\/workflows\/(build-rpm|build-deb|release-c-lib|channel-installability)\.yml@/;
 const PASS = 'same-pass: ${{ inputs.same_pass || needs.samepass.outputs.list }}';
-
-/** The jobs block of a workflow, split into { name, body } per job. */
-export function jobsOf(text) {
-  const at = text.indexOf('\njobs:\n');
-  if (at < 0) return [];
-  return text
-    .slice(at + '\njobs:\n'.length)
-    .split(/\n(?=  [a-z][\w-]*:\n)/)
-    .map((chunk) => ({ name: /^ {2}([a-z][\w-]*):/.exec(chunk)?.[1], body: chunk }))
-    .filter((j) => j.name);
-}
 
 /** Problems with a release workflow's same-pass wiring; empty when it is wired as plugin-hostd wires it. */
 export function samePassProblems(text) {

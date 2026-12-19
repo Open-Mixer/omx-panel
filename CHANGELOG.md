@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- 0.19.1: a fix. The store's refusal for a missing contract directory names the module `omx-contract-domain`, the one
+  `libomx-contract-domain-devel` installs; a devel tag's release proof installs from the tag's own dependency set
+  (`devel/<tag>-deps`), never production (#354).
 - 0.19.0: the naming standard (omx-contract `docs/naming.md`), an incompatible change. The headers install under
   `include/omx-panel/`: `<omx-panel/codes.h>`, `<omx-panel/render.h>`, `<omx-panel/gesture.h>`, `<omx-panel/ui.h>`,
   `<omx-panel/window.h>` and `<omx-panel/db.h>`, each guarded by its path. The descriptions store is the panel db: the
