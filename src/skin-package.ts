@@ -696,20 +696,10 @@ export const MODGUI_SERVER_ROUTES = ['/fonts/', '/img/', '/js/', '/css/', '/incl
 /** The `lv2:` properties the importer knows on a `modgui:port` node; any other is refused. */
 export const MODGUI_PORT_PROPERTIES = ['index', 'symbol', 'name'] as const;
 
-/** The importer's refusals (§6.6), each naming the file it read; nothing is written on any of them. */
-export const MODGUI_IMPORT_REFUSALS = [
-  'panel.modgui.not-found',
-  'panel.modgui.ttl-invalid',
-  'panel.modgui.no-licence',
-  'panel.modgui.licence-unmapped',
-  'panel.modgui.licence-refused',
-  'panel.modgui.unknown-property',
-  'panel.modgui.port-unknown',
-  'panel.modgui.image-not-found',
-  'panel.modgui.path-escape',
-  'panel.modgui.target-exists',
-] as const satisfies readonly SkinRefusalCode[];
-export type ModguiImportRefusal = (typeof MODGUI_IMPORT_REFUSALS)[number];
+/** The importer's refusals (§6.6), each naming the file it read; nothing is written on any of them. The codes are SKIN_REFUSAL_CODES's. */
+export type ModguiImportRefusal = Extract<SkinRefusalCode, `panel.modgui.${string}`>;
+export const MODGUI_IMPORT_REFUSALS: readonly ModguiImportRefusal[] =
+  SKIN_REFUSAL_CODES.filter((c): c is ModguiImportRefusal => c.startsWith('panel.modgui.'));
 
 /** DOAP's unversioned licence IRIs and the SPDX id each is read as (an unversioned GPL lets the recipient choose any published version). */
 const DOAP_UNVERSIONED: Readonly<Record<string, string>> = {

@@ -8,8 +8,8 @@
 %{!?python3_sitelib:%global python3_sitelib %(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')}
 
 Name: omx-panel
-Version: 0.19.1
-Release: 1%{?dist}
+Version: 0.21.0
+Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 License: GPL-3.0-or-later
 Summary: Panels for LV2 and CLAP plugins, generated from what each plugin declares
 URL: https://github.com/Open-Mixer/omx-panel
@@ -31,10 +31,18 @@ BuildRequires: npm
 BuildRequires: omx-contract-data
 # %%check groups ports by what plugin-db's F1 mapping says an LV2 designation means (its lv2 domain, sorting pass P3)
 BuildRequires: plugin-db-contract
+# %%check reads the default LV2 and CLAP search lists from plugin-hostd-protocol's domain search-paths (CSD-02)
+BuildRequires: plugin-hostd-protocol-contract
 # %%check formats and validates the panel domain with omx-contract's CLI (omx-contract, /usr/lib/omx-contract/bin/omx-contract.mjs),
 # and reads omx-dsp's curve function from its packaged module (omx-dsp-wasm, noarch, /usr/share/omx-dsp/wasm/omx-dsp.wasm)
 BuildRequires: omx-contract
 BuildRequires: omx-dsp-wasm
+# the tools (panel-sync, describe-plugin) read and write a plugin's address through its codec, linked into the package
+Requires: nodejs-plugin-hostd-protocol
+# a plugin's address (clap:<path>#<id>) is read and written by plugin-hostd-protocol's codec (make link-packaged), and the
+# tests run its identity ratchet
+BuildRequires: nodejs-plugin-hostd-protocol
+BuildRequires: plugin-hostd-protocol-devel
 # the tools' isMain: @openmixer/omx-contract/entry, reached through node_modules/@openmixer/omx-contract, a link to
 # /usr/lib/omx-contract
 Requires: omx-contract
@@ -68,8 +76,11 @@ Requires: omx-contract-data
 Requires: omx-panel-contract = %{version}-%{release}
 # the port-group inference reads plugin-db's F1 mapping of the LV2 designations (its lv2 domain)
 Requires: plugin-db-contract
+Requires: plugin-hostd-protocol-contract
 # the MOD GUI's curves: omx-dsp's loadCurve, reached through node_modules/@openmixer/omx-dsp, a link to the files it installs
 Requires: omx-dsp-wasm
+# the tools (panel-sync, describe-plugin) read and write a plugin's address through its codec, linked into the package
+Requires: nodejs-plugin-hostd-protocol
 Provides: bundled(nodejs-ajv)
 
 %description
@@ -364,6 +375,27 @@ English source sentence.
 # END langpacks
 
 %changelog
+* Wed Dec 23 2026 Pau Aliagas <linuxnow@gmail.com> - 0.21.0-1
+- omx-contract 0.32.0: the contract ratchet runs in its one-command form
+  over the whole tree, internal functions included.
+- The LOOK_CODES descriptions write a placeholder as <name>, never in
+  braces.
+- The nine sentences of GESTURES_WORDS are in the six catalogs.
+- The descriptions store no longer crashes when memory runs out: the call is
+  refused and nothing is half written.
+
+* Wed Dec 23 2026 Pau Aliagas <linuxnow@gmail.com> - 0.20.1-1
+- the importer's refusal codes are read from the one list of refusal codes,
+  no longer written twice; the served panel domain named the copy
+
+* Sat Dec 19 2026 Pau Aliagas <linuxnow@gmail.com> - 0.20.0-1
+- the n37 wave's one version raise (omx-panel !5 one widget rule CSD-05, !3
+  identity grammar CSD-04, !6 one search-path list CSD-02, !2 meter words
+  from omx-contract)
+- The EQ band shapes are omx-contract's PARAM_FILTER_RESPONSES, read from the
+  installed domain param, and the MOD GUI test reads omx-resource-hints.ttl
+  from plugin-hostd-protocol, its home now.
+
 * Sat Dec 19 2026 Pau Aliagas <linuxnow@gmail.com> - 0.19.1-1
 - The store's missing contract directory refusal names the module omx-
   contract-domain, the one libomx-contract-domain-devel installs.

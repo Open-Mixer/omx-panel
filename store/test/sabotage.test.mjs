@@ -6,22 +6,19 @@
  * injection landed: the text it replaces is in the source exactly once. The untouched source is the first test.
  */
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { STORE, tmp } from './helpers.mjs';
+import { STORE, compile, tmp } from './helpers.mjs';
 
 const SOURCE = readFileSync(join(STORE, 'src', 'store.c'), 'utf8');
-const pkg = execFileSync('pkg-config', ['--cflags', '--libs', 'sqlite3', 'libcjson', 'omx-contract-domain'], { encoding: 'utf8' }).trim().split(/\s+/);
 
 /** The reader's tests (the reader's and the writer's files, not this one) run against a command built from `source`: their exit status. */
 function against(t, source, extra = {}) {
   const dir = tmp(t, 'omx-panel-db-sab-');
   writeFileSync(join(dir, 'store.c'), source);
-  const cmd = join(dir, 'omx-panel-db');
-  execFileSync('cc', ['-std=c11', '-O1', '-Wall', '-Wno-unused-function', `-I${join(STORE, 'include')}`, `-I${join(STORE, 'src')}`, `-I${join(STORE, 'build')}`,
-    '-o', cmd, join(dir, 'store.c'), join(STORE, 'src', 'cli.c'), ...pkg], { stdio: ['ignore', 'pipe', 'pipe'] });
+  const cmd = compile(join(dir, 'omx-panel-db'), [join(dir, 'store.c'), join(STORE, 'src', 'cli.c')]);
   return spawnSync(process.execPath, ['--no-warnings', '--test', '--test-concurrency=2', join(STORE, 'test', 'store.test.mjs'), join(STORE, 'test', 'writer.test.mjs')], { encoding: 'utf8', env: { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== 'NODE_TEST_CONTEXT')), OMX_PANEL_STORE_TEST_CMD: cmd, ...extra } }).status;
 }
 
@@ -30,7 +27,7 @@ test('the untouched store.c passes the reader\'s tests, so a red arm is the arm\
 /** [what the arm breaks, the text it replaces (once in store.c), what it puts there] */
 const ARMS = [
   ['groups of the base are taken under a user description', 'int r = fill_children(s, f, id, e);', 'int r = fill_children(s, &s->f[s->nf - 1], id, e);'],
-  ['a source that differs is not stale', 'int stale = strcmp((const char *)sqlite3_column_text(st, 4), source) != 0;', 'int stale = 0;'],
+  ['a source that differs is not stale', 'int stale = strcmp(made_from, source) != 0;', 'int stale = 0;'],
   ['a derived entry below the reader\'s rules is served', 'if (!stale && !edited && rules < s->rules) stale = 1;', 'if (0) stale = 1;'],
   ['an edited entry is staled by rules too', 'if (!stale && !edited && rules < s->rules) stale = 1;', 'if (!stale && rules < s->rules) stale = 1;'],
   ['a stale edited entry is not named', 'if (edited && !e->stale_edit_layer) e->stale_edit_layer = LAYER_NAME[f->layer];', ';'],

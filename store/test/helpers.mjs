@@ -5,11 +5,12 @@
  * (this tree's panel domain and a fixture plugin-db domain), stores built straight from schema/panel.sql with node's
  * SQLite so a test can make a state the writer never would, and the command `omx-panel-db` run over them.
  */
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runError } from '../../tools/child-run.mjs';
 
 /** The derivation's rules version the reader holds (the header's), so a fixture entry is current unless a test says otherwise. */
 export const RULES = Number(/#define OMX_PANEL_RULES_VERSION (\d+)/.exec(readFileSync(new URL('../include/omx-panel/db.h', import.meta.url), 'utf8'))[1]);
@@ -113,7 +114,8 @@ export const flags = (p, scope = 'user') => ['--scope', scope, '--base', p.base,
 export function run(args, { input, env = {} } = {}) {
   const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !(k.startsWith('OMX_PANEL_STORE_') && k !== 'OMX_PANEL_STORE_TEST_CMD') && k !== 'OMX_CONTRACT_PATH'));
   const r = spawnSync(CMD, args, { encoding: 'utf8', input, env: { ...clean, ...env }, timeout: 20000 });
-  if (r.error) throw new Error(`${CMD} could not run: ${r.error.code}: build it with make store`);
+  const error = runError(r);
+  if (error) throw new Error(`${CMD} could not run: ${error.code}: build it with make store`);
   return r;
 }
 export const keyFlags = (e, source = e.source) => ['--sha256', e.sha, '--format', e.format, '--uri', e.uri, '--source', source, '--json'];
@@ -122,6 +124,14 @@ export function get(p, e, { source, scope = 'user', rules } = {}) {
   const r = run(['get', ...flags(p, scope), ...keyFlags(e, source), ...(rules ? ['--rules', String(rules)] : [])]);
   if (r.status === 0) return { status: 0, answer: JSON.parse(r.stdout) };
   return { status: r.status, code: r.stderr.split(/\s/)[0], stderr: r.stderr };
+}
+
+/** A program built from `sources` against the store's headers and libraries, with the flags a test adds: its path. */
+export function compile(out, sources, flags = []) {
+  const pkg = execFileSync('pkg-config', ['--cflags', '--libs', 'sqlite3', 'libcjson', 'omx-contract-domain'], { encoding: 'utf8' }).trim().split(/\s+/);
+  execFileSync('cc', ['-std=c11', '-O1', '-Wall', '-Wno-unused-function', ...flags, `-I${join(STORE, 'include')}`, `-I${join(STORE, 'src')}`, `-I${join(STORE, 'build')}`,
+    '-o', out, ...sources, ...pkg], { stdio: ['ignore', 'pipe', 'pipe'] });
+  return out;
 }
 
 /** Fixture places in a fresh directory: the three layers' paths (none created) and a contract directory. */

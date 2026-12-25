@@ -15,8 +15,10 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { clapAddress } from '@openmixer/plugin-hostd-protocol/identity';
 import { describePlugin, madeBy, PluginRefusal } from './describe-plugin.mjs';
 import { binaryOf, installedBundles, readInstalledBundle } from './lv2-complement.mjs';
+import { defaultPathList } from './search-paths.mjs';
 
 /**
  * The store command once; { status, stdout, stderr }, status null when it is not on PATH.
@@ -39,8 +41,17 @@ const sha256Of = (file) => {
   }
 };
 
-/** Each installed LV2 plugin, by the first bundle on the list declaring it, with its binary's SHA-256 (null: unreadable). */
-function installed(lv2Path) {
+/**
+ * Each installed LV2 plugin, by the first bundle on the list declaring it, described into the store as its bundle is
+ * read (`describe`, given the plugin's URI, its bundle and its binary's SHA-256); answers Map uri -> { sha } (null: no
+ * binary to key it by, not described), the prune's view of what is installed. One bundle is held at a time: the pass's
+ * memory does not grow with the installed set (holding every bundle read was ~10 bytes of heap per TTL byte, ~1.3 GB
+ * for a Pi's list against the 524 MB heap its unit's MemoryMax=1G gives node, #325).
+ * PRE: `lv2Path` is a string and `describe` a function.
+ * POST: every entry says `sha`, a digest or null.
+ */
+function installed(lv2Path, describe) {
+  assert(typeof lv2Path === 'string' && typeof describe === 'function', 'panel-sync: installed: PRE: a search list and a describe function');
   const out = new Map();
   for (const dir of installedBundles(lv2Path)) {
     let b;
@@ -57,15 +68,25 @@ function installed(lv2Path) {
       } catch {
         // no binary to key it by: it is not installed as a plugin a host can load
       }
-      out.set(uri, { bundle: b, sha: binary && sha256Of(binary) });
+      const sha = binary && sha256Of(binary);
+      out.set(uri, { sha });
+      if (sha !== null) describe(uri, b, sha);
     }
   }
+  assert([...out.values()].every((e) => e.sha === null || typeof e.sha === 'string'), 'panel-sync: installed: POST: every entry says its sha');
   return out;
 }
 
-/** The CLAP search list when CLAP_PATH is unset: ~/.clap, then the system places, as `omx-clap-scan` reads it. */
+/**
+ * The CLAP search list when CLAP_PATH is unset: plugin-hostd-protocol's declared one (domain search-paths), as
+ * `omx-clap-scan` reads it.
+ * PRE: none (any environment; an unset HOME leaves the `~` folders out).
+ * POST: defaultPathList('clap', env): a ':' list, or an Error naming the domain file.
+ */
 export function clapDefaultPath(env = process.env) {
-  return [env.HOME ? join(env.HOME, '.clap') : null, '/usr/lib64/clap', '/usr/lib/clap'].filter(Boolean).join(':');
+  const list = defaultPathList('clap', env);
+  if (typeof list !== 'string') throw new TypeError('clapDefaultPath: the default CLAP search list is a string');
+  return list;
 }
 
 /**
@@ -113,26 +134,29 @@ function describeOne(target, o, result, log) {
 /**
  * The pass's store half. Returns { described, noDescriptor, pruned, failed } and logs each plugin it could not store and
  * each key it pruned; `failed` counts the store's refusals (a plugin with no descriptor is no failure: nothing to derive).
- * PRE: `log` is a function.
- * POST: the counts, each a non-negative integer, and `store` false when there is no store (nothing stored or pruned).
+ *
+ * PRE: `lv2Path` and `clapPath` are strings, colon-separated search lists (an empty string is an empty list); `log` is a
+ * function. Checked before the store is asked anything: a TypeError otherwise.
+ * POST: `{ described, noDescriptor, pruned, failed, store }`, the four counts whole numbers; `store` false (all counts 0,
+ * nothing written or pruned) when there is no store to reach; otherwise only the effective uid's layer was written: each
+ * installed plugin's entry once, and each key of a plugin no longer installed (or installed as another binary) pruned.
  * @param {{ lv2Path: string, clapPath?: string, env?: NodeJS.ProcessEnv, log?: (line: string) => void }} o
  */
 export function pass({ lv2Path, env = process.env, clapPath = env.CLAP_PATH || clapDefaultPath(env), log = () => {} }) {
-  assert(typeof log === 'function', 'panel-sync: log is a function');
+  if (typeof lv2Path !== 'string') throw new TypeError(`panel-sync pass: lv2Path is a search list string, not ${typeof lv2Path}`);
+  if (typeof clapPath !== 'string') throw new TypeError(`panel-sync pass: clapPath is a search list string, not ${typeof clapPath}`);
+  if (typeof log !== 'function') throw new TypeError(`panel-sync pass: log is a function, not ${typeof log}`);
   const result = { described: 0, noDescriptor: 0, pruned: 0, failed: 0, store: true };
   const check = store(['check'], env);
   if (check.status === null || (check.status !== 0 && check.stderr.startsWith('panel-store.absent'))) {
     log('no descriptions store (no omx-panel-db, or no base): nothing to store or prune');
     return { ...result, store: false };
   }
-  const plugins = installed(lv2Path);
   const made = madeBy();
-  for (const [uri, { bundle, sha }] of plugins) {
-    if (sha !== null) describeOne(`lv2:${uri}`, { bundle, sha256: sha, env, madeBy: made }, result, log);
-  }
+  const plugins = installed(lv2Path, (uri, bundle, sha) => describeOne(`lv2:${uri}`, { bundle, sha256: sha, env, madeBy: made }, result, log));
   const claps = installedClap(clapPath, { env, log });
   for (const [id, { path, sha }] of claps ?? []) {
-    if (sha !== null) describeOne(`clap:${path}#${id}`, { sha256: sha, env, madeBy: made }, result, log);
+    if (sha !== null) describeOne(clapAddress(path, id), { sha256: sha, env, madeBy: made }, result, log);
   }
   const installedOf = { lv2: plugins, clap: claps };
   const list = store(['list'], env);

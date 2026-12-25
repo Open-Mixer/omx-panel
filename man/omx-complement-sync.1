@@ -43,10 +43,10 @@ change nothing and report: the LV2 search list and where it came from, whether M
 .SH ENVIRONMENT
 .TP
 .B LV2_PATH
-the LV2 search list. Unset, it is plugin-hostd's default: /usr/lib64/lv2:/usr/lib/lv2:/usr/local/lib/lv2
+the LV2 search list. Unset, it is MODGUI_DIR first, then the declared default (plugin-hostd-protocol's domain search-paths; \fBomx-panel search-path lv2\fR prints it)
 .TP
 .B MODGUI_DIR
-the bundles, omx-modgui-sync's directory (default /usr/local/lib/lv2 for root, ~/.lv2 for a user). It must be on the LV2_PATH the plugin hosts read
+the bundles, omx-modgui-sync's directory (default: root's local LV2 folder, or the .lv2 folder of the user's home). It must be on the LV2_PATH the plugin hosts read
 .TP
 .B STATE_DIR
 the work files, omx-modgui-sync's (default /var/lib/omx/modgui-sync; $XDG_DATA_HOME/omx/modgui-sync for a user other than root)

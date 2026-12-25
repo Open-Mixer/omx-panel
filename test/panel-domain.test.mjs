@@ -17,11 +17,11 @@ test('the domain names itself, its owner and its own version', () => {
   assert.equal(doc.$id, 'https://openmixer.org/contract/panel');
   assert.equal(doc.info['x-owner'], 'omx-panel');
   assert.match(doc.info.version, /^\d+\.\d+\.\d+$/);
-  assert.deepEqual(Object.keys(doc.components.schemas), ['PANEL_FAMILIES', 'PANEL_STANDARD_WIDGETS', 'PANEL_WIDGETS', 'PANEL_DISPLAY_KINDS', 'PANEL_DISPLAY_SOURCES', 'PANEL_PLACEMENTS', 'PANEL_STORE_CODES', 'PANEL_DESCRIBE_CODES', 'PANEL_GROUP_OUTCOMES', 'PANEL_GROUP_REASONS', 'PANEL_GROUP_RULES', 'PANEL_SKIN_CODES', 'PANEL_MODGUI_CODES', 'PANEL_DISPLAY_AXES', 'PANEL_LABELS']);
+  assert.deepEqual(Object.keys(doc.components.schemas), ['PANEL_FAMILIES', 'PANEL_STANDARD_WIDGETS', 'PANEL_WIDGETS', 'PANEL_DISPLAY_KINDS', 'PANEL_DISPLAY_SOURCES', 'PANEL_PLACEMENTS', 'PANEL_STORE_CODES', 'PANEL_DESCRIBE_CODES', 'PANEL_GROUP_OUTCOMES', 'PANEL_GROUP_REASONS', 'PANEL_GROUP_RULES', 'PANEL_SKIN_CODES', 'PANEL_MODGUI_CODES', 'PANEL_DISPLAY_AXES', 'PANEL_LABELS', 'PANEL_SELECTOR_MAX_STEPS', 'PANEL_SELECTOR_MAX_COUNT_VALUES']);
 });
 
 test('a code is the place of its word, and no word is twice', () => {
-  for (const [name, s] of Object.entries(doc.components.schemas)) {
+  for (const [name, s] of Object.entries(doc.components.schemas).filter(([, x]) => x.oneOf)) {
     s.oneOf.forEach((e, i) => assert.equal(e['x-code'], i, `${name}.${e.const}`));
     assert.equal(new Set(s.oneOf.map((e) => e.const)).size, s.oneOf.length, name);
   }
@@ -47,7 +47,7 @@ test('the families a descriptor, a skin and the layout accept are the domain\'s:
 });
 
 test('every word has its sentence in every language, nothing dropped: 6 catalogs, one entry per word', () => {
-  const keys = Object.entries(doc.components.schemas).flatMap(([item, s]) => s.oneOf.map((e) => `${item}.${e.const}`)).sort();
+  const keys = Object.entries(doc.components.schemas).flatMap(([item, s]) => (s.oneOf ?? []).map((e) => `${item}.${e.const}`)).sort();
   for (const lang of ['ca', 'de', 'es', 'fr', 'it', 'pt']) {
     const c = JSON.parse(readFileSync(join(ROOT, `contract.d/panel/catalogs/${lang}.json`), 'utf8'));
     assert.equal(c.kind, 'catalog');

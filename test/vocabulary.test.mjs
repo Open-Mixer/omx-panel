@@ -208,3 +208,56 @@ test('a reader that stops early ends the listing quietly: exit 0, no stack trace
   assert.equal(r.stderr, '');
   assert.equal(r.stdout.split('\n').filter(Boolean).length, 1);
 });
+
+/** What `expr` over the module's exports does in a process with `set` as its lookup environment: `{ status, stdout, stderr }`. */
+function attempt(expr, set) {
+  const code = `const v = await import(${JSON.stringify(VOCABULARY)}); process.stdout.write(JSON.stringify(${expr}));`;
+  return spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8', env: envOf(set) });
+}
+
+test('the address formats are plugin-db\'s PLUGIN_DB_ADDRESS_FORMATS, read from its domain in code order; a directory without it names plugin-db-contract', () => {
+  const word = (w, i) => ({ const: w, title: w, 'x-code': i });
+  const dir = contractDir({ 'plugin-db': { 'plugin-db.json': { components: { schemas: { PLUGIN_DB_ADDRESS_FORMATS: { 'x-kind': 'words', oneOf: ['clap', 'lv2', 'vst3'].map(word) } } } } } });
+  const set = { OMX_CONTRACT_PATH: dir, PKG_CONFIG: NO_PKG_CONFIG };
+  assert.deepEqual(lookup('v.addressFormats()', set), ['clap', 'lv2', 'vst3']);
+  // the installed domain (where omx-contract-data and plugin-db-contract install, with no pkg-config): the two formats
+  // every set file and `--format` of this tree name are among its words
+  const installed = '/usr/share/omx-contract/contract.d/plugin-db/plugin-db.json';
+  if (existsSync(installed)) {
+    const real = lookup('v.addressFormats()', { PKG_CONFIG: NO_PKG_CONFIG });
+    assert.deepEqual(real, JSON.parse(readFileSync(installed, 'utf8')).components.schemas.PLUGIN_DB_ADDRESS_FORMATS.oneOf.map((w) => w.const));
+    for (const f of ['lv2', 'clap']) assert.ok(real.includes(f), f);
+  }
+  // no plugin-db domain: the read refuses and names the fix; an item with no words is refused too
+  const none = contractDir({ 'omx-plugins': { 'plugins/omx-delay.json': DESCRIPTOR } });
+  const r = attempt('v.addressFormats()', { OMX_CONTRACT_PATH: none, PKG_CONFIG: NO_PKG_CONFIG });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /plugin-db\/plugin-db\.json.*install plugin-db-contract/);
+  const empty = contractDir({ 'plugin-db': { 'plugin-db.json': { components: { schemas: { PLUGIN_DB_ADDRESS_FORMATS: { oneOf: [] } } } } } });
+  assert.match(attempt('v.addressFormats()', { OMX_CONTRACT_PATH: empty, PKG_CONFIG: NO_PKG_CONFIG }).stderr, /declares no PLUGIN_DB_ADDRESS_FORMATS words/);
+});
+
+/** omx-contract's meter domain with `measurements` ([word, group, unit]; a unit of undefined states none), written into contract directory `dir`. */
+function meterDomain(dir, measurements) {
+  mkdirSync(join(dir, 'meter'), { recursive: true });
+  const oneOf = measurements.map(([word, group, unit], i) => ({ const: word, title: word, 'x-code': i, 'x-group': group, ...(unit === undefined ? {} : { 'x-unit': unit }) }));
+  writeFileSync(join(dir, 'meter', 'meter.json'), JSON.stringify({ components: { schemas: { METER_MEASUREMENTS: { 'x-kind': 'words', oneOf } } } }));
+  return dir;
+}
+
+test('the meters\' dimensions are those of the units the meter domain\'s measurements state, once each, through the param domain', () => {
+  const units = [['dB', 'dB', 'gain'], ['dBFS', 'dBFS', 'level'], ['LUFS', 'LUFS', 'loudness'], ['ms', 'ms', 'time']];
+  const dir = meterDomain(paramDomain(contractDir({}), units), [['peak', 'level', 'dBFS'], ['lufs-m', 'level', 'LUFS'], ['gain-reduction', 'gain-reduction', 'dB'], ['rms', 'level', 'dBFS']]);
+  const set = { OMX_CONTRACT_PATH: dir, PKG_CONFIG: NO_PKG_CONFIG };
+  assert.deepEqual(lookup('v.meterMeasurements().map((m) => [m.word, m.kind, m.unit ?? null])', set), [['peak', 'level', 'dBFS'], ['lufs-m', 'level', 'LUFS'], ['gain-reduction', 'gain-reduction', 'dB'], ['rms', 'level', 'dBFS']]);
+  assert.deepEqual(lookup('v.meterDimensions()', set), ['level', 'loudness', 'gain']);
+  assert.deepEqual(lookup('v.unitsOfDimensions(v.meterDimensions())', set), ['dB', 'dBFS', 'LUFS']);
+  // a measurement in a unit the param domain lacks is refused by name, never dropped
+  const stray = meterDomain(paramDomain(contractDir({}), units), [['peak', 'level', 'dBFS'], ['vu', 'level', 'furlong']]);
+  const r = attempt('v.meterDimensions()', { OMX_CONTRACT_PATH: stray, PKG_CONFIG: NO_PKG_CONFIG });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /METER_MEASUREMENTS 'vu' is in 'furlong', which PARAM_UNITS gives no dimension/);
+  // a meter domain whose words state no unit at all measures in no dimension: refused, never an empty list
+  const unitless = meterDomain(paramDomain(contractDir({}), units), [['peak', 'level', undefined]]);
+  assert.match(attempt('v.meterDimensions()', { OMX_CONTRACT_PATH: unitless, PKG_CONFIG: NO_PKG_CONFIG }).stderr, /no METER_MEASUREMENTS word states a unit/);
+});

@@ -89,11 +89,18 @@ const isType = (t, cls) => t.p.v === `${RDF}type` && t.o.t === 'iri' && t.o.v ==
  */
 
 /**
- * Read the installed bundle at `dir`. Throws a Refusal for TTL the reader cannot parse or a plugin data file outside
- * the bundle; returns null for a directory with no manifest.ttl.
- * @returns {InstalledBundle | null}
+ * Read the manifest of the installed bundle at `dir` alone: the plugins it declares, whether it is dynamic, and the
+ * reader `read` that `readInstalledBundle` goes on with. The manifest is small; the plugin data files it names
+ * (`rdfs:seeAlso`) are the bulk of a bundle, and a pass that needs only what the manifest declares (which plugin is
+ * declared where) reads nothing else.
+ * PRE: `dir` names a directory (a non-empty string), or a TypeError.
+ * POST: null with no manifest.ttl; else the manifest is in `files` and `plugins` is sorted, each once. A manifest the
+ * reader cannot parse is a Refusal.
+ * @returns {{ dir: string, url: string, files: Map<string, TtlFile>, read: (name: string) => void, manifest: TtlFile,
+ *   plugins: string[], dynamic: boolean } | null}
  */
-export function readInstalledBundle(dir) {
+export function readManifest(dir) {
+  if (typeof dir !== 'string' || dir === '') throw new TypeError('readManifest: PRE: dir names a directory');
   dir = resolve(dir);
   const url = pathToFileURL(`${dir}/`).href;
   if (!existsSync(join(dir, 'manifest.ttl'))) return null;
@@ -119,6 +126,24 @@ export function readInstalledBundle(dir) {
   const manifest = /** @type {TtlFile} */ (files.get('manifest.ttl'));
   const plugins = [...new Set(manifest.triples.filter((t) => t.s.t === 'iri' && isType(t, `${LV2}Plugin`)).map((t) => t.s.v))].sort();
   const dynamic = manifest.triples.some((t) => isType(t, `${DMAN}DynManifest`));
+  if (!manifest) throw new Error('readManifest: POST: the manifest is in files');
+  return { dir, url, files, read, manifest, plugins, dynamic };
+}
+
+/**
+ * Read the installed bundle at `dir`: its manifest and every plugin data file it names, parsed. A bundle is the unit a caller holds: a pass over the installed set reads one, uses it, and lets it go
+ * (the set's TTL parsed is ~10 bytes of heap per TTL byte; a Pi's list holds ~135 MB of it, #325).
+ * PRE: `dir` names a directory (a non-empty string), or a TypeError.
+ * POST: null for a directory with no manifest.ttl; else every plugin has its `seeAlso` list. TTL the reader cannot
+ * parse, or a plugin data file outside the bundle, is a Refusal.
+ * @returns {InstalledBundle | null}
+ */
+export function readInstalledBundle(dir) {
+  if (typeof dir !== 'string' || dir === '') throw new TypeError('readInstalledBundle: PRE: dir names a directory');
+  const m = readManifest(dir);
+  if (!m) return null;
+  const { url, files, read, manifest, plugins, dynamic } = m;
+  dir = m.dir;
   const seeAlso = new Map();
   for (const uri of plugins) {
     const names = [];
@@ -132,6 +157,7 @@ export function readInstalledBundle(dir) {
     }
     seeAlso.set(uri, names);
   }
+  if (seeAlso.size !== plugins.length) throw new Error('readInstalledBundle: POST: every plugin has its seeAlso list');
   const h = createHash('sha256');
   for (const name of [...files.keys()].sort()) h.update(name).update('\0').update(/** @type {TtlFile} */ (files.get(name)).bytes).update('\0');
   return { dir, url, files, plugins, seeAlso, hash: h.digest('hex'), dynamic };
@@ -603,9 +629,12 @@ export function installedBundles(lv2Path) {
  * finds it up to date or writes it again; any other is stale and removed, the log naming it and why: its installed
  * bundle is gone (or no longer on the search list), changed and is now refused, needs no groups now, or is refused on
  * the current rules. `check` writes and removes nothing and names each bundle of ours that is stale or out of date.
+ * PRE: `lv2Path` and `outDir` are strings, or a TypeError.
+ * POST: `counts.refused` is the sum of `refusals`, one count per reason.
  * @returns {{ counts: Record<string, number>, refusals: Record<string, number> }}
  */
 export function sync({ lv2Path, outDir, stateDir, dryRun = false, check = false, verbose = false, only = [], log = () => {}, writer = writerId(), verdictOf: verdict }) {
+  if (typeof lv2Path !== 'string' || typeof outDir !== 'string') throw new TypeError('sync: PRE: lv2Path and outDir are strings');
   const counts = { written: 0, replaced: 0, outOfDate: 0, fresh: 0, refused: 0, notOurs: 0, removed: 0, grouped: 0, nothingToDo: 0, noConfident: 0, unreadable: 0, plugins: 0, noEntry: 0 };
   const refusals = {};
   const noWrite = dryRun || check;
@@ -617,37 +646,47 @@ export function sync({ lv2Path, outDir, stateDir, dryRun = false, check = false,
     why.set(dir, `it is refused now (${e.message})`);
     log(`refused ${dir}: ${e.message}`);
   };
+  // Pass one, the manifests alone: which plugin is declared in which bundle, for planBundle's refusal of a plugin
+  // declared in several. It is what lilv reads from the manifests, so a bundle whose data files the whole read below
+  // refuses still declares its plugins here; a manifest the reader cannot parse declares nothing.
   const dirs = installedBundles(lv2Path);
-  const read = new Map();
   const declaredIn = new Map();
   for (const dir of dirs) {
     try {
-      const b = readInstalledBundle(dir);
-      if (!b) continue;
-      read.set(dir, b);
-      for (const uri of b.plugins) declaredIn.set(uri, [...(declaredIn.get(uri) ?? []), dir]);
+      for (const uri of readManifest(dir)?.plugins ?? []) declaredIn.set(uri, [...(declaredIn.get(uri) ?? []), dir]);
     } catch (e) {
       if (!(e instanceof Refusal)) throw e;
-      read.set(dir, e);
     }
   }
   // Two installed bundles whose complements would take one name (the same basename in two roots, or names that
   // differ only in what outName replaces) each get a name derived from their path, so both are written and neither
   // finds the other's marker. A collision is our naming problem, never a defect of the plugin.
   const plain = new Map();
-  for (const dir of read.keys()) plain.set(outName(dir), (plain.get(outName(dir)) ?? 0) + 1);
+  for (const dir of dirs) plain.set(outName(dir), (plain.get(outName(dir)) ?? 0) + 1);
   const nameOf = new Map();
-  for (const dir of read.keys()) nameOf.set(dir, outName(dir, plain.get(outName(dir)) > 1));
+  for (const dir of dirs) nameOf.set(dir, outName(dir, plain.get(outName(dir)) > 1));
   const onlySet = new Set(only.map((d) => resolve(d)));
   // the bundles of ours this run leaves in effect: up to date, or written (in a dry run, would be written)
   const kept = new Set();
-  for (const [dir, b] of read) {
+  // Pass two, one bundle at a time: read whole, planned, written, and let go. What the removal loop needs of it, its
+  // hash (or its Refusal), is all that is kept: holding the set was ~10 bytes of heap per TTL byte, and a Pi's search
+  // list holds ~135 MB of plugin TTL against the 524 MB heap its unit's MemoryMax=1G gives node (#325).
+  /** @type {Map<string, { hash: string } | Refusal>} */
+  const read = new Map();
+  for (const dir of dirs) {
     if (onlySet.size > 0 && !onlySet.has(dir)) continue;
-    if (b instanceof Refusal) {
+    let b;
+    try {
+      b = readInstalledBundle(dir);
+    } catch (e) {
+      if (!(e instanceof Refusal)) throw e;
+      read.set(dir, e);
       counts.unreadable++;
-      refuse(dir, b);
+      refuse(dir, e);
       continue;
     }
+    if (!b) continue;
+    read.set(dir, { hash: b.hash });
     if (b.plugins.length === 0) {
       why.set(dir, 'it declares no plugin now');
       continue;
@@ -739,6 +778,7 @@ export function sync({ lv2Path, outDir, stateDir, dryRun = false, check = false,
       }
     }
   }
+  if (counts.refused !== Object.values(refusals).reduce((a, n) => a + n, 0)) throw new Error('sync: POST: each refusal is counted under its reason');
   return { counts, refusals };
 }
 

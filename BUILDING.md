@@ -22,11 +22,11 @@ make contract-ratchet              # every function your change touches states i
 ```
 
 `make contract-ratchet` runs omx-contract's `omx-contract-ratchet` (installed with omx-contract, see its
-docs/contract-ratchet.md): every exported JS/TS function of src/, lib/, bin/ and tools/, header-declared C function of
-renderer/, store/ and include/, and public Python function of python/ and store/python/ that your change touches needs a
-docstring with `PRE:` and `POST:` lines, its PRE checked (JS/TS: a throw, assert or refusal, plus a test naming it; C:
-an assertion such as `OMXC_PRE` from `<omx-contract/check.h>`; Python: `assert` or `raise`). Only touched functions;
-old code gets its contract when it is next changed. The lint workflow runs it on every pull request.
+docs/contract-ratchet.md) over the whole tree: every JS/TS, C and Python function that your change touches, internal ones
+too, needs a docstring with `PRE:` and `POST:` lines, both checked (JS/TS: a throw, assert or refusal, plus a test naming
+an exported one; C: `OMXC_PRE` and `OMXC_POST` from `<omx-contract/check.h>`; Python: `assert` or `raise`), and a C
+struct that keeps state between calls needs its `@invariant`, checked with `OMXC_INVARIANT`. Only what you touch; old
+code gets its contract when it is next changed. The lint workflow runs it on every pull request.
 
 The panel renderer (`renderer/`, [docs/renderer.md](docs/renderer.md)) is C and builds on its own: a C11 compiler, cJSON
 (`cjson-devel`; `libcjson-dev` on Debian), omx-contract's C headers (`omx-contract-devel`; `libomx-contract-dev`) and omx-dsp's

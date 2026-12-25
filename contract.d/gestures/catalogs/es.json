@@ -62,6 +62,60 @@
       "by": "machine",
       "model": "lane-draft",
       "source": "87eb2d1171ef7282ab045ab52ec2fd6406682d516c4ea9cb5d86a015f52623cf"
+    },
+    "GESTURES_WORDS.drag": {
+      "text": "Mover el valor con el puntero, relativo al lugar donde empezó el arrastre.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "2d8359a5e7b4ed9fd79eecf5aa95afb1d9d51d15e9e2357eae42d41ce6f9d080"
+    },
+    "GESTURES_WORDS.fine": {
+      "text": "Un arrastre a 0.3 del recorrido del arrastre.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "37f552387c88b510d5d0b80b8a9287dd31b8435b892e45899621742b73c36713"
+    },
+    "GESTURES_WORDS.step": {
+      "text": "Un paso declarado, si no el 1% del recorrido normalizado; el paso grueso es de 5 pasos. Una muesca de la rueda, un clic del codificador y una tecla de flecha son un paso.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "f302b0d37a5aea13a0de763819ed6b7a9b97c5592f0db49a7cd1d0e836612884"
+    },
+    "GESTURES_WORDS.second": {
+      "text": "La Q de un asa, con pellizco o con el codificador 3.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "407071a82f2539a961ad0a96cd9893710467f9180cac15968c8207f434026f43"
+    },
+    "GESTURES_WORDS.reset": {
+      "text": "El valor por defecto declarado, y nada en un control que no declara ninguno. El restablecimiento de una banda es el de su ganancia: la frecuencia y la Q se mantienen.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "48887f68f901438bfd3a594154c53645a92b17bd0b221eb838718cab9272179d"
+    },
+    "GESTURES_WORDS.more": {
+      "text": "El editor preciso o el menú de la superficie. Nunca un cambio de valor.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "9e8eec8c5ae5227c0c3b0880e5a0cf49d6d621fedce748bbe48ebe2b4fe97ad5"
+    },
+    "GESTURES_WORDS.select": {
+      "text": "Seleccionar una barra o un asa. Nunca un cambio de valor.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "ba5dfa73ee087d4e2857ab3998df7ecbc99ccbcf3a6bdb2d303b767bd029a67a"
+    },
+    "GESTURES_WORDS.toggle": {
+      "text": "Conmutar un interruptor, al soltarlo dentro de su objetivo.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "e2f32707bd9d48ec2ee26b6da63e227a6aeca363c903ca5853b198fb12131046"
+    },
+    "GESTURES_WORDS.paint": {
+      "text": "Un arrastre que sale de la columna de la barra pulsada: cada barra en la que entra el puntero toma su altura, en valor absoluto.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "7afdfebbd025bb3febb46e359e425c4c2a07b12f15b94b9f5eca82d6655bf4c6"
     }
   }
 }

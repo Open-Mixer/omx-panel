@@ -16,15 +16,12 @@
 set -euo pipefail
 SONAME=libomx-panel-db.so.0
 SYMBOLS="omx_panel_store_open omx_panel_store_get omx_panel_store_put"
+. "$(dirname "${BASH_SOURCE[0]}")/package-files.sh"
 
 check() {
     local t pkg; t=$(mktemp -d); trap 'rm -rf "$t"' RETURN
     for pkg in "$@"; do
-        case $pkg in
-            *.rpm) (cd "$t" && rpm2cpio "$pkg" | cpio -idm --quiet) ;;
-            *.deb) dpkg-deb -x "$pkg" "$t" ;;
-            *) echo "FAIL $pkg: neither an .rpm nor a .deb"; return 1 ;;
-        esac
+        unpack_package "$pkg" "$t" || return 1
     done
     local names; names=$(for pkg in "$@"; do basename "$pkg"; done | tr '\n' ' ')
     local so; so=$({ find "$t/usr/lib" "$t/usr/lib64" -name "$SONAME" \( -type f -o -type l \) 2>/dev/null || true; } | head -1)
@@ -32,10 +29,8 @@ check() {
     local dir; dir=$(dirname "$so"); so=$(readlink -f "$so")
     local got; got=$(readelf -d "$so" | sed -n 's/.*(SONAME).*\[\(.*\)\]/\1/p')
     [ "$got" = "$SONAME" ] || { echo "FAIL ${so#$t}: SONAME '$got', not $SONAME"; return 1; }
-    local s; for s in $SYMBOLS; do
-        readelf --dyn-syms -W "$so" | awk '$7 != "UND" {print $8}' | sed 's/@.*//' | grep -qx "$s" \
-            || { echo "FAIL ${so#$t} does not export $s"; return 1; }
-    done
+    # shellcheck disable=SC2086 # the list, word by word
+    exports_all "$so" $SYMBOLS || return 1
     [ -x "$t/usr/bin/omx-panel-db" ] && readelf -h "$t/usr/bin/omx-panel-db" > /dev/null 2>&1 \
         || { echo "FAIL $names: no command /usr/bin/omx-panel-db"; return 1; }
     [ "$(readlink "$dir/libomx-panel-db.so" 2>/dev/null)" = "$SONAME" ] || { echo "FAIL $names: no libomx-panel-db.so link to $SONAME"; return 1; }

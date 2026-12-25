@@ -9,7 +9,8 @@
  * when a plugin is added or a window opens, and copy what they keep. A handle is used by one thread at a time.
  *
  * Every refusal is a status: omx_panel_store_code() gives its code (`panel-store.absent` ...), and the handle or the
- * error struct names the file and the reason. The loader's own codes (`contract.dir.absent` ...) pass through.
+ * error struct names the file and the reason. The loader's own codes (`contract.dir.absent` ...) pass through. A call that
+ * runs out of memory is refused too (`panel-store.unreadable`): nothing is half written, and the handle still answers.
  */
 #ifndef OMX_PANEL_DB_H
 #define OMX_PANEL_DB_H
@@ -58,9 +59,14 @@ int omx_panel_store_schema_version(void);
  *  An absent system or user layer is an empty layer; an absent base is OMX_PANEL_STORE_ABSENT. */
 int  omx_panel_store_open(omx_panel_store_scope scope, omx_panel_store **out, omx_panel_store_error *err);
 /** TEST AND COMMAND ONLY: the four places given (NULL: no such layer; contract_dir NULL: the installed one). No
- *  production binary calls it. */
+ *  production binary calls it.
+ *  PRE: a place for the handle.
+ *  POST: 0 and *out, which the caller closes; or a refusal, its reason in err, and *out is NULL. */
 int  omx_panel_store_open_at(const char *base, const char *system, const char *user, const char *contract_dir,
                              omx_panel_store **out, omx_panel_store_error *err);
+/** Closes the handle, and with it what its last get answered.
+ *  PRE: none (NULL is no handle: nothing happens).
+ *  POST: none of its own: the handle is no more. */
 void omx_panel_store_close(omx_panel_store *s);
 /** TEST AND COMMAND ONLY: the reader's OMX_PANEL_RULES_VERSION, for a test of the rules rule. */
 void omx_panel_store_set_rules(omx_panel_store *s, int rules);
@@ -87,7 +93,10 @@ typedef struct {
 
 /** 0 and *e filled, valid until the next call on s; OMX_PANEL_STORE_NO_ENTRY for a key no layer holds (*e then names
  *  only stale_edit_layer); another value is a refusal (a layer locked or with a hot journal at the time).
- *  source: the caller's omx_panel_store_source() of the plugin as installed (3.6); a stale entry is skipped. */
+ *  source: the caller's omx_panel_store_source() of the plugin as installed (3.6); a stale entry is skipped.
+ *  PRE: a handle and a place for the entry.
+ *  POST: 0 and the entry whole, every text and list of it; or no entry in *e, and omx_panel_store_message() says why it
+ *  was refused. */
 int  omx_panel_store_get(omx_panel_store *s, const omx_panel_store_key *k, const char *source, omx_panel_store_entry *e);
 /** The SHA-256 of the derivation's input as installed (3.6), 64 lowercase hex digits and a NUL in hex_out. For `lv2`,
  *  path is the bundle directory: its `.ttl` files in byte order of their names, each as its name, a NUL and its bytes.
@@ -97,7 +106,9 @@ int  omx_panel_store_source(const char *format, const char *path, char hex_out[6
 /** The writer: the layer of the effective uid (the system layer as root, the user layer otherwise), created from
  *  schema/panel.sql when absent. Never both, never the base. */
 int  omx_panel_store_writer_open(omx_panel_store **out, omx_panel_store_error *err);
-/** TEST AND COMMAND ONLY: the writer of the file at path, as layer 1 (system) or 2 (user). */
+/** TEST AND COMMAND ONLY: the writer of the file at path, as layer 1 (system) or 2 (user).
+ *  PRE: a path and a place for the handle.
+ *  POST: 0 and *out, which the caller closes; or a refusal, its reason in err, and *out is NULL. */
 int  omx_panel_store_writer_open_at(const char *path, int layer, const char *contract_dir,
                                     omx_panel_store **out, omx_panel_store_error *err);
 /** Replaces the key's whole entry in the writer's layer, in one transaction. entry_json is one JSON object:
@@ -105,7 +116,9 @@ int  omx_panel_store_writer_open_at(const char *path, int layer, const char *con
  *  (object|null), groups (value|null), refused (a PANEL_DESCRIBE_CODES word|null), controls (array of {symbol, key, id,
  *  group_key?, governed?}), verdict (null|{outcome, reason?, groups: [{symbol, name, display_priority, rule, declared,
  *  ports[]}]}). body and refused are exactly one; groups is null exactly when body is. OMX_PANEL_STORE_ENTRY_INVALID
- *  for anything else, and nothing is written. */
+ *  for anything else, and nothing is written.
+ *  PRE: a handle and a key.
+ *  POST: 0 and the entry is stored whole; or a refusal, its reason in err, and the layer holds what it held. */
 int  omx_panel_store_put(omx_panel_store *w, const omx_panel_store_key *k, const char *entry_json, omx_panel_store_error *err);
 /** Removes the key's entry from the writer's layer: the lower layer's entry answers again. Not there is not an error. */
 int  omx_panel_store_remove(omx_panel_store *w, const omx_panel_store_key *k, omx_panel_store_error *err);

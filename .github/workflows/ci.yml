@@ -44,11 +44,27 @@ jobs:
         run: |
           # omx-dsp's curve module (omx-dsp-wasm): the tree links it in place of the registry's copy (make link-packaged)
           dnf install -y --setopt=install_weak_deps=False omx-contract-data omx-dsp-wasm
+          # the codec of a plugin's address (make link-packaged) and the identity ratchet the tests run
+          dnf install -y --setopt=install_weak_deps=False nodejs-plugin-hostd-protocol plugin-hostd-protocol-devel
           # the panel domain's checks: omx-contract (validate, fmt), its domain installer (omx-contract-devel) and the C
           # loader's omx-domain command (libomx-contract-domain-devel), from the release that has all three
           dnf install -y --setopt=install_weak_deps=False omx-contract omx-contract-devel libomx-contract-domain-devel
           # plugin-db's lv2 domain: the F1 mapping rule 2 of the port-group inference reads (sorting pass P3)
           dnf install -y --setopt=install_weak_deps=False plugin-db-contract
+          # plugin-hostd-protocol's domain search-paths: the default LV2 and CLAP search lists (CSD-02)
+          dnf install -y --setopt=install_weak_deps=False plugin-hostd-protocol-contract
+
+      # no domain's word list is written again (omx-contract docs/restated-words.md): every
+      # words item of the house vocabulary, installed beside omx-contract (each *-contract package of the channel). The
+      # restatements this tree holds (the address formats, the gesture rows, the
+      # meters' dimensions, the bar's families, the edge order and the drawn widgets are read from their domains or tables)
+      # are named on every run and only go down (--known); --sabotage plants a copy of an item in a scratch file, which must be seen
+      - name: restated-words over every words item, exactly --known
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$PWD"
+          dnf install -y --setopt=install_weak_deps=False omx-contract $(dnf repoquery -q --available --qf '%{name}\n' '*-contract' | sort -u)
+          omx-contract restated-words . --all --known 79 --sabotage --contract-dir /usr/share/omx-contract/contract.d
       # an ordinary run builds against the channel: name where each omx package came from, refuse one from staging (D25,
       # plugin-hostd-protocol#27: a stale staged contract package outranked the channel)
       - name: Every omx package comes from the channel
@@ -159,7 +175,7 @@ jobs:
         run: |
           dnf install -y --setopt=install_weak_deps=False omx-contract-devel omx-contract-data omx-dsp-devel omx-dsp-contract
           # the twins the tree links in place of the registry's copies (make link-packaged): omx-dsp's curve and omx-contract
-          dnf install -y --setopt=install_weak_deps=False omx-dsp-wasm omx-contract
+          dnf install -y --setopt=install_weak_deps=False omx-dsp-wasm omx-contract nodejs-plugin-hostd-protocol plugin-hostd-protocol-devel
           # plugin-db's lv2 domain: the layout reads a unit's LV2 term from its LV2_UNIT_IDS (tools/vocabulary.mjs lv2UnitTerms)
           dnf install -y --setopt=install_weak_deps=False plugin-db-contract
       # an ordinary run builds against the channel: name where each omx package came from, refuse one from staging (D25,
@@ -207,11 +223,11 @@ jobs:
           # a pull request into devel, or a dispatch off main, in a wave reads that wave's devel channel above staging (Open-Mixer/.github#329)
           devel-channel: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_CHANNEL || '' }}
           devel-base: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
-      - name: Install omx-contract's C domain loader and the vocabulary describe reads (the rules golden runs it)
+      - name: Install omx-contract's C domain loader and check.h, and the vocabulary describe reads (the rules golden runs it)
         run: |
-          dnf install -y --setopt=install_weak_deps=False libomx-contract-domain-devel omx-contract-data
+          dnf install -y --setopt=install_weak_deps=False libomx-contract-domain-devel omx-contract-devel omx-contract-data
           # the twins the tree links in place of the registry's copies (make link-packaged): omx-dsp's curve and omx-contract
-          dnf install -y --setopt=install_weak_deps=False omx-dsp-wasm omx-contract
+          dnf install -y --setopt=install_weak_deps=False omx-dsp-wasm omx-contract nodejs-plugin-hostd-protocol plugin-hostd-protocol-devel
           # plugin-db's lv2 domain: the layout reads a unit's LV2 term from its LV2_UNIT_IDS (tools/vocabulary.mjs lv2UnitTerms)
           dnf install -y --setopt=install_weak_deps=False plugin-db-contract
       - uses: actions/checkout@v4
@@ -244,7 +260,7 @@ jobs:
         run: |
           dnf install -y --setopt=install_weak_deps=False omx-contract-devel omx-contract-data omx-dsp-devel omx-dsp-contract
           # the twins the tree links in place of the registry's copies (make link-packaged): omx-dsp's curve and omx-contract
-          dnf install -y --setopt=install_weak_deps=False omx-dsp-wasm omx-contract
+          dnf install -y --setopt=install_weak_deps=False omx-dsp-wasm omx-contract nodejs-plugin-hostd-protocol plugin-hostd-protocol-devel
           # plugin-db's lv2 domain: the layout reads a unit's LV2 term from its LV2_UNIT_IDS (tools/vocabulary.mjs lv2UnitTerms)
           dnf install -y --setopt=install_weak_deps=False plugin-db-contract
       # an ordinary run builds against the channel: name where each omx package came from, refuse one from staging (D25,
@@ -268,10 +284,10 @@ jobs:
           esac
       - uses: actions/checkout@v4
       - name: The tree and the renderer
-        run: npm ci && make link-packaged PREFIX=/usr DATADIR=/usr/share && make && make renderer
-      # omx-dsp is the channel's (omx-dsp-wasm, linked above); the browser driver is the one extra, not saved
-      - name: The browser driver
-        run: npm i --no-save --no-audit --no-fund playwright-core@1.57.0
+        # omx-dsp is the channel's (omx-dsp-wasm, linked here); the browser driver is the one extra, not saved, and it is
+        # installed BEFORE the twins are linked: an npm i after link-packaged puts the registry's omx-contract (3.20.2,
+        # no domain scalars) back over the channel's
+        run: npm ci && npm i --no-save --no-audit --no-fund playwright-core@1.57.0 && make link-packaged PREFIX=/usr DATADIR=/usr/share && make && make renderer
       # the role vocabulary the layout reads, this tree's stand-in, as make renderer-check names it (docs/renderer.md)
       - name: The three surfaces from one stream
         env:
@@ -313,7 +329,7 @@ jobs:
         run: |
           dnf install -y --setopt=install_weak_deps=False omx-contract-devel omx-contract-data omx-dsp-devel omx-dsp-contract
           # the twins the tree links in place of the registry's copies (make link-packaged): omx-dsp's curve and omx-contract
-          dnf install -y --setopt=install_weak_deps=False omx-dsp-wasm omx-contract
+          dnf install -y --setopt=install_weak_deps=False omx-dsp-wasm omx-contract nodejs-plugin-hostd-protocol plugin-hostd-protocol-devel
           # plugin-db's lv2 domain: the layout reads a unit's LV2 term from its LV2_UNIT_IDS (tools/vocabulary.mjs lv2UnitTerms)
           dnf install -y --setopt=install_weak_deps=False plugin-db-contract
       # an ordinary run builds against the channel: name where each omx package came from, refuse one from staging (D25,

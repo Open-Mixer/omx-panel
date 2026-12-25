@@ -62,6 +62,60 @@
       "by": "machine",
       "model": "lane-draft",
       "source": "87eb2d1171ef7282ab045ab52ec2fd6406682d516c4ea9cb5d86a015f52623cf"
+    },
+    "GESTURES_WORDS.drag": {
+      "text": "Mover o valor com o ponteiro, relativamente ao ponto onde o arrasto começou.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "2d8359a5e7b4ed9fd79eecf5aa95afb1d9d51d15e9e2357eae42d41ce6f9d080"
+    },
+    "GESTURES_WORDS.fine": {
+      "text": "Um arrasto a 0.3 do percurso do arrasto.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "37f552387c88b510d5d0b80b8a9287dd31b8435b892e45899621742b73c36713"
+    },
+    "GESTURES_WORDS.step": {
+      "text": "Um passo declarado, senão 1% do percurso normalizado; o passo grosso são 5 passos. Um entalhe da roda, um clique do codificador e uma tecla de seta são um passo.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "f302b0d37a5aea13a0de763819ed6b7a9b97c5592f0db49a7cd1d0e836612884"
+    },
+    "GESTURES_WORDS.second": {
+      "text": "O Q de uma pega, por pinça ou pelo codificador 3.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "407071a82f2539a961ad0a96cd9893710467f9180cac15968c8207f434026f43"
+    },
+    "GESTURES_WORDS.reset": {
+      "text": "O valor predefinido declarado, e nada num controlo que não declara nenhum. A reposição de uma banda é a do seu ganho: a frequência e o Q mantêm-se.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "48887f68f901438bfd3a594154c53645a92b17bd0b221eb838718cab9272179d"
+    },
+    "GESTURES_WORDS.more": {
+      "text": "O editor preciso ou o menu da superfície. Nunca uma alteração de valor.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "9e8eec8c5ae5227c0c3b0880e5a0cf49d6d621fedce748bbe48ebe2b4fe97ad5"
+    },
+    "GESTURES_WORDS.select": {
+      "text": "Selecionar uma barra ou uma pega. Nunca uma alteração de valor.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "ba5dfa73ee087d4e2857ab3998df7ecbc99ccbcf3a6bdb2d303b767bd029a67a"
+    },
+    "GESTURES_WORDS.toggle": {
+      "text": "Comutar um interruptor, ao largar dentro do seu alvo.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "e2f32707bd9d48ec2ee26b6da63e227a6aeca363c903ca5853b198fb12131046"
+    },
+    "GESTURES_WORDS.paint": {
+      "text": "Um arrasto que sai da coluna da barra premida: cada barra em que o ponteiro entra toma a sua altura, em valor absoluto.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "7afdfebbd025bb3febb46e359e425c4c2a07b12f15b94b9f5eca82d6655bf4c6"
     }
   }
 }

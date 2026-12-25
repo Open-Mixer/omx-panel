@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { declaredSearchPath, defaultPathList } from '../dist/tools/search-paths.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** omx-contract's example descriptor `name`, where the installed package holds it. */
@@ -233,20 +234,47 @@ test('the bundles may share a folder with plugins: a plugin there still gets a G
   assert.equal(r.bundles().filter((n) => n.startsWith('omx-modgui-')).length, 1);
 });
 
-test('--check without LV2_PATH reads the search list plugin-hostd and plugin-qualify read, and says where the GUIs go', () => {
+/** The lines `--check` prints for a ':' list, each indented two spaces. */
+const listed = (list) => list.split(':').map((d) => `  ${d}`).join('\n');
+
+// N7 (audit 2026-12-21): the script wrote its own list (lib64 first, no ~/.lv2, no multiarch folder); it is the declared
+// one, plugin-hostd-protocol's domain search-paths, read through `omx-panel search-path`, in the declared order
+test('--check without LV2_PATH reads the declared search list (domain search-paths), and says where the GUIs go', () => {
   const r = rig();
-  const run = r.run(['--check'], null);
+  const run = r.run(['--check'], null, { HOME: '/home/nobody' });
   assert.equal(run.status, 0, run.stderr);
-  assert.match(run.stdout, /^LV2 search list \(from plugin-hostd's default\):$/m);
-  assert.match(run.stdout, /^ {2}\/usr\/lib64\/lv2\n {2}\/usr\/lib\/lv2\n {2}\/usr\/local\/lib\/lv2$/m);
+  assert.match(run.stdout, /^LV2 search list \(from the declared default \(domain search-paths\)\):$/m);
+  const declared = defaultPathList('lv2', { ...process.env, HOME: '/home/nobody' });
+  assert.ok(declared.includes('/usr/lib/aarch64-linux-gnu/lv2'), 'positive control: the declared list names the Pi multiarch folder');
+  assert.ok(run.stdout.includes(`\n${listed(declared)}\n`), run.stdout);
   assert.match(run.stdout, /modgui: it is NOT on that list/);
 });
 
-test('--check lists the CLAP search list, CLAP_PATH first, then the specification\'s', () => {
+test('--check lists the CLAP search list, CLAP_PATH first, then the declared one', () => {
   const r = rig();
   const run = r.run(['--check'], '/x', { CLAP_PATH: '/opt/clap-a:/opt/clap-b', HOME: '/home/nobody' });
   assert.equal(run.status, 0, run.stderr);
-  assert.match(run.stdout, /CLAP search list .*:\n {2}\/opt\/clap-a\n {2}\/opt\/clap-b\n {2}\/home\/nobody\/\.clap\n {2}\/usr\/lib\/clap$/m);
+  const declared = defaultPathList('clap', { ...process.env, HOME: '/home/nobody' });
+  assert.ok(declared.split(':').length > 2, 'positive control: the declared CLAP list has the distributions\' folders');
+  assert.ok(run.stdout.endsWith(`CLAP search list (CLAP_PATH, then the declared default; CLAP plugins get no MOD GUI):\n${listed(`/opt/clap-a:/opt/clap-b:${declared}`)}\n`), run.stdout);
+});
+
+test('no declared list: the script stops naming it, and never falls back to a list of its own', () => {
+  const r = rig();
+  const run = r.run(['--check'], null, { OMX_CONTRACT_PATH: join(r.out, 'nowhere') });
+  assert.equal(run.status, 1, run.stdout);
+  assert.match(run.stderr, /omx-modgui-sync: no declared LV2 search list \(omx-panel search-path lv2\)/);
+});
+
+test('search-path --first puts the bundles folder first and once, the declared order after it', () => {
+  const env = { ...process.env, HOME: '/home/nobody' };
+  const cli = (...a) => spawnSync(process.execPath, [join(ROOT, 'dist/bin/omx-panel.mjs'), 'search-path', ...a], { encoding: 'utf8', env });
+  const declared = defaultPathList('lv2', env).split(':');
+  assert.equal(cli('lv2').stdout, `${declared.join(':')}\n`);
+  const local = declared.find((d) => d.startsWith('/usr/local/'));
+  assert.equal(cli('lv2', '--first', local).stdout, `${[local, ...declared.filter((d) => d !== local)].join(':')}\n`);
+  assert.equal(cli('lv2', '--first', '/x').stdout, `${['/x', ...declared].join(':')}\n`);
+  for (const bad of [[], ['vst'], ['lv2', '--first'], ['lv2', '--first', '/a:/b'], ['lv2', 'extra']]) assert.equal(cli(...bad).status, 2, bad.join(' '));
 });
 
 test('--check reads the LV2_PATH the units of the programs that show the GUIs run with, and names the one that lacks the folder', () => {
@@ -284,9 +312,16 @@ test('one unit for the one pass, enabled by default where systemd exists, the ol
 });
 
 test('the pass has triggers of its own, so a failed plugin-qualify sync leaves no host without its panels', () => {
-  const path = readFileSync(join(ROOT, 'systemd/omx-panel-sync.path'), 'utf8');
-  const watched = [...path.matchAll(/^PathChanged=(.*)$/gm)].map((m) => m[1]).sort();
-  assert.deepEqual(watched, ['/usr/lib/clap', '/usr/lib/lv2', '/usr/lib64/clap', '/usr/lib64/lv2', '/usr/local/lib/clap', '/usr/local/lib/lv2'], 'every system plugin directory, LV2 and CLAP');
+  // the unit make install ships: the tree's names no folder (N7), make writes the declared system folders in
+  assert.doesNotMatch(readFileSync(join(ROOT, 'systemd/omx-panel-sync.path'), 'utf8'), /^PathChanged=/m, 'the tree\'s unit writes no folder of its own');
+  const made = spawnSync('make', ['-s', '-C', ROOT, 'build/systemd/omx-panel-sync.path'], { encoding: 'utf8' });
+  assert.equal(made.status, 0, made.stdout + made.stderr);
+  const path = readFileSync(join(ROOT, 'build/systemd/omx-panel-sync.path'), 'utf8');
+  const watched = [...path.matchAll(/^PathChanged=(.*)$/gm)].map((m) => m[1]);
+  const system = (kind) => declaredSearchPath(kind).filter((d) => d.startsWith('/'));
+  assert.deepEqual(watched, [...system('lv2'), ...system('clap')], 'every system folder of the declared LV2 and CLAP lists, in order');
+  assert.ok(watched.includes('/usr/lib/aarch64-linux-gnu/lv2'), 'positive control: the Pi multiarch folder the old hand list lacked');
+  assert.ok(path.indexOf('PathChanged=') < path.indexOf('Unit=omx-panel-sync.service'), 'the folders come before Unit=');
   assert.match(path, /^Unit=omx-panel-sync\.service$/m);
   assert.match(path, /^WantedBy=paths\.target$/m);
   const timer = readFileSync(join(ROOT, 'systemd/omx-panel-sync.timer'), 'utf8');
@@ -301,7 +336,7 @@ test('the pass has triggers of its own, so a failed plugin-qualify sync leaves n
   const make = readFileSync(join(ROOT, 'Makefile'), 'utf8');
   for (const u of ['path', 'timer']) {
     assert.match(spec, new RegExp(`^%\\{_unitdir\\}/omx-panel-sync\\.${u}$`, 'm'), `the rpm ships the ${u}`);
-    assert.ok(make.includes(`systemd/omx-panel-sync.${u}`), `make install ships the ${u}`);
+    assert.ok(make.includes(`systemd/omx-panel-sync.${u} `) || make.includes(`systemd/omx-panel-sync.${u}\n`), `make install ships the ${u}`);
   }
 });
 

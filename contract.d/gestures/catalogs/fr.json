@@ -62,6 +62,60 @@
       "by": "machine",
       "model": "lane-draft",
       "source": "87eb2d1171ef7282ab045ab52ec2fd6406682d516c4ea9cb5d86a015f52623cf"
+    },
+    "GESTURES_WORDS.drag": {
+      "text": "Déplacer la valeur avec le pointeur, par rapport au point de départ du glissement.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "2d8359a5e7b4ed9fd79eecf5aa95afb1d9d51d15e9e2357eae42d41ce6f9d080"
+    },
+    "GESTURES_WORDS.fine": {
+      "text": "Un glissement à 0.3 de la course du glissement.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "37f552387c88b510d5d0b80b8a9287dd31b8435b892e45899621742b73c36713"
+    },
+    "GESTURES_WORDS.step": {
+      "text": "Un pas déclaré, sinon 1% de la course normalisée ; le pas grossier vaut 5 pas. Un cran de molette, un cran d'encodeur et une touche fléchée valent un pas.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "f302b0d37a5aea13a0de763819ed6b7a9b97c5592f0db49a7cd1d0e836612884"
+    },
+    "GESTURES_WORDS.second": {
+      "text": "Le Q d'une poignée, par pincement ou par l'encodeur 3.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "407071a82f2539a961ad0a96cd9893710467f9180cac15968c8207f434026f43"
+    },
+    "GESTURES_WORDS.reset": {
+      "text": "La valeur par défaut déclarée, et rien pour un contrôle qui n'en déclare aucune. La réinitialisation d'une bande porte sur son gain : la fréquence et le Q restent.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "48887f68f901438bfd3a594154c53645a92b17bd0b221eb838718cab9272179d"
+    },
+    "GESTURES_WORDS.more": {
+      "text": "L'éditeur précis ou le menu de la surface. Jamais un changement de valeur.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "9e8eec8c5ae5227c0c3b0880e5a0cf49d6d621fedce748bbe48ebe2b4fe97ad5"
+    },
+    "GESTURES_WORDS.select": {
+      "text": "Sélectionner une barre ou une poignée. Jamais un changement de valeur.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "ba5dfa73ee087d4e2857ab3998df7ecbc99ccbcf3a6bdb2d303b767bd029a67a"
+    },
+    "GESTURES_WORDS.toggle": {
+      "text": "Basculer un interrupteur, au relâchement dans sa cible.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "e2f32707bd9d48ec2ee26b6da63e227a6aeca363c903ca5853b198fb12131046"
+    },
+    "GESTURES_WORDS.paint": {
+      "text": "Un glissement qui quitte la colonne de la barre pressée : chaque barre où entre le pointeur prend sa hauteur, en valeur absolue.",
+      "by": "machine",
+      "model": "lane-draft",
+      "source": "7afdfebbd025bb3febb46e359e425c4c2a07b12f15b94b9f5eca82d6655bf4c6"
     }
   }
 }

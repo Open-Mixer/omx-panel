@@ -177,7 +177,7 @@ test('omx-eq8 as LV2 scans it: each band the words name gets its Q, its type wit
   assert.deepEqual([by.band_q.symbol, by.band_q.inferred], ['b1_q', true]);
   assert.deepEqual([by.band_on.symbol, by.band_on.inferred], ['b1_on', true]);
   assert.equal(by.band_type.symbol, 'b1_type');
-  assert.deepEqual(by.band_type.shapes, ['bell', 'lowshelf', 'highshelf', 'notch', '-', '-']);
+  assert.deepEqual(by.band_type.shapes, ['peaking', 'lowShelf', 'highShelf', 'notch', 'allpass1', 'allpass2']);
   // all eight bands, each at the words' index
   for (const role of ['band_q', 'band_type', 'band_on']) {
     assert.deepEqual(description.roles.filter((r) => r.role === role).map((r) => [r.index, r.symbol]),
@@ -195,7 +195,7 @@ test('omx-eq8 as CLAP scans it (ids, no units, no meanings): the bands are read 
   const band = (i) => Object.fromEntries(description.roles.filter((r) => r.index === i && r.role.startsWith('band_')).map((r) => [r.role, r.symbol]));
   // the scan gives the type no labels, so no shape can be read from it: the band is drawn as the shape of its names, a bell
   assert.deepEqual(band(0), { band_freq: id('Band 1 Frequency'), band_gain: id('Band 1 Gain'), band_q: id('Band 1 Q'), band_on: id('Band 1 On') });
-  assert.equal(description.roles.find((r) => r.role === 'band_freq' && r.index === 0).shape, 'bell');
+  assert.equal(description.roles.find((r) => r.role === 'band_freq' && r.index === 0).shape, 'peaking');
   assert.deepEqual(band(7).band_freq, id('Band 8 Frequency'));
   assert.deepEqual(description.displays.map((x) => x.kind), ['eq_response']);
 });

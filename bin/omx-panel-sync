@@ -24,8 +24,10 @@
 # Where it looks and writes: the generators' variables (the environment, or the
 # unit's EnvironmentFile=/etc/omx/modgui-sync.conf): LV2_PATH, MODGUI_DIR,
 # STATE_DIR, DESCRIPTOR_DIRS, and CLAP_PATH. LV2_PATH unset is MODGUI_DIR
-# first, then plugin-hostd's list, as omx-complement-sync reads it; CLAP_PATH
-# unset is ~/.clap, /usr/lib64/clap and /usr/lib/clap, as omx-clap-scan reads it.
+# first, then the declared default list (plugin-hostd-protocol's domain
+# search-paths, read by `omx-panel search-path lv2`), as omx-complement-sync
+# reads it; CLAP_PATH unset is the declared CLAP list, which omx-panel sync and
+# omx-clap-scan read themselves. No folder list is written here (N7).
 #******************************************************************************
 
 if [ "$#" -ne 0 ]; then
@@ -33,12 +35,18 @@ if [ "$#" -ne 0 ]; then
 	exit 2
 fi
 if [ "$(id -u)" = 0 ]; then
+	# the folder of root's bundles; a user's are in the home
 	default_modgui=/usr/local/lib/lv2
 else
 	default_modgui=$HOME/.lv2
 fi
 MODGUI_DIR=${MODGUI_DIR:-$default_modgui}
-LV2_PATH=${LV2_PATH:-$MODGUI_DIR:/usr/lib64/lv2:/usr/lib/lv2:/usr/local/lib/lv2}
+if [ -z "$LV2_PATH" ]; then
+	LV2_PATH=$(omx-panel search-path lv2 --first "$MODGUI_DIR") || {
+		echo "omx-panel-sync: no declared LV2 search list (omx-panel search-path lv2): install plugin-hostd-protocol-contract or set LV2_PATH" >&2
+		exit 1
+	}
+fi
 export MODGUI_DIR LV2_PATH
 
 failed=()

@@ -34,7 +34,7 @@ import { barsOf } from './bars.mjs';
 import { LOOK_JSON, LOOK_TOKENS, NOT_COLOURS } from './look.mjs';
 import { easyOf } from './easy.mjs';
 import { controlsOfDescriptor, drawnHeads, drawnLines, inferGroupModel, mergedSections, placeMatrix, servedMatrix } from './group-model.mjs';
-import { unitToken as unitTokenOf, basisOf, BarsRefused, NoControls, DISPLAY_OF_GRAPH, EASY_PAGE, keyOf, panelLayout, visibilityRules } from './panel-description.mjs';
+import { unitToken as unitTokenOf, widgetOf, STANDARD_WIDGETS, WIDGETS as DECLARABLE_WIDGETS, basisOf, BarsRefused, NoControls, DISPLAY_OF_GRAPH, EASY_PAGE, keyOf, panelLayout, visibilityRules } from './panel-description.mjs';
 import { canvas, disc, drawText, encodePng, fitText, rgbOf, roundRect, segment, textWidth } from './raster.mjs';
 import { drawingOf, paintScene, renderSvgFilm, sceneAt } from './svg-knob.mjs';
 import { parseTurtle } from './turtle-read.mjs';
@@ -46,14 +46,12 @@ const TOOLS = dirname(fileURLToPath(import.meta.url));
 /** The shared widgets, schema/panel.schema.json's `$defs.widget`: the one list a plugin's schema, this generator
  * and the console name a control's widget from. */
 export const WIDGETS = Object.freeze(JSON.parse(readFileSync(join(TOOLS, '..', 'schema', 'panel.schema.json'), 'utf8')).$defs.widget.enum);
-/** The widgets the MOD GUI draws: the controls a plugin's own parameters take; the others are read-only or a graph. */
-export const DRAWN_WIDGETS = Object.freeze(['knob', 'fader', 'switch', 'selector']);
+/** The widgets the MOD GUI draws: the controls a plugin's own parameters take, the widgets a panel declaration may name for
+ * a control (the panel domain's PANEL_WIDGETS, DECLARABLE_WIDGETS) less `auto`, which names none; the others are read-only
+ * or a graph. */
+export const DRAWN_WIDGETS = Object.freeze(DECLARABLE_WIDGETS.filter((w) => w !== 'auto'));
 export const MODGUI_TTL = 'modgui.ttl';
 export const MODGUI_DIR = 'modgui';
-/** An integer travel with more steps than this is a continuous knob; fewer is a selector. */
-export const MAX_SELECTOR_STEPS = 16;
-/** A count (an integer travel with no unit: bands, voices, stages) may have this many values and stay a selector. */
-export const MAX_COUNT_VALUES = 32;
 /** The face's numbers, tools/look/geometry.json: the file the C renderer (renderer/) reads too. */
 const FACE = JSON.parse(readFileSync(join(TOOLS, 'look', 'geometry.json'), 'utf8'));
 /** The controls of one row of a section; a section with more wraps onto further rows. */
@@ -110,19 +108,6 @@ const TTL_ESCAPES = { '\\': '\\\\', '"': '\\"', '\n': '\\n', '\r': '\\r', '\t': 
 const ttlStr = (s) => `"${String(s).replace(/[\\"\n\r\t]/g, (ch) => TTL_ESCAPES[ch])}"`;
 
 /**
- * The widget a declared parameter takes when its panel names none: a toggle is a switch; a parameter with
- * labelled values (a choice, an enumeration port) or an integer with a few steps is a selector,
- * MOD's own `custom-select` over the port's values; an integer with a wide travel (more than
- * MAX_SELECTOR_STEPS steps, e.g. a time in ms) and every other travel is a knob.
- */
-export function widgetOf(p) {
-  if (p.kind === 'toggle') return 'switch';
-  if (choicesOf(p)) return 'selector';
-  if (p.kind === 'integer' && (p.max - p.min <= MAX_SELECTOR_STEPS || (!p.unit && p.max - p.min + 1 <= MAX_COUNT_VALUES))) return 'selector';
-  return 'knob';
-}
-
-/**
  * Whether `widget` can draw `p`: a switch a toggle; a selector an integer travel (every step an
  * option); a knob or a fader a travel with no labelled values (labels are a selector's) and no toggle.
  */
@@ -132,10 +117,23 @@ export function widgetFits(widget, p) {
   return !choicesOf(p) && p.kind !== 'toggle';
 }
 
-/** The widget a control of `panel` is drawn with: the panel's `widgets` entry, else widgetOf. */
-export function widgetFor(panel, symbol, p) {
+/** The widget descriptor control `c` of `panel` is drawn with, `p` its travel (travelOf): the panel's `widgets` entry, else
+ * the one widget rule, panel-description.mjs's widgetOf, which the description every other surface reads takes it from too.
+ * PRE: `panel` is an object and `symbol` a non-empty string; `c` an object when the panel names no widget for it.
+ * Checked: a TypeError otherwise.
+ * POST: one of the standard widgets (STANDARD_WIDGETS); a named one is one of WIDGETS the MOD GUI draws and the travel
+ * fits. Checked: a widget the rule gives outside STANDARD_WIDGETS is an Error, never handed to the drawing.
+ */
+export function widgetFor(panel, symbol, p, c) {
+  if (panel === null || typeof panel !== 'object') throw new TypeError(`modgui-gen widgetFor: the panel is an object, not ${panel === null ? 'null' : typeof panel}`);
+  if (typeof symbol !== 'string' || symbol === '') throw new TypeError('modgui-gen widgetFor: the symbol is a non-empty string');
   const named = panel.widgets?.[symbol];
-  if (named === undefined) return widgetOf(p);
+  if (named === undefined) {
+    if (c === null || typeof c !== 'object') throw new TypeError(`modgui-gen widgetFor: '${symbol}' names no widget and has no descriptor control`);
+    const { widget } = widgetOf(c);
+    if (!STANDARD_WIDGETS.includes(widget)) throw new Error(`modgui-gen widgetFor: the widget rule gave '${symbol}' '${widget}', none of ${STANDARD_WIDGETS.join(', ')}`);
+    return widget;
+  }
   if (!WIDGETS.includes(named)) throw new Error(`modgui-gen: '${symbol}' names widget '${named}', none of ${WIDGETS.join(', ')}`);
   if (!DRAWN_WIDGETS.includes(named)) throw new Error(`modgui-gen: '${symbol}' names widget '${named}', which the MOD GUI does not draw (it draws ${DRAWN_WIDGETS.join(', ')})`);
   if (!widgetFits(named, p)) throw new Error(`modgui-gen: '${symbol}' cannot be drawn as a ${named}`);
@@ -158,9 +156,10 @@ export class NothingToDraw extends Error {
   code = 'MODGUI_NOTHING_TO_DRAW';
 }
 
-/** The display kinds that are a curve on the face: a frame with the curve's basis word in its caption place. A time_response
- * draws its frame and word; its stems and envelope are the renderer's (omx_panel_view_set_stems) until the twin answers the kind. */
-const CURVES = ['eq_response', 'transfer_curve', 'time_response'];
+/** The display kinds that are a curve on the face, the kinds a section's graph word names (DISPLAY_OF_GRAPH): a frame with the
+ * curve's basis word in its caption place. A time_response draws its frame and word; its stems and envelope are the
+ * renderer's (omx_panel_view_set_stems) until the twin answers the kind. */
+const CURVES = Object.freeze([...new Set(Object.values(DISPLAY_OF_GRAPH))]);
 
 /**
  * The curve function of omx-dsp, `@openmixer/omx-dsp`: its WebAssembly module (`loadCurve`, async) loaded once, here, so the
@@ -357,8 +356,16 @@ export function shapeDeclared(declared, tier, where) {
 }
 
 /** The panel of a descriptor, resolved: each section with its controls, each control its descriptor control's
- * symbol, name and travel. `stem` names the files. */
-export function resolvePanel(descriptor, { panel: declared, stem, easyFirst: wantEasyFirst = false, tier = DEFAULT_TIER }) {
+ * symbol, name and travel. `stem` names the files.
+ * PRE: `descriptor` is an object and `stem` a non-empty string. Checked: a TypeError otherwise.
+ * POST: `{ uri, stem, name, brand, family, sections, meters, words, skipped }`, `sections` and `meters` arrays and `stem`
+ * the one given. Checked before it is returned: an Error otherwise.
+ */
+export function resolvePanel(descriptor, opts) {
+  if (descriptor === null || typeof descriptor !== 'object') throw new TypeError('modgui-gen resolvePanel: the descriptor is an object');
+  if (typeof opts?.stem !== 'string' || opts.stem === '') throw new TypeError('modgui-gen resolvePanel: the stem is a non-empty string');
+  let { panel: declared } = opts;
+  const { stem, easyFirst: wantEasyFirst = false, tier = DEFAULT_TIER } = opts;
   const plugin = descriptor.plugin ?? {};
   const uri = plugin.format === 'lv2' ? plugin.id : plugin.uri;
   if (!uri) throw new Error(`modgui-gen: '${plugin.id}' states no LV2 URI; a MOD GUI belongs to an LV2 bundle`);
@@ -403,7 +410,7 @@ export function resolvePanel(descriptor, { panel: declared, stem, easyFirst: wan
       }
       const q = travelOf(c);
       if (!q) throw new Error(`modgui-gen: '${symbol}' is not a declared control input with a travel`);
-      const widget = widgetFor(panel, symbol, q);
+      const widget = widgetFor(panel, symbol, q, c);
       return { symbol, name: c.name, widget, min: q.min, max: q.max, def: q.def, unit: unitSymbolOf(c.travel?.unit), ...(widget === 'selector' ? { options: optionsOf(q), span: selectorSpan(optionsOf(q)) } : {}), ...(shaped?.bands[symbol] ? { band: shaped.bands[symbol] } : {}), ...shownBy(symbol) };
     }),
   })).filter((s, i) => s.controls.length > 0 || panel.sections[i].controls.length === 0);
@@ -450,6 +457,7 @@ export function resolvePanel(descriptor, { panel: declared, stem, easyFirst: wan
       });
     }
   }
+  if (!Array.isArray(sections) || !Array.isArray(meters)) throw new Error(`modgui-gen resolvePanel: '${stem}' resolved to no sections and meters of its own`);
   return { uri, stem, name: plugin.name, brand: plugin.vendor || plugin.name || stem, family: panel.family, sections, meters, words, skipped };
 }
 
@@ -952,8 +960,18 @@ export function labelSizeOf(name, width, looks = labelLooks()) {
   return LABEL_SIZES[LABEL_SIZES.length - 1];
 }
 
-/** The icon template, in MOD's documented format: every section and every control, laid out. */
+/**
+ * The icon template, in MOD's documented format: every section and every control, laid out.
+ *
+ * PRE: `lay` is `layout(panel)` (its `sections` an array), `source` the file the panel was generated from, and `lookName`
+ * one of LOOKS. Checked: a layout with no sections, or a look the stylesheet does not carry (a class no look styles), is
+ * an Error naming it.
+ * POST: the Mustache template string: one root `omx-pedal` wearing `omx-look-<lookName>`, every section and control of
+ * `lay` at its place, the meters band when `lay.band` stands, the look switch over every look and MOD's jack roles.
+ */
 export function emitTemplate(panel, lay, source, lookName = DEFAULT_LOOK) {
+  if (!Array.isArray(lay?.sections)) throw new Error('emitTemplate: the layout has no sections: pass layout(panel)');
+  if (!LOOKS.includes(lookName)) throw new Error(`emitTemplate: look '${lookName}' is none of ${LOOKS.join(', ')}`);
   const g = GEOMETRY;
   const looks = labelLooks();
   const lbl = (k) => { const z = labelSizeOf(k.bar ?? k.name, (k.span ?? 1) * g.cellW, looks); return z === LABEL_SIZES[0] ? '' : ` omx-lbl-${z}`; };
@@ -1006,7 +1024,7 @@ ${s.displays.map((dsp, m) => `            <div class="omx-curve" data-kind="${ds
         </div>`).join('\n') + (lay.band ? `
         <div class="omx-section omx-meters" style="left:${lay.band.x}px;top:${lay.band.y}px;width:${lay.band.w}px;height:${lay.band.h}px">
             <h2 class="omx-section-title">${esc(lay.band.title)}</h2>
-${lay.band.meters.map((m, i) => { const f = vuFaces(lay.band)[i], rev = VU.reversed[m.kind] === true, kind = VU.tauMs[m.kind] === undefined ? 'level' : m.kind; return `            <div class="omx-vu" data-vu data-vu-symbol="${m.symbol}" data-kind="${m.kind}" data-min="${m.min}" data-max="${m.max}" data-angle-min="${VU.angleMin}" data-angle-max="${VU.angleMax}" data-tau="${VU.tauMs[kind]}" data-step="${VU.stepMs}" data-reversed="${rev ? 1 : 0}" data-clip="${m.clip ? 1 : 0}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px"><div class="omx-vu-zone"></div><span class="omx-vu-caption">${esc(meterCaption(m))}</span>${m.clip ? '<span class="omx-vu-clip"></span>' : ''}<div class="omx-vu-needle" style="transform:rotate(${rev ? VU.angleMax : VU.angleMin}deg)"></div><div class="omx-vu-pivot"></div></div>`; }).join('\n')}
+${lay.band.meters.map((m, i) => { const f = vuFaces(lay.band)[i], rev = VU.reversed[m.kind] === true; return `            <div class="omx-vu" data-vu data-vu-symbol="${m.symbol}" data-kind="${m.kind}" data-min="${m.min}" data-max="${m.max}" data-angle-min="${VU.angleMin}" data-angle-max="${VU.angleMax}" data-tau="${VU.tauMs}" data-step="${VU.stepMs}" data-reversed="${rev ? 1 : 0}" data-clip="${m.clip ? 1 : 0}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px"><div class="omx-vu-zone"></div><span class="omx-vu-caption">${esc(meterCaption(m))}</span>${m.clip ? '<span class="omx-vu-clip"></span>' : ''}<div class="omx-vu-needle" style="transform:rotate(${rev ? VU.angleMax : VU.angleMin}deg)"></div><div class="omx-vu-pivot"></div></div>`; }).join('\n')}
 ${lay.band.meters.map((m, row) => `            <div class="omx-meter-frame" data-symbol="${m.symbol}" data-min="${m.min}" data-max="${m.max}" data-unit="${esc(m.unit)}" data-clip="${m.clip ? 1 : 0}" data-held="${m.held ? 1 : 0}" style="left:${g.sectionPad}px;top:${g.sectionTitleH + row * (g.meterH + g.meterGap)}px;width:${lay.band.w - 2 * g.sectionPad}px;height:${g.meterH}px"><span class="omx-meter-caption">${esc(meterCaption(m))}</span>${m.clip ? '<span class="omx-meter-clip"></span>' : ''}</div>`).join('\n')}
         </div>` : '');
   const jacks = (dir) => ['audio', 'midi', 'cv'].map((kind) => `        {{#effect.ports.${kind}.${dir}}}

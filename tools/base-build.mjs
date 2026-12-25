@@ -21,6 +21,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { deriveEntry, madeBy, PluginRefusal, storeCommand } from './describe-plugin.mjs';
 import { readInstalledBundle } from './lv2-complement.mjs';
+import { addressFormats } from './vocabulary.mjs';
 
 const COMMIT = /^[0-9a-f]{40}$/;
 
@@ -51,16 +52,25 @@ function inputDirs(inDir) {
   });
 }
 
-/** A set file's members as [format, uri] pairs; a set that names nothing is refused. */
+/**
+ * A set file's members as [format, uri] pairs: a member names its plugin under a format word of plugin-db's
+ * PLUGIN_DB_ADDRESS_FORMATS (vocabulary.addressFormats), one pair per format it names.
+ * PRE: `file` is the path of a set file. Checked: a TypeError otherwise; a file that cannot be read or parsed is a
+ * PluginRefusal naming it.
+ * POST: at least one pair, each a format word of the list and a string; a set naming no plugin is a PluginRefusal
+ * (`base-incomplete`), never an empty list. Checked.
+ */
 function setKeys(file) {
+  if (typeof file !== 'string' || file === '') throw new TypeError('base-build setKeys: file is the path of a set file');
   let set;
   try {
     set = JSON.parse(readFileSync(file, 'utf8'));
   } catch (e) {
     throw new PluginRefusal(`the set ${file} cannot be read: ${e.message}`);
   }
-  const keys = (Array.isArray(set?.plugins) ? set.plugins : []).flatMap((p) => ['lv2', 'clap'].filter((f) => typeof p?.[f] === 'string').map((f) => [f, p[f]]));
+  const keys = (Array.isArray(set?.plugins) ? set.plugins : []).flatMap((p) => addressFormats().filter((f) => typeof p?.[f] === 'string').map((f) => [f, p[f]]));
   if (keys.length === 0) throw new PluginRefusal(`the set ${file} names no plugin: an empty set is no reference set`, 'base-incomplete');
+  if (!keys.every(([f, uri]) => addressFormats().includes(f) && typeof uri === 'string')) throw new Error(`base-build setKeys: a member of ${file} is not a format word and a plugin`);
   return keys;
 }
 

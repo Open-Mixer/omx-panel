@@ -13,6 +13,7 @@
  * without deriving. The tree's own base holds every omx-plugin, LV2 and CLAP.
  */
 import assert from 'node:assert/strict';
+import { clapAddress } from '@openmixer/plugin-hostd-protocol/identity';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -152,7 +153,7 @@ test('sabotage: no inputs, the set held: the build is refused base-incomplete na
   assert.equal(r.status, 1, r.stdout);
   assert.match(r.stderr, /base-incomplete: 2 of the sets' keys/);
   assert.match(r.stderr, new RegExp(`lv2:${TRIPLE} \\(no input\\)`));
-  assert.match(r.stderr, new RegExp(`clap:${COMP.plugin.id.replace(/\./g, '\\.')} \\(no input\\)`));
+  assert.match(r.stderr, new RegExp(`${COMP.plugin.format}:${COMP.plugin.id.replace(/\./g, '\\.')} \\(no input\\)`));
   assert.equal(existsSync(f), false, 'no incomplete base is left to be packaged');
 });
 
@@ -170,7 +171,7 @@ test('sabotage: an input whose descriptor has no controls is named: no descripti
   writeFileSync(join(w.in, 'omx-comp', 'descriptor.json'), JSON.stringify({ ...COMP, controls: [] }));
   const r = base(w, join(w.d, 'out', 'panel.sqlite'), ['--set', setFile(w, FIXTURE_SET)]);
   assert.equal(r.status, 1, r.stdout);
-  assert.match(r.stderr, new RegExp(`clap:${COMP.plugin.id.replace(/\./g, '\\.')} \\((refused [a-z.-]+|no controls)\\)`));
+  assert.match(r.stderr, new RegExp(`${COMP.plugin.format}:${COMP.plugin.id.replace(/\./g, '\\.')} \\((refused [a-z.-]+|no controls)\\)`));
   assert.doesNotMatch(r.stderr, /lv2:/, 'the LV2 input is held');
 });
 
@@ -224,7 +225,7 @@ test('base-inputs writes a set\'s inputs from the set as installed, and a host w
   assert.equal(b.status, 0, b.stderr + b.stdout);
   // the host: the set installed where base-inputs read it, the built base as its base, no other layer yet
   const host = { PATH: s.PATH, LV2_PATH: s.lv2, OMX_PANEL_STORE_BASE: out, OMX_PANEL_STORE_SYSTEM: join(s.d, 'host', 'system.sqlite'), OMX_PANEL_STORE_USER: join(s.d, 'host', 'user.sqlite') };
-  for (const target of [`lv2:${TRIPLE}`, `clap:${s.clap.path}#${COMP.plugin.id}`]) {
+  for (const target of [`lv2:${TRIPLE}`, clapAddress(s.clap.path, COMP.plugin.id)]) {
     const d = omxPanel(s, ['describe', '--plugin', target, '--store'], host);
     assert.equal(d.status, 0, d.stderr);
     const answer = JSON.parse(d.stdout);

@@ -20,6 +20,9 @@ import { treeGrep } from './tree-grep.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PD = join(ROOT, 'dist/tools/panel-description.mjs');
+/** This tree's own domains (the panel domain it reads), ahead of the installed ones: a child given an OMX_CONTRACT_PATH of
+ * the installed directories would otherwise open the installed panel domain, older than the tree's. */
+const TREE_DOMAINS = join(ROOT, 'contract.d');
 const paramDir = () => contractDirs().find((d) => existsSync(join(d, 'param/param.json')));
 const ids = () => JSON.parse(readFileSync(join(paramDir(), 'param/param.json'), 'utf8')).components.schemas.PARAM_UNITS.oneOf.map((w) => w.const);
 
@@ -65,7 +68,7 @@ test('(c) a param domain with no dBu: a dBu unit has no id and a read-only dBu c
   const doc = JSON.parse(readFileSync(f, 'utf8'));
   doc.components.schemas.PARAM_UNITS.oneOf = doc.components.schemas.PARAM_UNITS.oneOf.filter((w) => w.const !== 'dBu');
   writeFileSync(f, JSON.stringify(doc, null, 2));
-  assert.deepEqual(answers(['dBu'], { OMX_CONTRACT_PATH: [dir, ...contractDirs()].join(':') }), [[null, 'display']]);
+  assert.deepEqual(answers(['dBu'], { OMX_CONTRACT_PATH: [dir, TREE_DOMAINS, ...contractDirs()].join(':') }), [[null, 'display']]);
 });
 
 const HOSTD_NAMES = /PLUGIN_HOSTD_LV2_MAP|PLUGIN_HOSTD_TABLES|plugin-hostd-contract/;
@@ -117,7 +120,7 @@ test('(c) omx-contract\'s served set decides: a PARAM_UNITS_CLAP_ENCODED with no
   served.oneOf = served.oneOf.filter((w) => w.const !== 'LUFS').map((w, i) => ({ ...w, 'x-code': i }));
   mkdirSync(join(dir, 'param'), { recursive: true });
   writeFileSync(join(dir, 'param/param.json'), JSON.stringify(doc));
-  assert.deepEqual(answers(['LUFS', 'dB'], { OMX_CONTRACT_PATH: [dir, ...contractDirs()].join(':') }).map(([id]) => id), [null, 'dB']);
+  assert.deepEqual(answers(['LUFS', 'dB'], { OMX_CONTRACT_PATH: [dir, TREE_DOMAINS, ...contractDirs()].join(':') }).map(([id]) => id), [null, 'dB']);
 });
 
 // Owner ruling 2026-11-23 (units keep standard symbols only; a non-standard spelling is a bug at its source): a unit id is

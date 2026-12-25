@@ -47,7 +47,7 @@ const dialFor = (p, kind) => p.dials.find((d) => d.getAttribute('data-kind') ===
 
 test('the declaration holds the sweep, the zone and the ballistics once', () => {
   assert.ok(VU, 'tools/look/geometry.json declares no vu');
-  assert.equal(VU.tauMs.level, 300);
+  assert.equal(VU.tauMs, 300, 'one integration for every kind: a needle is a VU, 300 ms');
   assert.equal(VU.reversed['gain-reduction'], true);
   assert.ok(VU.angleMin < 0 && VU.angleMax > 0);
 });

@@ -117,7 +117,7 @@ test('an LSP-shaped EQ with the declared class is an eq from inferred bands: fre
   assert.deepEqual(r('band_freq', 2), { role: 'band_freq', index: 2, symbol: 'f_2', unit: 'Hz', inferred: true });
   assert.deepEqual(r('band_gain', 2), { role: 'band_gain', index: 2, symbol: 'g_2', unit: 'coef', inferred: true });
   assert.deepEqual(r('band_q', 2), { role: 'band_q', index: 2, symbol: 'w_2', unit: 'oct', inferred: true });
-  assert.deepEqual(r('band_type', 2).shapes, ['off', 'bell', 'highshelf', 'lowshelf']);
+  assert.deepEqual(r('band_type', 2).shapes, ['off', 'peaking', 'highShelf', 'lowShelf']);
   assert.ok(description.roles.every((x) => x.inferred === true));
   assert.deepEqual(description.displays.map((d) => [d.kind, d.basis]), [['eq_response', 'modelled']]);
 });
@@ -189,8 +189,8 @@ test('a band whose shape no parameter selects carries it on band_freq; a high-pa
   const v = inferBands(controls);
   assert.equal(v.outcome, 'inferred');
   assert.deepEqual(v.roles.filter((r) => r.symbol === 'hp_f').map((r) => r.role), ['hpf_freq']);
-  assert.equal(v.roles.find((r) => r.symbol === 'ls_f').shape, 'lowshelf');
-  assert.equal(v.roles.find((r) => r.symbol === 'f1').shape, 'bell');
+  assert.equal(v.roles.find((r) => r.symbol === 'ls_f').shape, 'lowShelf');
+  assert.equal(v.roles.find((r) => r.symbol === 'f1').shape, 'peaking');
 });
 test('a control with a meaning is not read by the inference: a band stands on the controls the descriptor leaves unnamed', () => {
   const freq = named(travel('Freq 1', 'frequency', { min: 20, max: 20000, unit: 'Hz' }), 'f1');
@@ -203,11 +203,11 @@ test('a declared band_type role names the shape of each choice value from the ch
   const d = eqDescriptor(undefined, 1);
   const panel = { family: 'eq', sections: [{ key: 'eq', label: 'EQ', controls: ['f_0', 'g_0', 'w_0', 'ft_0'] }], roles: { band_freq: ['f_0'], band_gain: ['g_0'], band_type: ['ft_0'] } };
   const role = panelLayout({ ...d, controls: d.controls.map((c) => ({ ...c, meaning: c.symbol === 'f_0' ? 'frequency' : c.symbol === 'g_0' ? 'gain' : undefined })) }, { panel }).roles.find((r) => r.role === 'band_type');
-  assert.deepEqual(role.shapes, ['off', 'bell', 'highshelf', 'lowshelf']);
+  assert.deepEqual(role.shapes, ['off', 'peaking', 'highShelf', 'lowShelf']);
   assert.equal(role.inferred, undefined);
 });
 test('shapes: one word per choice value from 0, "-" for a label that is none', () => {
-  assert.deepEqual(shapesOf({ ...FT, labels: ['Off', 'Peak', 'Weird', 'Notch'] }), ['off', 'bell', '-', 'notch']);
+  assert.deepEqual(shapesOf({ ...FT, labels: ['Off', 'Peak', 'Weird', 'Notch'] }), ['off', 'peaking', '-', 'notch']);
   assert.equal(shapesOf({ ...FT, labels: ['A', 'B', 'C', 'D'] }), undefined);
 });
 

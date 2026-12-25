@@ -87,6 +87,18 @@ export function panelDomainDirs() {
 /** The words of a panel domain item (`PANEL_FAMILIES` ...), in code order, opened with omx-contract's domain loader. */
 export const panelWords = (item) => openDomainAt(panelDomainDirs(), 'panel').words(item).map((w) => w.word);
 
+/** The value of a panel domain scalar item (`PANEL_SELECTOR_MAX_STEPS` ...), opened with omx-contract's domain loader: a
+ * number a rule reads is a declaration of the domain, never a literal of the rule.
+ * PRE: `item` is a non-empty string. Checked: a TypeError otherwise (the loader refuses an item the domain lacks).
+ * POST: a finite number. Checked: an Error naming the item otherwise.
+ */
+export function panelScalar(item) {
+  if (typeof item !== 'string' || item === '') throw new TypeError('vocabulary panelScalar: the item is a non-empty name');
+  const value = openDomainAt(panelDomainDirs(), 'panel').scalar(item).value;
+  if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`vocabulary panelScalar: ${item} is no finite number (${JSON.stringify(value)})`);
+  return value;
+}
+
 /** omx-contract's own data directory: its pkg-config `datadir`, else the default. */
 export function contractDataDir() {
   return pkgVariable('omx-contract', 'datadir') ?? DEFAULT_DATADIR;
@@ -101,22 +113,6 @@ const once = (read) => {
 export function contractSchemaFile() {
   return process.env.OMX_CONTRACT_SCHEMA || join(contractDataDir(), 'omx-contract.schema.json');
 }
-
-/** The words a descriptor meter control's `measurement` may carry, read from omx-contract's installed schema (every
- * `measurement` enum in it, which it names once), in its order: the level words and `gain-reduction`. What the contract
- * serves is the list (operator ruling 2026-12-04: `rms`, `vu` and `ppm` joined it in omx-contract 0.29.0). */
-export const meterMeasurements = once(() => {
-  const file = contractSchemaFile();
-  if (!existsSync(file)) throw new Error(`vocabulary: omx-contract's schema is not installed (${file}): install omx-contract-data, or name the file in $OMX_CONTRACT_SCHEMA`);
-  const found = [];
-  (function walk(n) {
-    if (Array.isArray(n)) return n.forEach(walk);
-    if (n && typeof n === 'object') for (const [k, v] of Object.entries(n)) { if (k === 'measurement' && Array.isArray(v?.enum)) found.push(v.enum); else walk(v); }
-  })(JSON.parse(readFileSync(file, 'utf8')));
-  if (found.length === 0) throw new Error(`vocabulary: ${file} declares no meter measurement enum`);
-  for (const e of found) if (JSON.stringify(e) !== JSON.stringify(found[0])) throw new Error(`vocabulary: ${file} names its meter measurements more than once, and differently`);
-  return Object.freeze([...found[0]]);
-});
 
 /** The descriptor's closed list of meanings, `unknown` aside: omx-contract's schema, `$defs.meaning`. */
 export const meanings = once(() => {
@@ -187,6 +183,80 @@ export function paramDomainFile() {
   return contractDirs().map((d) => join(d, 'param', 'param.json')).find((f) => existsSync(f));
 }
 
+/**
+ * The filter responses, PARAM_FILTER_RESPONSES of omx-contract's param domain, in code order: the ONE EQ band-shape word
+ * list (owner ruling 2026-12-21, audit N3), the words a band's `shape` and a band-type role's `shapes` are spelled in.
+ * PRE: omx-contract-data is installed in a contract directory (an absent domain or item throws, naming it).
+ * POST: returns the words read once per process; the document is not written.
+ */
+export const filterResponses = once(() => {
+  const file = paramDomainFile();
+  if (!file) throw new Error(`vocabulary: omx-contract's param domain (param/param.json) is not installed in ${contractDirs().join(':')}: install omx-contract-data`);
+  const words = JSON.parse(readFileSync(file, 'utf8'))?.components?.schemas?.PARAM_FILTER_RESPONSES?.oneOf;
+  if (!Array.isArray(words)) throw new Error(`vocabulary: ${file} declares no PARAM_FILTER_RESPONSES`);
+  return words.map((w) => w.const);
+});
+
+/**
+ * A band shape as omx-contract spells it.
+ * PRE: `word` is a string.
+ * POST: returns `word` when PARAM_FILTER_RESPONSES holds it; throws an Error naming it otherwise (`bell`, `lowshelf`):
+ * a shape this package writes is the item's word, never a spelling of its own.
+ */
+export function filterResponse(word) {
+  if (typeof word !== 'string') throw new TypeError('filterResponse: word is a string');
+  if (!filterResponses().includes(word)) throw new Error(`vocabulary: '${word}' is no word of PARAM_FILTER_RESPONSES (${filterResponses().join(', ')}): a band shape is spelled as omx-contract spells it`);
+  return word;
+}
+
+/**
+ * omx-contract's meter domain document, `<contractdir>/meter/meter.json`, from the first contract directory holding it.
+ * PRE: none (the contract directories are `$OMX_CONTRACT_PATH`, else omx-contract's `contractdir`; none need exist).
+ * POST: the path of the first `<dir>/meter/meter.json` that exists, in the directories' order, and it is a file (one
+ * that is a directory is an Error, never handed on as the domain); undefined when none exists. Nothing is written.
+ */
+export function meterDomainFile() {
+  const file = contractDirs().map((d) => join(d, 'meter', 'meter.json')).find((f) => existsSync(f));
+  if (file !== undefined && !statSync(file).isFile()) throw new Error(`vocabulary: ${file} is no file: the meter domain is a document`);
+  return file;
+}
+
+/**
+ * The meter measurements, METER_MEASUREMENTS of omx-contract's meter domain (the ONE meter word list, operator ruling
+ * 2026-12-04), in code order, each `{ word, kind, unit }`: the kind its METER_KINDS group, the unit the standard id
+ * (PARAM_UNITS) its `x-unit` names, undefined when the word states none. omx-panel spells none of them.
+ * PRE: omx-contract-data from 0.28.0 is installed in a contract directory (an absent domain or item throws, naming it).
+ * POST: returns the words read once per process; the document is not written.
+ */
+export const meterMeasurements = once(() => {
+  const file = meterDomainFile();
+  if (!file) throw new Error(`vocabulary: omx-contract's meter domain (meter/meter.json) is not installed in ${contractDirs().join(':')}: install omx-contract-data 0.28.0 or later`);
+  const words = JSON.parse(readFileSync(file, 'utf8'))?.components?.schemas?.METER_MEASUREMENTS?.oneOf;
+  if (!Array.isArray(words)) throw new Error(`vocabulary: ${file} declares no METER_MEASUREMENTS`);
+  return words.map((w) => ({ word: w.const, kind: w['x-group'], unit: typeof w['x-unit'] === 'string' ? w['x-unit'] : undefined }));
+});
+
+/**
+ * The dimensions the meters measure in: the `x-dimension` (PARAM_UNITS) of each unit a METER_MEASUREMENTS word states,
+ * once each, in the measurements' order. A read-only travel in one of them is drawn as a level meter
+ * (tools/panel-description.mjs), so no list of dimensions is kept there.
+ * PRE: the meter and param domains are installed ({@link meterMeasurements} and {@link standardUnits} throw, naming
+ * them, when they are not); every unit a measurement states is a PARAM_UNITS id with a dimension. Checked: a unit the
+ * param domain lacks, or one with no dimension, is an Error naming the measurement, never dropped.
+ * POST: returns at least one dimension word, each once; the documents are not written.
+ */
+export const meterDimensions = once(() => {
+  const out = [];
+  for (const m of meterMeasurements()) {
+    if (m.unit === undefined) continue;
+    const dimension = standardUnits().get(m.unit)?.dimension;
+    if (typeof dimension !== 'string' || dimension === '') throw new Error(`vocabulary: METER_MEASUREMENTS '${m.word}' is in '${m.unit}', which PARAM_UNITS gives no dimension`);
+    if (!out.includes(dimension)) out.push(dimension);
+  }
+  if (out.length === 0) throw new Error('vocabulary: no METER_MEASUREMENTS word states a unit: the meters measure in no dimension');
+  return Object.freeze(out);
+});
+
 /** The standard units, PARAM_UNITS of omx-contract's param domain, keyed by id (each word's const): `Map<id, { symbol, dimension }>`. */
 export const standardUnits = once(() => {
   const file = paramDomainFile();
@@ -211,6 +281,21 @@ export const lv2UnitIds = once(() => {
   return new Map(words.flatMap((w) => (w['x-from'] ?? []).filter((f) => typeof f['x-term'] === 'string').map((f) => [f['x-term'], w.const])));
 });
 
+/**
+ * plugin-db's address formats, PLUGIN_DB_ADDRESS_FORMATS of its plugin-db domain (`<contractdir>/plugin-db/plugin-db.json`):
+ * the format word a plugin address starts with, the one list a `--format`, a set file's keys and a descriptor's `format`
+ * are judged by. omx-panel spells none of them.
+ * PRE: plugin-db-contract is installed in a contract directory (an absent domain or item throws, naming it).
+ * POST: returns the words in code order, at least one, read once per process; the document is not written.
+ */
+export const addressFormats = once(() => {
+  const file = contractDirs().map((d) => join(d, 'plugin-db', 'plugin-db.json')).find((f) => existsSync(f));
+  if (!file) throw new Error(`vocabulary: plugin-db's plugin-db domain (plugin-db/plugin-db.json) is not installed in ${contractDirs().join(':')}: install plugin-db-contract`);
+  const words = JSON.parse(readFileSync(file, 'utf8'))?.components?.schemas?.PLUGIN_DB_ADDRESS_FORMATS?.oneOf;
+  if (!Array.isArray(words) || words.length === 0 || !words.every((w) => typeof w?.const === 'string')) throw new Error(`vocabulary: ${file} declares no PLUGIN_DB_ADDRESS_FORMATS words`);
+  return Object.freeze(words.map((w) => w.const));
+});
+
 /** The display spelling of a unit, what a face shows a person: its standard id's `x-symbol` (`percent` -> `%`, `none` ->
  * ``), or the unit as written when PARAM_UNITS holds no such id (a scanned plugin's own text). */
 export const unitSymbolOf = (unit) => standardUnits().get(unit)?.symbol ?? unit ?? '';
@@ -219,8 +304,19 @@ export const unitSymbolOf = (unit) => standardUnits().get(unit)?.symbol ?? unit 
  * no unit of its own (a toggle, a choice) is read in. */
 export const noUnitId = () => [...standardUnits()].find(([, u]) => u.symbol === '')?.[0];
 
-/** The ids of the standard units of `dimensions` (`['gain', 'level', 'loudness']` -> dB, dBFS, LUFS, dBTP, dBu, LU). */
-export const unitsOfDimensions = (dimensions) => [...standardUnits()].filter(([, u]) => dimensions.includes(u.dimension)).map(([id]) => id);
+/**
+ * The ids of the standard units of `dimensions`, a list of PARAM_UNIT_DIMENSIONS words (the meters' dimensions,
+ * {@link meterDimensions}, give dB, dBFS, LUFS, dBTP, dBu, LU).
+ * PRE: `dimensions` is a list of words (strings). Checked: a TypeError otherwise.
+ * POST: the ids of PARAM_UNITS whose `x-dimension` is one of them, in the item's order, each once; empty when none is.
+ * Checked.
+ */
+export function unitsOfDimensions(dimensions) {
+  if (!Array.isArray(dimensions) || !dimensions.every((d) => typeof d === 'string')) throw new TypeError('vocabulary unitsOfDimensions: dimensions is a list of words');
+  const ids = [...standardUnits()].filter(([, u]) => dimensions.includes(u.dimension)).map(([id]) => id);
+  if (new Set(ids).size !== ids.length || !ids.every((id) => dimensions.includes(standardUnits().get(id).dimension))) throw new Error('vocabulary unitsOfDimensions: an id outside the dimensions asked, or one twice');
+  return ids;
+}
 
 /** The units the param-contract extension serves are omx-contract's (V23d, P2): PARAM_UNITS_CLAP_ENCODED of its param
  * domain, a words item whose words are the standard ids org.openmixer.param-contract/1 encodes. */

@@ -19,6 +19,7 @@
 #include <string.h>
 
 #include "gesture.h"
+#include "gesture_rows.h"
 #include "gesture_words.h"
 #include <omx-panel/gesture.h>
 
@@ -30,7 +31,10 @@ const char *const GE_INPUT_NAMES[IN_COUNT + 1] = {"tap", "doubleTap", "longPress
                                                   "detentCoarse", "encoder3", "arrow", "arrowCoarse", "arrowSecond", "backspace", "pinch", "sweep", NULL};
 static const char *const WORD_NAMES[] = {OMX_PANEL_WORD_NAMES};
 #define NWORDS (OMX_PANEL_WORD_LAST + 1)
-static const char *const ROW_NAMES[GE_ROWS] = {"knob", "fader", "switch", "selector", "meter", "display", "curve", "xy", "bar", "handle"};
+/* the rows' names: each standard widget's word at its code (gesture_rows.h, rendered from the panel domain, as omx-panel/codes.h
+ * is), then this engine's own two rows; no widget word is typed here */
+static const char *const ROW_NAMES[GE_ROWS] = {OMX_PANEL_ROW_WIDGET_NAMES, [GE_ROW_BAR] = "bar", [GE_ROW_HANDLE] = "handle"};
+_Static_assert(OMX_PANEL_ROW_WIDGET_COUNT == OMX_PANEL_STANDARD_WIDGETS_COUNT, "gesture_rows.h names every standard widget of omx-panel/codes.h: regenerate both from the panel domain");
 
 enum { TM_LONG_PRESS, TM_DOUBLE_TAP, TM_PALM_GUARD, TM_SAFETY_HOLD, TM_CLAIM, TM_COUNT };
 static const char *const TIMING_NAMES[TM_COUNT] = {"longPressMs", "doubleTapMs", "palmGuardMs", "safetyHoldMs", "claimMs"};

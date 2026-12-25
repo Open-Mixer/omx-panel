@@ -71,8 +71,8 @@ execFileSync(esbuild, [entry, '--bundle', '--format=esm', '--platform=node', `--
   cwd: join(om, 'packages', 'web-ui'), stdio: ['ignore', 'inherit', 'inherit'],
 });
 const { scene } = await import(pathToFileURL(bundle).href);
-const fmx = 20000;
-const { s, window } = scene(BANDS, CURVE, fmx);
+const F_MAX = 20000;
+const { s, window } = scene(BANDS, CURVE, F_MAX);
 
 // what the parity reads, in plot fractions: the dB graticule's rows, the trace, the area's outline, the clip ticks' x, the curve
 const lines = s.prims.filter((p) => p.kind === 'line');
@@ -82,14 +82,14 @@ const curve = lines.find((p) => p.dash);
 const area = s.prims.find((p) => p.kind === 'area');
 const ticks = s.prims.filter((p) => p.kind === 'rect' && p.h === 4);
 // BOTH, as the console draws it: POST filled and PRE its dim reference line; with the delta, a quad per pair of bands
-const both = scene(BANDS, CURVE, fmx, { pre: PRE, showPre: true, showPost: true, dimPre: true }).s;
-const delta = scene(BANDS, CURVE, fmx, { pre: PRE, showPre: true, showPost: true, dimPre: true, deltaOn: true }).s;
+const both = scene(BANDS, CURVE, F_MAX, { pre: PRE, showPre: true, showPost: true, dimPre: true }).s;
+const delta = scene(BANDS, CURVE, F_MAX, { pre: PRE, showPre: true, showPost: true, dimPre: true, deltaOn: true }).s;
 const preTrace = both.prims.find((p) => p.kind === 'line' && p.width === 1 && p.pts.length === PRE.length);
 const quads = delta.prims.filter((p) => p.kind === 'quad');
 const fixture = {
   source: { scene: "the console's RTA scene builder", commit,
     mode: 'line', meterColour: true, tilt: 0, eqCurve: 'on' },
-  window: { ...window, fMax: fmx },
+  window: { ...window, fMax: F_MAX },
   input: { bands: BANDS, curve: CURVE, pre: PRE },
   graticule: horizontal.map((p) => p.pts[0].y),
   trace: trace.pts,

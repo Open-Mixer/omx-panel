@@ -16,6 +16,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <omx-panel/codes.h>
 #include <omx-panel/render.h>
 
 typedef struct ge_engine ge_engine;
@@ -25,8 +26,10 @@ typedef struct ge_engine ge_engine;
 
 typedef enum { GE_SINGLE, GE_BAR, GE_HANDLE } ge_kind_t;
 
-/* The rows of the declared table, in the order the file's table names them. */
-enum { GE_ROW_KNOB, GE_ROW_FADER, GE_ROW_SWITCH, GE_ROW_SELECTOR, GE_ROW_METER, GE_ROW_DISPLAY, GE_ROW_CURVE, GE_ROW_XY, GE_ROW_BAR, GE_ROW_HANDLE, GE_ROWS };
+/* The rows of the declared table: a standard widget's row is its code in the panel domain (PANEL_STANDARD_WIDGETS, rendered
+ * into omx-panel/codes.h; view.h's W_<WIDGET> is the same number), then the bar and the handle rows, which are no widget of
+ * the domain. The rows' names are gesture.c's ROW_NAMES, the widgets' from the rendered gesture_rows.h. */
+enum { GE_ROW_BAR = OMX_PANEL_STANDARD_WIDGETS_COUNT, GE_ROW_HANDLE, GE_ROWS };
 
 /* A member's travel in its own unit and its value now. `step` 0 declares none; `has_def` says `def` is declared. */
 typedef struct {

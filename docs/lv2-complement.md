@@ -103,7 +103,8 @@ not give on the installed files.
     `version-unreadable`: a version that is not an integer; `version-not-newer`: a bump that would still not be newer;
   - more than one subject for the URI: `version-ambiguous` (two values of `lv2:minorVersion` or `lv2:microVersion`),
     `binary-ambiguous` (two `lv2:binary`; `no-binary` for none), `plugin-in-several-bundles` (the plugin URI declared by
-    two installed bundles: lilv picks between them by version, and the restatement cannot say which it replaces),
+    two installed bundles, as their manifests declare it, so a bundle whose data files are refused still counts: lilv
+    picks between them by version, and the restatement cannot say which it replaces),
     `port-symbol-ambiguous` (two ports of one symbol);
   - `dynamic-manifest`, `data-outside-bundle` (a plugin's `rdfs:seeAlso` outside its bundle), `ports-split-across-files`;
   - `group-iri-collision`: a generated group node whose IRI the bundle already states, or that two grouped plugins of
@@ -187,6 +188,17 @@ either way; `omx-complement-sync --check` now says whether `MODGUI_DIR` is first
 (the costly order), and its own default list, used when `LV2_PATH` is unset, puts `MODGUI_DIR` first.
 
 ## Measured
+
+**Memory is one bundle's, not the set's** (Open-Mixer/omx-panel#325). The sync reads the installed set in two passes:
+the manifests alone first (which plugin is declared where, for `plugin-in-several-bundles` and the output names), then
+each bundle whole, planned, written and let go, keeping only its hash for the removal loop. Holding every bundle read
+was ~10 bytes of heap per TTL byte (624 KB of TTL, 22 005 triples, 5.6 MB retained, measured); a Pi 5's search list
+(Zynthian's twelve folders) holds 1 928 bundles and ~135 MB of plugin TTL, ~1.3 GB held, and `omx-panel-sync.service`'s
+`MemoryMax=1G` gives node a 524 MB heap (V8 sizes its old space from the cgroup's limit, half of it on 64-bit; 2072 MB
+outside the unit): every pass on that Pi died `Reached heap limit` 30 to 40 s in, 17 times in 10 hours. The same holds
+for `omx-panel sync` (tools/panel-sync.mjs): a plugin is described as its bundle is read, and the prune keeps only its
+SHA-256. `test/sync-memory.test.mjs` runs both commands over a corpus of that shape in a child node whose old space is
+capped where the set held cannot fit and one bundle can, and a sabotage copy of each that keeps the bundles dies there.
 
 Over the 979 plugins installed on a Fedora 44 workstation, in 4.8 s: 84 grouped, 471 nothing to do, 424 without
 a confident grouping (G1's figures); 37 bundles written, holding 466 plugins (84 of them grouped), none refused, 25 MB

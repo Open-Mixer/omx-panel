@@ -91,7 +91,8 @@ test('the meter-surfaces proof wears one look in the template as in the styleshe
 });
 
 test('docs/modgui.md "The labels of a face" prints the numbers the face declares: a moved declaration makes the spec red', async () => {
-  const { LABEL_SIZES, MAX_SELECTOR_STEPS, MAX_COUNT_VALUES } = await import('../tools/modgui-gen.mjs');
+  const { LABEL_SIZES } = await import('../tools/modgui-gen.mjs');
+  const { SELECTOR_MAX_STEPS: MAX_SELECTOR_STEPS, SELECTOR_MAX_COUNT_VALUES: MAX_COUNT_VALUES } = await import('../tools/panel-description.mjs');
   const doc = readFileSync(join(ROOT, 'docs/modgui.md'), 'utf8');
   const section = doc.slice(doc.indexOf('## The labels of a face'), doc.indexOf('## The look switch')).replace(/\s+/g, ' ');
   assert.ok(section.length > 200, 'the section is missing');

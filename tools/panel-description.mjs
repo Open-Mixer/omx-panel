@@ -23,7 +23,7 @@ import { barsOf } from './bars.mjs';
 import { shapesOf, statesMeaning } from './meaning-infer.mjs';
 import { declaredFromServed, isServedPanel } from './panel-served.mjs';
 import { INDEXED_ROLES, REQUIRED_ROLES, ROLES } from './role-table.mjs';
-import { meaningOfRole, meterMeasurements, noUnitId, panelCodes, panelLabels, panelWords, servedUnit, unitIdOf, unitsOfDimensions } from './vocabulary.mjs';
+import { meaningOfRole, meterDimensions, meterMeasurements, noUnitId, panelCodes, panelLabels, panelScalar, panelWords, servedUnit, standardUnits, unitIdOf, unitSymbolOf, unitsOfDimensions } from './vocabulary.mjs';
 
 export const PANEL_ID = 'org.openmixer.panel-description/1';
 
@@ -35,13 +35,36 @@ export const WIDGETS = Object.freeze(panelWords('PANEL_WIDGETS'));
 
 /** The standard widgets a panel picks from a descriptor; a representation (a skin) draws each: PANEL_STANDARD_WIDGETS. */
 export const STANDARD_WIDGETS = Object.freeze(panelWords('PANEL_STANDARD_WIDGETS'));
-/** What a meter measures, the level words of omx-contract's meter measurements (contract §7.9), read from the installed
- * contract, not listed here; its `gain-reduction` is the other kind's. */
-export const MEASUREMENTS = Object.freeze(meterMeasurements().filter((w) => w !== 'gain-reduction'));
-/** The dimensions a read-only travel is a level meter in (omx-contract's PARAM_UNIT_DIMENSIONS, M4): its unit is one of
- * their standard units (dB, dBFS, dBTP, dBu, LUFS, LU). */
-const LEVEL_DIMENSIONS = ['gain', 'level', 'loudness'];
-const isLevelUnit = (unit) => unitsOfDimensions(LEVEL_DIMENSIONS).includes(unit);
+/**
+ * What a level meter measures: the words of omx-contract's METER_MEASUREMENTS grouped under the `level` kind, read from
+ * the installed meter domain (the ONE meter word list, operator ruling 2026-12-04), never spelt here.
+ * PRE: the meter domain is installed (vocabulary.meterMeasurements throws, naming it, when it is not) and each of its
+ * measurements has its word and its kind. Checked: a measurement with no word or no kind is an Error, never dropped.
+ * POST: returns the level words in the domain's order, at least one. Checked: a domain grouping no word under `level` is
+ * an Error, never an empty list no meter's measurement could be one of.
+ */
+export function levelMeasurements() {
+  const all = meterMeasurements();
+  const bad = all.find((m) => typeof m.word !== 'string' || m.word === '' || typeof m.kind !== 'string' || m.kind === '');
+  if (bad) throw new Error(`panel-description: a METER_MEASUREMENTS word of the meter domain has no word or no kind: ${JSON.stringify(bad)}`);
+  const level = all.filter((m) => m.kind === 'level').map((m) => m.word);
+  if (level.length === 0) throw new Error('panel-description: the meter domain groups no METER_MEASUREMENTS word under the level kind');
+  return level;
+}
+/**
+ * Whether a read-only travel in `unit` is a level meter: its unit is a standard unit of a dimension the meters measure in
+ * (vocabulary.meterDimensions, the dimensions of the units METER_MEASUREMENTS state: dB, dBFS, dBTP, dBu, LUFS, LU), so
+ * no list of dimensions is kept here.
+ * PRE: `unit` is a unit id (a string), or null or undefined for a travel stating none. Checked: a TypeError otherwise.
+ * POST: true only for a PARAM_UNITS id whose dimension is one of the meters'; a travel with no unit, or a unit the
+ * list lacks, is no level meter. Checked.
+ */
+function isLevelUnit(unit) {
+  if (unit != null && typeof unit !== 'string') throw new TypeError('panel-description isLevelUnit: unit is a unit id, or none');
+  const level = typeof unit === 'string' && unitsOfDimensions(meterDimensions()).includes(unit);
+  if (level && !meterDimensions().includes(standardUnits().get(unit)?.dimension)) throw new Error(`panel-description isLevelUnit: '${unit}' is a level unit of no meter dimension`);
+  return level;
+}
 /** The units a level meter's clip word can be in: a digital clip, never a modelled one (contract §7.9). */
 const CLIP_UNITS = ['dBFS', 'dBTP'];
 /** A word that names the state of an analogue input stage (phantom power, a pad, a head amp): a meter is a measurement,
@@ -56,24 +79,55 @@ const DECLARED_WIDGET = { knob: 'knob', fader: 'fader', switch: 'switch', select
  * which the faces do not set), and so is any widget the extension has no value for. */
 const SERVED_WIDGET = { knob: 'knob', fader: 'fader', switch: 'switch' };
 
+/** The most steps an integer travel (step 1, no labelled values) may have and be a selector: the panel domain's
+ * PANEL_SELECTOR_MAX_STEPS. */
+export const SELECTOR_MAX_STEPS = panelScalar('PANEL_SELECTOR_MAX_STEPS');
+/** The most values a count (an integer travel with no unit: bands, voices, stages) may have and be a selector: the panel
+ * domain's PANEL_SELECTOR_MAX_COUNT_VALUES. */
+export const SELECTOR_MAX_COUNT_VALUES = panelScalar('PANEL_SELECTOR_MAX_COUNT_VALUES');
+
+/** Whether travel `t` is an integer whose values can be listed: step 1 and at most SELECTOR_MAX_STEPS steps, or no unit
+ * (a count) and at most SELECTOR_MAX_COUNT_VALUES values.
+ * PRE: `t` is a travel object or absent (no travel lists nothing). Checked: any other value is a TypeError.
+ * POST: a boolean, true only for a travel of step 1. Checked: an Error otherwise.
+ */
+function listable(t) {
+  if (t !== undefined && t !== null && typeof t !== 'object') throw new TypeError(`panel-description: a travel is an object, not ${typeof t}`);
+  const yes = t?.step === 1 && (t.max - t.min <= SELECTOR_MAX_STEPS || (unitSymbolOf(t.unit) === '' && t.max - t.min + 1 <= SELECTOR_MAX_COUNT_VALUES));
+  if (yes !== true && yes !== false) throw new Error('panel-description: listable answers a boolean');
+  return yes;
+}
+
 /**
  * The standard widget control `c` (a descriptor control) is drawn with: `{ widget }`, a meter's with
  * its `measurement`, `held` and `clip`, a trigger's switch `momentary`. A declared widget wins; else a
  * read-only travel in a level unit is a meter and any other read-only control a display, a toggle or a
- * trigger a switch, a choice a selector, a travel a knob. A foreign meter (one inferred here, not read
- * from the descriptor's `meters` word) never guesses its measurement from the unit, and holds nothing
- * and clips nothing of its own (contract §7.9).
+ * trigger a switch, a choice a selector, an integer travel whose values can be listed (`listable`) a
+ * selector, any other travel a knob. This is omx-panel's ONE widget rule: the description every surface
+ * reads and the MOD GUI generator (tools/modgui-gen.mjs) both take a control's widget from it. A foreign
+ * meter (one inferred here, not read from the descriptor's `meters` word) never guesses its measurement
+ * from the unit, and holds nothing and clips nothing of its own (contract §7.9).
+ * PRE: `c` is a descriptor control (an object); `declared` absent or a widget word. Checked: a TypeError otherwise.
+ * POST: `{ widget, ... }`, `widget` a standard widget (STANDARD_WIDGETS) or a face's (WIDGETS, a declared one). Checked:
+ * an Error otherwise, never a widget no surface draws.
  */
 export function widgetOf(c, declared) {
-  if (declared !== undefined) return { widget: DECLARED_WIDGET[declared] ?? declared };
-  if (c.readonly) {
-    const unit = c.travel?.unit;
-    return isLevelUnit(unit) ? { widget: 'meter', measurement: null, held: false, clip: false } : { widget: 'display' };
-  }
-  if (c.kind === 'toggle') return { widget: 'switch' };
-  if (c.kind === 'trigger') return { widget: 'switch', momentary: true };
-  if (c.kind === 'choice') return { widget: 'selector' };
-  return { widget: 'knob' };
+  if (c === null || typeof c !== 'object') throw new TypeError(`panel-description widgetOf: a descriptor control is an object, not ${c === null ? 'null' : typeof c}`);
+  if (declared !== undefined && typeof declared !== 'string') throw new TypeError('panel-description widgetOf: a declared widget is a word');
+  const w = (() => {
+    if (declared !== undefined) return { widget: DECLARED_WIDGET[declared] ?? declared };
+    if (c.readonly) {
+      const unit = c.travel?.unit;
+      return isLevelUnit(unit) ? { widget: 'meter', measurement: null, held: false, clip: false } : { widget: 'display' };
+    }
+    if (c.kind === 'toggle') return { widget: 'switch' };
+    if (c.kind === 'trigger') return { widget: 'switch', momentary: true };
+    if (c.kind === 'choice') return { widget: 'selector' };
+    if (c.kind === 'travel' && listable(c.travel)) return { widget: 'selector' };
+    return { widget: 'knob' };
+  })();
+  if (!STANDARD_WIDGETS.includes(w.widget) && !WIDGETS.includes(w.widget)) throw new Error(`panel-description widgetOf: '${c.symbol}' takes '${w.widget}', none of ${[...new Set([...STANDARD_WIDGETS, ...WIDGETS])].join(', ')}`);
+  return w;
 }
 
 /** The widget a face serves for a standard widget. */
@@ -119,6 +173,10 @@ export const unitToken = (unit) => {
 /** Each family's roles and the units each accepts, and the roles that repeat by index: tools/role-table.mjs's, the
  * one table, data a browser loads as it is. */
 export { INDEXED_ROLES, ROLES };
+
+/** The families a gain-reduction bar belongs to: those whose process has a threshold (a `threshold` role in ROLES), so
+ * what it draws is the gain taken past it; read from the one table, no family is spelled here. */
+export const GAIN_REDUCTION_FAMILIES = Object.freeze(Object.keys(ROLES).filter((family) => 'threshold' in ROLES[family]));
 
 /**
  * The meanings each family stands on, in the order inference tries them: `backs`, one of which a
@@ -229,6 +287,14 @@ function portsOf(ports = []) {
  * one their meanings make and the roles the ones their meanings play. `ns` is the label-key namespace
  * (without one the label keys are null); `byKind` is a declaration's extra. A choice's unit is the descriptor's own
  * `choiceUnits` (omx-contract, by the control's name), declared once by the plugin: an option of that name is refused (#68).
+ * PRE: `descriptor` is a descriptor (its `controls` a list, its `plugin` the plugin), `panel` a declaration or a served
+ * panel over its keys or absent, the options as named above. Checked: a `choiceUnits` option, a key or label outside the
+ * grammar, a section listing no parameter or a control twice, a role or an origin naming no parameter, a family none of
+ * the controls' meanings backs, are each an Error naming `where`; a descriptor with no control to lay out is NoControls.
+ * POST: the layout `{ origin, family, sections, controls, roles, unpublished, displays, defaults, ports, easy, meters,
+ * meterRefusals, words }`: `family` a PANEL_FAMILIES word, every control in one section with a standard widget, every
+ * display's kind and source the panel domain's words, every meter in a section, and the gain-reduction bar only for a
+ * GAIN_REDUCTION_FAMILIES family with a gain-reduction meter.
  */
 export function panelLayout(descriptor, { panel, ns, where = `descriptor ${descriptor.plugin?.id}`, byKind = {}, family: forced, inferredRoles, completingRoles, derive = false, ...unknown } = {}) {
   if ('choiceUnits' in unknown) throw new Error(`${where}: choiceUnits is the descriptor's (omx-contract choiceUnits, by the control's name), never a layout option`);
@@ -455,7 +521,7 @@ export function panelLayout(descriptor, { panel, ns, where = `descriptor ${descr
   const inAt = levelAt('in', 'input'), outAt = levelAt('out', 'output');
   for (const d of displays) if (d.kind === 'transfer_curve' && inAt >= 0 && outAt >= 0) d.meters = [inAt, outAt];
   const grAt = meters.findIndex((m) => m.kind === 'gain-reduction');
-  if (grAt >= 0 && ['dynamics', 'gate', 'limiter', 'deesser'].includes(family) && sections.length > 0) {
+  if (grAt >= 0 && GAIN_REDUCTION_FAMILIES.includes(family) && sections.length > 0) {
     const first = (REQUIRED_ROLES[family] ?? [])[0]?.map((role) => roles.find((r) => r.role === role && r.index === 0)).find(Boolean);
     const at = first ? (controls.find((c) => c.symbol === first.symbol)?.section ?? 0) : 0;
     displays.push({ kind: 'gain_reduction_bar', axis: AXIS_OF_KIND.gain_reduction_bar, section: at, sectionKey: sections[at].key, source: 'meters', meters: [grAt, null], curve: null, floor: null, labelKey: labelKey('display.gain_reduction_bar', 'display label key') ?? PANEL_LABELS.gainReduction.labelKey, label: label(PANEL_LABELS.gainReduction.label, 'gain reduction bar'), basis: 'modelled' });

@@ -213,14 +213,16 @@ recomputed over them, a failing `true` dropped by name.
 ## The widget
 
 The widget is a step of its own, `widgetOf(control, declared)`, before any skin. It picks one of the
-standard widgets, and a representation (a skin) draws it; the skins are not chosen here.
+standard widgets, and a representation (a skin) draws it; the skins are not chosen here. It is omx-panel's ONE widget rule:
+the MOD GUI generator (`tools/modgui-gen.mjs`) takes a control's widget from it too, and keeps no rule of its own
+(`test/widget-one-rule.test.mjs`).
 
 | Standard widget | Taken by |
 |---|---|
-| `knob` | a travel |
+| `knob` | any other travel |
 | `fader` | a travel the declared panel draws as a fader |
 | `switch` | a toggle; a trigger (momentary) |
-| `selector` | a choice |
+| `selector` | a choice; an integer travel (step 1) of at most `PANEL_SELECTOR_MAX_STEPS` steps (16), or with no unit and at most `PANEL_SELECTOR_MAX_COUNT_VALUES` values (32), a count such as an EQ's band count: the panel domain's two scalars |
 | `meter` | a read-only travel in a level unit (`dB`, `dBFS`, `dBTP`, `dBu`, `LUFS`, `LU`) |
 | `display` | any other read-only control |
 | `curve` | a section's graph a host computes (`eq-curve`, `dynamics-curve`, `transfer-curve`; `delay-taps` and `decay-envelope`, the two words of the `time_response` display) |

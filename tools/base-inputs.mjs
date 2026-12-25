@@ -19,7 +19,7 @@ import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bundleOf, LV2_DEFAULT_PATH, PluginRefusal } from './describe-plugin.mjs';
+import { bundleOf, lv2DefaultPath, PluginRefusal } from './describe-plugin.mjs';
 import { binaryOf } from './lv2-complement.mjs';
 import { clapDefaultPath, installedClap } from './panel-sync.mjs';
 
@@ -53,8 +53,11 @@ function declarations(dir) {
 /**
  * The set's inputs written under `base`. Returns { set, inputs, plugins } (the set file's path, the inputs written, the
  * set's members). Throws a PluginRefusal for what the command reports.
+ * PRE: `set` is a set name (lowercase letters, digits, '.', '_' and '-'); `declarationsDir` holds a declaration.
+ * Checked: a PluginRefusal naming the argument otherwise, before anything is written.
+ * POST: { set, inputs, plugins }, the set's inputs written under `base`/inputs; or a PluginRefusal.
  */
-export function writeInputs({ set, declarationsDir, base, lv2Path = LV2_DEFAULT_PATH, clapPath = clapDefaultPath(), env = process.env }) {
+export function writeInputs({ set, declarationsDir, base, env = process.env, lv2Path = lv2DefaultPath(env), clapPath = clapDefaultPath(env) }) {
   if (!NAME.test(set)) throw new PluginRefusal(`--set ${set} is no set name: lowercase letters, digits, '.', '_' and '-'`);
   const decls = declarations(declarationsDir);
   if (decls.length === 0) throw new PluginRefusal(`${declarationsDir} holds no declaration: an empty set is no reference set`);

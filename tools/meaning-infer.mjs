@@ -22,16 +22,28 @@
  * A band shape no parameter selects is the `shape` of its `band_freq` role; a `band_type` role carries `shapes` where
  * the choice's labels are read (`shapesOf`): the curve function receives shapes, never a label to parse.
  */
-import { unitIdOf } from './vocabulary.mjs';
+import { filterResponse, filterResponses, unitIdOf } from './vocabulary.mjs';
 
-/** The band shapes a curve function knows, and `-` for a choice value that is none of them. */
-export const SHAPES = ['off', 'bell', 'lowshelf', 'highshelf', 'highpass', 'lowpass', 'notch'];
+/**
+ * The words a band's shape is written in: `off`, a band that is not drawn, and the filter responses, omx-contract's
+ * PARAM_FILTER_RESPONSES read through tools/vocabulary.mjs (the ONE EQ band-shape list, owner ruling 2026-12-21); a
+ * choice value that is none of them is `-`. omx-panel spells no shape of its own: each word below is checked against the
+ * item where it is used ({@link filterResponse} throws on any other spelling).
+ * PRE: none (the param domain is read by {@link filterResponses}, which refuses when it is not installed).
+ * POST: `off` first, then every filter response, each word once.
+ */
+export const shapeWords = () => {
+  const words = ['off', ...filterResponses()];
+  if (new Set(words).size !== words.length) throw new Error(`shapeWords: a word is listed twice in ${words.join(', ')}`);
+  return words;
+};
 
 /**
  * The EQ's words, ONE table (omx-panel#75): each parameter role's name words and each edge's (the filters and shelves an
  * EQ's outer columns are). This file owns it; the band inference here and the group model's rows and edges
  * (tools/group-model.mjs, docs/group-model.md S8, S9) both read it, and neither keeps a list of its own. A word of two
  * letters is an abbreviation: in the band inference an edge's is read as a symbol prefix (`hp_freq`), its longer words in the names.
+ * An edge's `shape` is the PARAM_FILTER_RESPONSES word it draws, `shelf` whether it is a shelf (else a pass filter).
  */
 export const EQ_WORDS = Object.freeze({
   roles: Object.freeze({
@@ -46,18 +58,33 @@ export const EQ_WORDS = Object.freeze({
   // the role words name a Q outright (q, quality, resonance): a control called so is a band's Q before a bandwidth beside it
   fallback: Object.freeze({ type: Object.freeze(['mode']), q: Object.freeze(['bandwidth', 'reso', 'bw', 'width', 'w']) }),
   edges: Object.freeze([
-    Object.freeze({ edge: 'hpf', shape: 'highpass', side: 'left', words: Object.freeze(['hpf', 'hp', 'highpass', 'high pass', 'hi pass', 'lowcut', 'low cut', 'locut']) }),
-    Object.freeze({ edge: 'lowshelf', shape: 'lowshelf', side: 'left', words: Object.freeze(['lowshelf', 'low shelf', 'lo shelf', 'loshelf', 'ls']) }),
-    Object.freeze({ edge: 'highshelf', shape: 'highshelf', side: 'right', words: Object.freeze(['highshelf', 'high shelf', 'hi shelf', 'hishelf', 'hs']) }),
-    Object.freeze({ edge: 'lpf', shape: 'lowpass', side: 'right', words: Object.freeze(['lpf', 'lp', 'lowpass', 'low pass', 'lo pass', 'highcut', 'high cut', 'hicut']) }),
+    Object.freeze({ edge: 'hpf', shape: 'highpass', shelf: false, side: 'left', words: Object.freeze(['hpf', 'hp', 'highpass', 'high pass', 'hi pass', 'lowcut', 'low cut', 'locut']) }),
+    Object.freeze({ edge: 'lowshelf', shape: 'lowShelf', shelf: true, side: 'left', words: Object.freeze(['lowshelf', 'low shelf', 'lo shelf', 'loshelf', 'ls']) }),
+    Object.freeze({ edge: 'highshelf', shape: 'highShelf', shelf: true, side: 'right', words: Object.freeze(['highshelf', 'high shelf', 'hi shelf', 'hishelf', 'hs']) }),
+    Object.freeze({ edge: 'lpf', shape: 'lowpass', shelf: false, side: 'right', words: Object.freeze(['lpf', 'lp', 'lowpass', 'low pass', 'lo pass', 'highcut', 'high cut', 'hicut']) }),
   ]),
 });
+
+/** The edges' shapes in the order a band's names are read for them: the shelves before the pass filters, each group in
+ * the table's order (EQ_WORDS.edges); no shape is spelled here. */
+export const EDGE_ORDER = Object.freeze([...EQ_WORDS.edges.filter((e) => e.shelf), ...EQ_WORDS.edges.filter((e) => !e.shelf)].map((e) => e.shape));
 
 /** A table word as a pattern: its spaces any run of spaces (`sep`). */
 const wordPattern = (w, sep = '\\s*') => w.split(' ').map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(sep);
 /** Whether `h` holds one of `words` as a whole word. */
 const holdsWord = (h, words) => new RegExp(`\\b(${words.map((w) => wordPattern(w)).join('|')})\\b`).test(h);
-const edgeShape = (shape) => EQ_WORDS.edges.find((e) => e.shape === shape);
+/**
+ * The edge a shape word draws.
+ * PRE: `shape` is a word of PARAM_FILTER_RESPONSES ({@link filterResponse} throws on any other).
+ * POST: the row of EQ_WORDS.edges whose shape it is; a response no edge draws is an Error.
+ */
+const edgeShape = (shape) => {
+  if (typeof shape !== 'string') throw new TypeError('edgeShape: shape is a string');
+  const word = filterResponse(shape);
+  const edge = EQ_WORDS.edges.find((e) => e.shape === word);
+  if (!edge) throw new Error(`edgeShape: no edge of EQ_WORDS draws '${word}'`);
+  return edge;
+};
 /** Whether `text` holds one of an edge's long words, anywhere (its abbreviations are not read in text). */
 const holdsEdge = (text, e, sep) => new RegExp(e.words.filter((w) => w.length > 2).map((w) => wordPattern(w, sep)).join('|')).test(text);
 
@@ -123,24 +150,52 @@ function bandKey(symbol, role) {
   return s.replace(/[_\-\s]+/g, '');
 }
 
-/** A band's shape from its key and the names of its controls: an edge's long words in the names, its abbreviation as the key's prefix. */
+/**
+ * A band's shape from its key and the names of its controls: an edge's long words in the names, its abbreviation as the key's prefix.
+ * PRE: `key` and `names` are strings.
+ * POST: a word of PARAM_FILTER_RESPONSES, `peaking` when the names say none ({@link filterResponse} checks the word).
+ */
 export function shapeOfNames(key, names) {
+  if (typeof key !== 'string' || typeof names !== 'string') throw new TypeError('shapeOfNames: key and names are strings');
   const k = key.toLowerCase(), n = names.toLowerCase();
-  for (const shape of ['lowshelf', 'highshelf', 'highpass', 'lowpass']) {
+  for (const shape of EDGE_ORDER) {
     const e = edgeShape(shape);
-    if (holdsEdge(n, e) || e.words.some((w) => w.length === 2 && k.startsWith(w))) return shape;
+    if (holdsEdge(n, e) || e.words.some((w) => w.length === 2 && k.startsWith(w))) return filterResponse(shape);
   }
-  if (/notch/.test(n)) return 'notch';
-  return 'bell';
+  const word = /notch/.test(n) ? 'notch' : 'peaking';
+  if (!filterResponses().includes(word)) throw new Error(`shapeOfNames: '${word}' is no filter response`);
+  return word;
 }
 
-/** A shape word from a filter-type choice's label; undefined when the label is none of them. */
+/**
+ * A shape word from a filter-type choice's label.
+ * PRE: `label` is a string.
+ * POST: a word of {@link shapeWords}, or undefined when the label is none of them.
+ */
 export function shapeOfLabel(label) {
-  const l = label.trim().toLowerCase();
+  if (typeof label !== 'string') throw new TypeError('shapeOfLabel: label is a string');
+  const word = labelShape(label.trim().toLowerCase());
+  if (word !== undefined && !shapeWords().includes(word)) throw new Error(`shapeOfLabel: '${word}' is no band shape`);
+  return word;
+}
+
+/**
+ * The word {@link shapeOfLabel} answers.
+ * PRE: `l` is trimmed and in lower case.
+ * POST: none: {@link shapeOfLabel} checks the word.
+ */
+function labelShape(l) {
+  if (l !== l.trim().toLowerCase()) throw new Error('labelShape: l is trimmed and in lower case');
   if (/^off$|bypass|none/.test(l)) return 'off';
-  for (const shape of ['lowshelf', 'highshelf', 'highpass', 'lowpass']) if (holdsEdge(l, edgeShape(shape), '[\\s-]*')) return shape;
-  if (/notch/.test(l)) return 'notch';
-  if (/bell|peak/.test(l)) return 'bell';
+  // an all-pass names its order (`All-pass 1st`, `Allpass 2`, `all pass second order`); one that names none is no shape
+  if (/\ball[\s-]*pass/.test(l)) {
+    if (/\b(1st|first|1)\b/.test(l)) return filterResponse('allpass1');
+    if (/\b(2nd|second|2)\b/.test(l)) return filterResponse('allpass2');
+    return undefined;
+  }
+  for (const shape of EDGE_ORDER) if (holdsEdge(l, edgeShape(shape), '[\\s-]*')) return shape;
+  if (/notch/.test(l)) return filterResponse('notch');
+  if (/bell|peak/.test(l)) return filterResponse('peaking');
   return undefined;
 }
 

@@ -9,6 +9,7 @@
  * entry the pages carry the edit, which `describe --descriptor` never serves.
  */
 import assert from 'node:assert/strict';
+import { clapAddress } from '@openmixer/plugin-hostd-protocol/identity';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -46,7 +47,7 @@ function answerFile(w, key) {
 
 test('the entry the real command put, read back by get, is cut by describe --stored as describe --descriptor cuts it', { skip: !unprivileged }, (t) => {
   const { w, binary, key } = clapWorld(t);
-  const put = spawnSync(process.execPath, [OMX_PANEL, 'describe', '--plugin', `clap:${binary}#${key.uri}`, '--descriptor', FILE, '--store'], { encoding: 'utf8', env: storeEnv(w), timeout: 60000 });
+  const put = spawnSync(process.execPath, [OMX_PANEL, 'describe', '--plugin', clapAddress(binary, key.uri), '--descriptor', FILE, '--store'], { encoding: 'utf8', env: storeEnv(w), timeout: 60000 });
   assert.equal(put.status, 0, put.stderr);
   const { file, answer } = answerFile(w, key);
   assert.equal(answer.layer, 'user');

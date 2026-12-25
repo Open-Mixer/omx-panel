@@ -71,7 +71,7 @@ $(B):
 $(B)/omxdsp-version: FORCE | $(B)
 	@$(PKG_CONFIG) --exists --print-errors omx-dsp
 	@$(PKG_CONFIG) --modversion omx-dsp | cmp -s - $@ || $(PKG_CONFIG) --modversion omx-dsp > $@
-$(B)/%.o: src/%.c $(B)/omxdsp-version src/raster.h src/scene.h src/draw.h src/view.h src/look_roles.h src/gesture_words.h src/gesture.h include/omx-panel/render.h include/omx-panel/gesture.h | $(B)
+$(B)/%.o: src/%.c $(B)/omxdsp-version src/raster.h src/scene.h src/draw.h src/view.h src/look_roles.h src/gesture_words.h src/gesture_rows.h src/gesture.h include/omx-panel/render.h include/omx-panel/gesture.h | $(B)
 	$(CC) $(CFLAGS) -c -o $@ $<
 $(B)/libomx-panel-render.a: $(LIB_OBJ)
 	$(AR) rcs $@ $^

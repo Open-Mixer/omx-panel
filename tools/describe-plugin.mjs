@@ -12,19 +12,31 @@
  * has no SQLite at this package's floor, so the store is reached through its command, one call per step.
  */
 import { spawnSync } from 'node:child_process';
+import { clapAddressParts } from '@openmixer/plugin-hostd-protocol/identity';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runError } from './child-run.mjs';
 import { readPluginPorts } from './group-infer.mjs';
 import { describeStored } from './describe.mjs';
+import { defaultPathList } from './search-paths.mjs';
 import { binaryOf, installedBundles, pluginTriples, readInstalledBundle, Refusal, verdictOf } from './lv2-complement.mjs';
 import { entryOf, RULE_OF_WORD, withStoredGroups } from './store-entry.mjs';
-import { installedDescriptorFiles } from './vocabulary.mjs';
+import { addressFormats, installedDescriptorFiles } from './vocabulary.mjs';
 
-/** plugin-hostd's LV2 search list, the one omx-modgui-sync and plugin-qualify read when LV2_PATH is unset. */
-export const LV2_DEFAULT_PATH = '/usr/lib64/lv2:/usr/lib/lv2:/usr/local/lib/lv2';
+/**
+ * The LV2 search list when LV2_PATH is unset: plugin-hostd-protocol's declared one (domain search-paths), the one every
+ * reader reads.
+ * PRE: none (any environment; an unset HOME leaves the `~` folders out).
+ * POST: defaultPathList('lv2', env): a ':' list, or an Error naming the domain file.
+ */
+export const lv2DefaultPath = (env = process.env) => {
+  const list = defaultPathList('lv2', env);
+  if (typeof list !== 'string') throw new TypeError('lv2DefaultPath: the default LV2 search list is a string');
+  return list;
+};
 /** How long `plugin-hostd-probe describe` may take, as omx-modgui-sync gives it. */
 const PROBE_TIMEOUT_MS = 30000;
 
@@ -43,12 +55,27 @@ export function madeBy() {
   return `omx-panel ${file ? JSON.parse(readFileSync(file, 'utf8')).version : 'unknown'}`;
 }
 
-/** `lv2:<uri>` or `clap:<path>#<id>`, the form `plugin-hostd-probe describe` takes; null for anything else. */
+/**
+ * `lv2:<uri>` or `clap:<path>#<id>`, the form `plugin-hostd-probe describe` takes; null for anything else. A CLAP
+ * address is read by plugin-hostd-protocol's codec (clapAddressParts): the path decoded, the id after the last '#'.
+ *
+ * PRE: none (any value: a target that is not a describe target is answered null, never thrown).
+ * POST: `{ format: 'lv2', uri }` for `lv2:` and a non-empty URI; `{ format: 'clap', path, uri }` for a CLAP address
+ * naming an id, `path` decoded and `uri` the id; null for anything else (a non-string, a bare `lv2:`, a key, an address
+ * with no id).
+ */
 export function parseTarget(target) {
   if (typeof target !== 'string') return null;
-  if (target.startsWith('lv2:') && target.length > 4) return { format: 'lv2', uri: target.slice(4) };
-  const m = /^clap:(.+)#([^#]+)$/.exec(target);
-  return m ? { format: 'clap', path: m[1], uri: m[2] } : null;
+  let t = null;
+  if (target.startsWith('lv2:') && target.length > 4) t = { format: 'lv2', uri: target.slice(4) };
+  else {
+    const parts = clapAddressParts(target);
+    if (parts?.id !== undefined) t = { format: 'clap', path: parts.path, uri: parts.id };
+  }
+  if (t !== null && (typeof t.uri !== 'string' || (t.format === 'clap' && typeof t.path !== 'string'))) {
+    throw new Error(`parseTarget: ${target} was read as no whole target: ${JSON.stringify(t)}`);
+  }
+  return t;
 }
 
 const sha256Of = (file) => {
@@ -62,13 +89,15 @@ const sha256Of = (file) => {
 /**
  * The store command, run once; its stdout, or a refusal carrying its own code and text.
  * PRE: `args` is the command's argument list, its first the subcommand; `omx-panel-db` is on PATH, else a PluginRefusal.
- * POST: the command's stdout when it exited 0; a PluginRefusal carrying its stderr when it ran and failed.
+ * POST: the command's stdout when it exited 0; a PluginRefusal carrying its stderr when it ran and failed, also when it
+ * failed before it read its whole `input`.
  */
 export function storeCommand(args, { input, env } = {}) {
   if (!Array.isArray(args) || args.length === 0) throw new PluginRefusal('omx-panel-db: no subcommand given');
   const r = spawnSync('omx-panel-db', args, { encoding: 'utf8', input, env, maxBuffer: 64 << 20 });
-  if (r.error?.code === 'ENOENT') throw new PluginRefusal('omx-panel-db is not on PATH: install omx-panel-db');
-  if (r.error) throw new PluginRefusal(`omx-panel-db ${args[0]}: ${r.error.message}`);
+  const error = runError(r);
+  if (error?.code === 'ENOENT') throw new PluginRefusal('omx-panel-db is not on PATH: install omx-panel-db');
+  if (error) throw new PluginRefusal(`omx-panel-db ${args[0]}: ${error.message}`);
   if (r.status !== 0) throw new PluginRefusal(r.stderr.trim() || `omx-panel-db ${args[0]} exited ${r.status}`);
   return r.stdout;
 }
@@ -94,12 +123,22 @@ const readJson = (file) => {
     return null;
   }
 };
-/** Whether descriptor `d` is of the plugin: an LV2 URI by any declaration naming it (omx-modgui-sync's rule), a CLAP id by a CLAP descriptor. */
+/**
+ * Whether descriptor `d` is of the plugin `t`: an LV2 URI by any declaration naming it (omx-modgui-sync's rule; with
+ * `declaration`, a declaration of any format of plugin-db's PLUGIN_DB_ADDRESS_FORMATS, vocabulary.addressFormats), a
+ * CLAP id by a CLAP descriptor.
+ * PRE: `t` names the plugin by `format` and `uri`, both strings. Checked: a TypeError otherwise. `d` is anything read
+ * from a descriptor file: a value that is no descriptor is of no plugin.
+ * POST: true or false, never another value. Checked.
+ */
 const names = (d, t, { declaration = false } = {}) => {
+  if (typeof t?.format !== 'string' || typeof t?.uri !== 'string') throw new TypeError('describe-plugin names: the plugin is named by a format and a uri');
   const p = d?.plugin;
-  if (!p || !Array.isArray(d.controls)) return false;
-  if (t.format === 'clap') return p.format === 'clap' && p.id === t.uri;
-  return (declaration ? ['lv2', 'clap'] : ['lv2']).includes(p.format) && (p.uri ?? (p.format === 'lv2' ? p.id : undefined)) === t.uri;
+  const match = !p || !Array.isArray(d.controls) ? false
+    : t.format === 'clap' ? p.format === 'clap' && p.id === t.uri
+    : (declaration ? addressFormats() : ['lv2']).includes(p.format) && (p.uri ?? (p.format === 'lv2' ? p.id : undefined)) === t.uri;
+  if (typeof match !== 'boolean') throw new Error('describe-plugin names: the answer is yes or no');
+  return match;
 };
 
 /** The scanned descriptor directories: DESCRIPTOR_DIRS, else omx-modgui-sync's place for the effective uid. */
@@ -166,6 +205,9 @@ export function deriveEntry({ descriptor, where, bundle, uri, source, rules, mad
  * derived and wrote. Throws a PluginRefusal for what the command reports.
  * `bundle` is the installed bundle of an LV2 target when the caller has read it (the complement), else it is found;
  * `derive` false only reads (a PluginRefusal `no-entry` when no layer holds the key): a dry run writes no entry.
+ * PRE: `target` is a plugin target (`lv2:<uri>` or `clap:<path>#<id>`); `sha256`, when given, is 64 lowercase hex digits.
+ * Checked: a PluginRefusal naming the argument otherwise.
+ * POST: the `get` answer's text; or a PluginRefusal for what the command reports.
  * @param {{ target: string, descriptor?: string, sha256?: string, madeBy?: string, env?: NodeJS.ProcessEnv, bundle?: any }} o
  */
 export function describePlugin({ target, descriptor: given, sha256, madeBy: made = madeBy(), env = process.env, bundle: read, derive = true }) {
@@ -176,7 +218,7 @@ export function describePlugin({ target, descriptor: given, sha256, madeBy: made
   const scratch = [];
   try {
     if (t.format === 'lv2') {
-      bundle = read ?? bundleOf(t.uri, env.LV2_PATH || LV2_DEFAULT_PATH);
+      bundle = read ?? bundleOf(t.uri, env.LV2_PATH || lv2DefaultPath(env));
       t.binary = fileURLToPath(binaryOf(bundle, t.uri));
       t.input = bundle.dir;
     } else {

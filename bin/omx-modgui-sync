@@ -27,16 +27,16 @@
 # missing, the plugins unreadable).
 #
 # Where it looks and writes (the environment, or the unit's EnvironmentFile=/etc/omx/modgui-sync.conf, overrides):
-#   LV2_PATH         the LV2 search list   $LV2_PATH, else plugin-hostd's default, as plugin-hostd and plugin-qualify
-#                                          read it: /usr/lib64/lv2:/usr/lib/lv2:/usr/local/lib/lv2
-#   MODGUI_DIR       the bundles           /usr/local/lib/lv2 for root, ~/.lv2 for a user (both on the LV2 search
+#   LV2_PATH         the LV2 search list   $LV2_PATH, else the declared default (plugin-hostd-protocol's domain
+#                                          search-paths, `omx-panel search-path lv2`), as plugin-hostd and plugin-qualify read it
+#   MODGUI_DIR       the bundles           root's local LV2 folder, or the user's own in the home (both on the LV2 search
 #                                          lists by convention); a directory that also holds plugins is fine
 #   STATE_DIR        scans and work files  /var/lib/omx/modgui-sync  (user: $XDG_DATA_HOME/omx/modgui-sync)
 #   DESCRIPTOR_DIRS  scanned descriptors   /var/lib/omx/descriptors  (user: $XDG_DATA_HOME/omx/descriptors)
 #   MODGUI_LOOK_FILE the look of the bundles /etc/omx/modgui-look (first line: vintage, console or 3d; absent or empty: the default);
 #                                          a bundle made under another look is written again
-# CLAP plugins have no MOD GUI and get no bundle; `--check` also lists the CLAP search list (CLAP_PATH, ~/.clap,
-# /usr/lib/clap: the CLAP specification's).
+# CLAP plugins have no MOD GUI and get no bundle; `--check` also lists the CLAP search list (CLAP_PATH, then the
+# declared default, `omx-panel search-path clap`).
 #******************************************************************************
 
 if [ "$(id -u)" = 0 ]; then
@@ -67,8 +67,11 @@ PREFIX=omx-modgui-
 if [ -n "$LV2_PATH" ]; then
 	lv2_source='$LV2_PATH'
 else
-	LV2_PATH=/usr/lib64/lv2:/usr/lib/lv2:/usr/local/lib/lv2
-	lv2_source="plugin-hostd's default"
+	LV2_PATH=$(omx-panel search-path lv2) || {
+		echo "omx-modgui-sync: no declared LV2 search list (omx-panel search-path lv2): install plugin-hostd-protocol-contract or set LV2_PATH" >&2
+		exit 1
+	}
+	lv2_source="the declared default (domain search-paths)"
 fi
 export LV2_PATH
 
@@ -104,8 +107,9 @@ if [ "$check" = 1 ]; then
 			esac
 		fi
 	done
-	echo "CLAP search list (the CLAP specification's; CLAP plugins get no MOD GUI):"
-	echo "${CLAP_PATH:+$CLAP_PATH:}$HOME/.clap:/usr/lib/clap" | tr ':' '\n' | sed 's/^/  /'
+	echo "CLAP search list (CLAP_PATH, then the declared default; CLAP plugins get no MOD GUI):"
+	clap_list=$(omx-panel search-path clap) || clap_list="(no declared CLAP list: omx-panel search-path clap failed)"
+	echo "${CLAP_PATH:+$CLAP_PATH:}$clap_list" | tr ':' '\n' | sed 's/^/  /'
 	exit 0
 fi
 

@@ -402,7 +402,11 @@ test('docs/panel-gestures.md names every widget row, word and timing it declares
 
 test('the MOD GUI draws the four widgets a plugin\'s parameters take, and refuses to be told a meter', async () => {
   const { widgetFor, DRAWN_WIDGETS } = await import('../dist/tools/modgui-gen.mjs');
+  const { WIDGETS } = await import('../dist/tools/panel-description.mjs');
   assert.deepEqual(DRAWN_WIDGETS, ['knob', 'fader', 'switch', 'selector']);
+  // derived: the widgets a panel declaration may name (the panel domain's PANEL_WIDGETS) less `auto`, which names none
+  assert.deepEqual([...DRAWN_WIDGETS], WIDGETS.filter((w) => w !== 'auto'));
+  assert.ok(WIDGETS.includes('auto') && !DRAWN_WIDGETS.includes('auto'));
   const p = { kind: 'integer', min: 0, max: 4, step: 1 };
   assert.equal(widgetFor({ widgets: { a: 'selector' } }, 'a', p), 'selector');
   assert.throws(() => widgetFor({ widgets: { a: 'meter' } }, 'a', p), /does not draw/);

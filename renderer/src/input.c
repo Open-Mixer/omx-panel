@@ -12,6 +12,7 @@
  * pressed bar's column paints) or a curve handle (a frequency, a gain and a Q the surface bound). A target belongs to the pointer
  * that pressed it, or to the stepper through the claim after a step.
  */
+#include <assert.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -22,8 +23,8 @@
 #include "view.h"
 
 typedef enum { T_SINGLE, T_BAR, T_HANDLE } tkind;
-static const int ROW_OF_WIDGET[] = {[W_KNOB] = GE_ROW_KNOB, [W_FADER] = GE_ROW_FADER, [W_SWITCH] = GE_ROW_SWITCH, [W_SELECTOR] = GE_ROW_SELECTOR,
-                                    [W_METER] = GE_ROW_METER, [W_DISPLAY] = GE_ROW_DISPLAY, [W_CURVE] = GE_ROW_CURVE, [W_XY] = GE_ROW_XY};
+/* a standard widget's gesture row is its code of the panel domain (gesture.h): the widget of view.h is that number already */
+_Static_assert(GE_ROW_BAR == OMX_PANEL_STANDARD_WIDGETS_COUNT, "the widget rows are the widgets' codes, the bar and handle rows follow them");
 
 /* What the view keeps of a target: its controls and where it sits. Everything the gesture needs besides is the engine's. */
 typedef struct {
@@ -95,7 +96,15 @@ static double val_of(const control *c) {
 
 static int shown_control(const omx_panel_view_t *v, size_t i) { return omx_panel_view_visible(v, (uint32_t)i); }
 
+/**
+ * Build the view's targets anew: one per curve handle the surface bound, one per run of bar controls in a section, one per
+ * other shown control, each with the controls it moves and, for a single control, the gesture row of its widget.
+ * PRE: `v` is a view with its input state `in` and its controls laid out. Checked: asserted.
+ * POST: `in->t` holds `in->nt` targets and every shown control sits in exactly one; a single's row is its widget's code,
+ * below the bar and handle rows (gesture.h). Checked: asserted on each single's row.
+ */
 static void build(omx_panel_view_t *v) {
+  assert(v != NULL && v->in != NULL);
   struct omx_input *in = v->in;
   for (size_t i = 0; i < in->nt; i++) free(in->t[i].ctl), free(in->t[i].col);
   free(in->t);
@@ -121,7 +130,8 @@ static void build(omx_panel_view_t *v) {
         if (!taken[k] && shown_control(v, k)) t->ctl[t->n++] = (int)k, taken[k] = 1;
       t->col = calloc(t->n * 4 + 1, sizeof(double));
     } else {
-      t->kind = T_SINGLE, t->row = ROW_OF_WIDGET[c->w], t->n = 1, t->ctl = malloc(sizeof(int));
+      t->kind = T_SINGLE, t->row = (int)c->w, t->n = 1, t->ctl = malloc(sizeof(int));
+      assert(t->row >= 0 && t->row < GE_ROW_BAR);
       t->ctl[0] = (int)i, taken[i] = 1;
     }
   }

@@ -17,6 +17,7 @@ import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { defaultPathList } from '../dist/tools/search-paths.mjs';
 import * as core from '../dist/src/skin-package.js';
 import { importModgui } from '../dist/tools/modgui-import.mjs';
 import { parseTurtle } from '../dist/tools/turtle-read.mjs';
@@ -27,11 +28,11 @@ const FIXTURE = MODGUI_ECHO;
 const PLUGIN = 'urn:openmixer:fixture:echo';
 /*
  * The real-bundle proof reads caps-lv2 where it is installed: LV2_PATH, or the search list omx-modgui-sync and
- * omx-complement-sync fall back to (/usr/lib64/lv2:/usr/lib/lv2:/usr/local/lib/lv2). No MOD file is copied into this
+ * omx-complement-sync fall back to (the declared default, domain search-paths). No MOD file is copied into this
  * tree. OMX_PANEL_REAL_BUNDLES=required (CI) makes a missing caps-lv2 a failure, not a skip, so the proof runs where
  * it is claimed.
  */
-const LV2_DIRS = (process.env.LV2_PATH || '/usr/lib64/lv2:/usr/lib/lv2:/usr/local/lib/lv2').split(':').filter(Boolean);
+const LV2_DIRS = (process.env.LV2_PATH || defaultPathList('lv2')).split(':').filter(Boolean);
 const CEO = LV2_DIRS.map((d) => join(d, 'mod-caps-CEO.lv2')).find((b) => existsSync(b));
 const REAL_REQUIRED = process.env.OMX_PANEL_REAL_BUNDLES === 'required';
 const TOOL = join(PKG, 'dist/tools/modgui-import.mjs');

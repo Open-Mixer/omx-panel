@@ -26,6 +26,7 @@ import {
   planBundle,
   pluginTriples,
   readInstalledBundle,
+  readManifest,
   renderBundle,
   summary,
   sync,
@@ -120,6 +121,24 @@ describe('the Turtle reader keeps an absolute IRI as written', () => {
     const t = parseTurtle('<https://www.ElephantDSP.com/plugins/Room_Reverb> <http://example.org/p> <https://obxd.wordpress.com> , <#in> , <x.ttl> .', 'file:///b/x.lv2/m.ttl');
     assert.equal(t[0].s.v, 'https://www.ElephantDSP.com/plugins/Room_Reverb');
     assert.deepEqual(t.map((x) => x.o.v), ['https://obxd.wordpress.com', 'file:///b/x.lv2/m.ttl#in', 'file:///b/x.lv2/x.ttl']);
+  });
+});
+
+describe('the manifest alone', () => {
+  it('names the plugins once and reads no data file; no manifest.ttl is null; no directory name is refused', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'omx-manifest-'));
+    try {
+      assert.equal(readManifest(dir), null);
+      const p = '<urn:t:p> a <http://lv2plug.in/ns/lv2core#Plugin> ; <http://www.w3.org/2000/01/rdf-schema#seeAlso> <absent.ttl> .';
+      writeFileSync(join(dir, 'manifest.ttl'), `${p}\n${p}\n`);
+      const m = readManifest(dir);
+      assert.deepEqual(m?.plugins, ['urn:t:p']);
+      assert.deepEqual([...(m?.files.keys() ?? [])], ['manifest.ttl']);
+      assert.equal(m?.dynamic, false);
+      assert.throws(() => readManifest(''), TypeError);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -822,6 +841,6 @@ describe('omx-complement-sync, the installed-side entry', () => {
     const env = { ...process.env, PATH: `${r.bin}:${process.env.PATH}`, MODGUI_DIR: r.out, STATE_DIR: r.state };
     delete env.LV2_PATH;
     const check = spawnSync(SYNC, ['--check'], { encoding: 'utf8', env });
-    assert.match(check.stdout, new RegExp(`LV2 search list \\(from plugin-hostd's default.*\\):\\n  ${r.out.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\n`));
+    assert.match(check.stdout, new RegExp(`LV2 search list \\(from the declared default.*\\):\\n  ${r.out.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\n`));
   });
 });

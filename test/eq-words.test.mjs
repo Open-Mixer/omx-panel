@@ -58,3 +58,17 @@ test('a band holding both a Bandwidth and a Q: the Q is its Q (the strong words,
   assert.equal(v.outcome, 'inferred');
   assert.equal(v.roles.find((r) => r.role === 'band_q')?.symbol, 'b1_q');
 });
+
+test('the edges are read shelves first, then the pass filters, each group in the table\'s order: EDGE_ORDER is derived from EQ_WORDS.edges, no shape typed twice', () => {
+  for (const e of infer.EQ_WORDS.edges) assert.equal(typeof e.shelf, 'boolean', `${e.edge}: whether it is a shelf is stated`);
+  const shelves = infer.EQ_WORDS.edges.filter((e) => e.shelf).map((e) => e.shape);
+  const passes = infer.EQ_WORDS.edges.filter((e) => !e.shelf).map((e) => e.shape);
+  assert.equal(shelves.length, 2, 'two shelves');
+  assert.deepEqual([...infer.EDGE_ORDER], [...shelves, ...passes]);
+  // the order the inference read when the list was typed by hand, kept
+  assert.deepEqual([...infer.EDGE_ORDER], ['lowShelf', 'highShelf', 'highpass', 'lowpass']);
+  assert.equal(infer.shapeOfNames('ls_gain', 'Low Shelf Gain'), 'lowShelf');
+  assert.equal(infer.shapeOfNames('hp_freq', 'HP Freq'), 'highpass');
+  // the table's source spells no shape list of its own
+  assert.doesNotMatch(readFileSync(join(ROOT, 'tools', 'meaning-infer.mjs'), 'utf8'), /\['lowShelf', 'highShelf'/, 'meaning-infer.mjs types the edge order itself');
+});

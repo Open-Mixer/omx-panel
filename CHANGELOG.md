@@ -4,6 +4,62 @@
 
 ## Unreleased
 
+- 0.21.0: omx-contract 0.32.0. `make contract-ratchet` runs its ratchet in the one-command form over the whole tree, internal
+  functions included; the descriptions of LOOK_CODES write a placeholder as `<name>`, never in braces; the 9 gesture
+  sentences GESTURES_WORDS gained are in the six catalogs (ca, de, es, fr, it, pt; a machine draft, a native check is owed).
+- 0.21.0: the gate's `--known` goes from 104 to 79: `restated-words` of omx-contract 0.32.0 counts a list once however
+  many items hold words of it. Every list named before is still named.
+- 0.21.0: the descriptions store no longer crashes when memory runs out: the call is refused (`panel-store.unreadable`, "out of
+  memory"), nothing is half written, and the same reader or writer answers once there is memory again. Before, a reader, a
+  writer or a source hash wrote through NULL. `store/test/alloc-failure.test.mjs` fails every allocation of each call in turn.
+- 0.20.1: `MODGUI_IMPORT_REFUSALS` is read from `SKIN_REFUSAL_CODES` instead of writing the ten codes a second time; the
+  served panel domain (0.20.0) names them, and `restated-words` refused the copy.
+- 0.20.1: a fix. When the store refuses before it has read the entry (a layer at another version), `omx-panel describe --store`
+  gives the store's own refusal; on a busy machine it could say `spawnSync omx-panel-db EPIPE` instead.
+- 0.20.1: fifteen more restatements go (119 to 104 under omx-contract 0.31.1's words; the gate's `--known` is 104): the
+  address formats are plugin-db's PLUGIN_DB_ADDRESS_FORMATS (`vocabulary.addressFormats()`, read by `base`, `describe` and
+  `describe-stored`); the gesture engine's widget rows are the panel domain's PANEL_STANDARD_WIDGETS at their codes
+  (`renderer/src/gesture_rows.h`, rendered by `tools/gesture-words.mjs` beside `gesture_words.h`: a widget's row
+  is its code of `omx-panel/codes.h`); a read-only travel is a level meter in a dimension the meter domain's
+  measurements state a unit in (`vocabulary.meterDimensions()`); the gain-reduction bar's families are those whose roles
+  hold a threshold (`GAIN_REDUCTION_FAMILIES`, from the role table); the EQ edge order is derived from `EQ_WORDS.edges`
+  (each edge states `shelf`); the MOD GUI's drawn widgets are PANEL_WIDGETS less `auto`, its curve kinds the display kinds
+  the graph words name; `schema/codes.json` says it is generated, as the render it is.
+- The EQ band shapes are omx-contract's ONE list, PARAM_FILTER_RESPONSES of its param domain (owner ruling 2026-12-21,
+  audit N3): `vocabulary.filterResponses()` reads it from the installed domain and `filterResponse(word)` refuses any other
+  spelling by name. A band's `shape` and a band-type role's `shapes` are now spelled as the item spells them (`peaking`,
+  `lowShelf`, `highShelf`, where they were `bell`, `lowshelf`, `highshelf`), which is the spelling omx-dsp's curve function
+  reads from the same item. `meaning-infer.mjs` drops its hand `SHAPES` for `shapeWords()`, read from the item.
+  `test/filter-responses.test.mjs` holds it, with the old spellings red.
+- A filter-type label that names an all-pass and its order (`All-pass 1st`, `Allpass 2`) is `allpass1` or `allpass2`; it
+  was `-`, so an all-pass band of omx-plugins' EQs was never a shape. One that names no order stays no shape.
+- `omx-panel sync` and `omx-panel complement` hold one bundle at a time, never the installed set (#325): the sync
+  describes a plugin as its bundle is read and keeps only its SHA-256 for the prune; the complement reads the manifests
+  first (which plugin is declared where) and then each bundle whole, once, keeping only its hash for the removal loop.
+  Holding every bundle was ~10 bytes of heap per TTL byte; on the Pi (~135 MB of plugin TTL on Zynthian's search list)
+  both commands died `Reached heap limit` at the 524 MB heap `omx-panel-sync.service`'s `MemoryMax=1G` gives node, and
+  the unit failed every pass. `plugin-in-several-bundles` now counts a declaration whose data files are refused, as
+  lilv does. `test/sync-memory.test.mjs` runs both commands over a corpus of that shape in a capped heap.
+- The default LV2 and CLAP search lists are plugin-hostd-protocol's, read from its domain `search-paths` (tools/search-paths.mjs)
+  and written nowhere here (CSD-02): `LV2_DEFAULT_PATH` is `lv2DefaultPath()`, the lists gain the multiarch, `/usr/local` and
+  `~/.lv2` folders the host searches, and omx-panel requires plugin-hostd-protocol-contract.
+- A plugin's address (`clap:<path>#<id>`) is read and written by plugin-hostd-protocol's codec (its `./identity`
+  export, linked from nodejs-plugin-hostd-protocol by `make link-packaged` and in the installed package): `panel-sync`
+  percent-encodes the path it describes and `describe-plugin` opens the decoded file. The protocol's identity ratchet
+  holds the tree (`test/identity-ratchet.test.mjs`).
+- The meter words are omx-contract's ONE list (its meter domain, omx-contract 0.28.0; operator ruling 2026-12-04):
+  `vocabulary.meterMeasurements()` reads METER_MEASUREMENTS from the installed domain and `levelMeasurements()` (in
+  place of the hand `MEASUREMENTS`) is its words of the `level` kind, now with `rms`, `vu` and `ppm`. The MOD GUI's VU
+  ballistics are one `tauMs` (300 ms) for every kind, not a map keyed by the kinds. `test/meter-words-restated.test.mjs`
+  runs omx-contract's `restated-words` gate over the tree: green here, red on the two lists it held.
+- One widget rule (contract audit CSD-05). The widget a control takes when its panel names none is `widgetOf` of
+  `tools/panel-description.mjs` alone; `tools/modgui-gen.mjs` reads it, and its own `widgetOf`, `MAX_SELECTOR_STEPS` and
+  `MAX_COUNT_VALUES` are gone. The integer branch the MOD GUI held is the rule's: a travel of step 1 with at most
+  `PANEL_SELECTOR_MAX_STEPS` steps (16), or with no unit and at most `PANEL_SELECTOR_MAX_COUNT_VALUES` values (32), is a
+  selector. The two thresholds are scalar items of the panel domain, which moves to 0.2.0. The MOD GUI draws what it drew;
+  the description says selector (served `auto`) for such an integer where it said knob. `test/widget-one-rule.test.mjs`.
+- 0.20.0: the n37 wave's one version raise: one widget rule (CSD-05), a plugin's address through plugin-hostd-protocol's
+  codec (CSD-04), one search-path list (CSD-02) and the meter words from omx-contract's meter domain.
 - 0.19.1: a fix. The store's refusal for a missing contract directory names the module `omx-contract-domain`, the one
   `libomx-contract-domain-devel` installs; a devel tag's release proof installs from the tag's own dependency set
   (`devel/<tag>-deps`), never production (#354).

@@ -23,16 +23,35 @@ const REFERENCE = CASES_ALL.map((c) => viaJs(c));
 const tolerant = (c) => JSON.stringify(c.control).includes('"log"');
 const differing = (answers) => CASES_ALL.flatMap((c, i) => (agree(answers[i], REFERENCE[i], tolerant(c)) ? [] : [c.name]));
 
-/** A driver built from `source` (gesture.c with one change), in a scratch directory, run over every case: the names of the cases that differ from the JS reference. */
+/**
+ * The gesture driver built in the scratch directory `dir` from `source`, gesture.c with one change: the one compile line of
+ * every arm.
+ * PRE: `dir` exists; `source` is C that compiles against this tree's headers, the include directories of the renderer's
+ * Makefile: include, src and the panel domain's codes header in ../include, so an installed omx-panel-contract is not needed.
+ * POST: the path of the driver built; a build that fails throws, so it never reads as an arm that held.
+ */
+function driverOf(dir, source) {
+  const driver = join(dir, 'driver');
+  writeFileSync(join(dir, 'gesture.c'), source);
+  const flags = execFileSync('pkg-config', ['--cflags', '--libs', 'libcjson'], { encoding: 'utf8' }).trim().split(/\s+/);
+  const includes = [join(RENDERER, 'include'), join(RENDERER, 'src'), join(RENDERER, '..', 'include')].map((d) => `-I${d}`);
+  execFileSync('cc', ['-std=c11', '-D_DEFAULT_SOURCE', '-ffp-contract=off', '-O1', '-Wall', '-Wno-unused-function', ...includes,
+    '-o', driver, join(dir, 'gesture.c'), join(RENDERER, 'test', 'gesture_driver.c'), ...flags, '-lm'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  return driver;
+}
+
+/**
+ * The driver of `source` (gesture.c with one change) run over every case.
+ * PRE: `source` builds ({@link driverOf} throws otherwise).
+ * POST: the names of the cases that differ from the JS reference, or one line when the driver crashed; the scratch
+ * directory is gone either way.
+ */
 function sabotaged(source) {
   const dir = mkdtempSync(join(tmpdir(), 'gesture-sabotage-'));
   try {
-    writeFileSync(join(dir, 'gesture.c'), source);
-    const flags = execFileSync('pkg-config', ['--cflags', '--libs', 'libcjson'], { encoding: 'utf8' }).trim().split(/\s+/);
-    execFileSync('cc', ['-std=c11', '-D_DEFAULT_SOURCE', '-ffp-contract=off', '-O1', '-Wall', '-Wno-unused-function', `-I${join(RENDERER, 'include')}`, `-I${join(RENDERER, 'src')}`,
-      '-o', join(dir, 'driver'), join(dir, 'gesture.c'), join(RENDERER, 'test', 'gesture_driver.c'), ...flags, '-lm'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    const driver = driverOf(dir, source);
     try {
-      return differing(viaC(CASES_ALL, join(dir, 'driver')));
+      return differing(viaC(CASES_ALL, driver));
     } catch {
       return ['the driver crashed']; // a broken rule that takes the unit down is red too
     }
@@ -138,11 +157,8 @@ test('sabotage: a tap with no tap cell is not refused (through the JSON door)', 
   assert.equal(SOURCE.split(find).length - 1, 1, 'the injection lands exactly once');
   const dir = mkdtempSync(join(tmpdir(), 'gesture-sabotage-'));
   try {
-    writeFileSync(join(dir, 'gesture.c'), SOURCE.replace(find, () => 'if (!word) return;'));
-    const flags = execFileSync('pkg-config', ['--cflags', '--libs', 'libcjson'], { encoding: 'utf8' }).trim().split(/\s+/);
-    execFileSync('cc', ['-std=c11', '-D_DEFAULT_SOURCE', '-O1', `-I${join(RENDERER, 'include')}`, `-I${join(RENDERER, 'src')}`, '-o', join(dir, 'driver'), join(dir, 'gesture.c'),
-      join(RENDERER, 'test', 'gesture_driver.c'), ...flags, '-lm'], { stdio: ['ignore', 'pipe', 'pipe'] });
-    assert.notDeepEqual(tapWithNoTapCell(join(dir, 'driver')), { refused: ['GESTURE_NOT_IN_TABLE'], gestures: 0, value: 20 });
+    const driver = driverOf(dir, SOURCE.replace(find, () => 'if (!word) return;'));
+    assert.notDeepEqual(tapWithNoTapCell(driver), { refused: ['GESTURE_NOT_IN_TABLE'], gestures: 0, value: 20 });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

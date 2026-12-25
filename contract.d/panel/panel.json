@@ -4,7 +4,7 @@
   "x-omx-contract": "0.23",
   "info": {
     "title": "The panel vocabulary: families, widgets, display kinds, display axes, display sources and placements of a panel",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "x-owner": "omx-panel",
     "x-stability": "experimental"
   },
@@ -944,21 +944,21 @@
           {
             "const": "linear",
             "title": "linear",
-            "description": "x and y on linear spans: a transfer curve's input and output dB on one span with the unity line, a bar's fill a linear fraction of its range",
+            "description": "x and y on linear spans: a transfer curve's input and output level, each in {PARAM_UNITS.dB}, on one span with the unity line, a bar's fill a linear fraction of its range",
             "x-code": 0,
             "x-text": "A linear axis: a level in dB on a linear span."
           },
           {
             "const": "log-frequency",
             "title": "logFrequency",
-            "description": "x the frequency in Hz on a log axis, y the dB symmetric about 0 to the next 6 dB",
+            "description": "x the frequency in {PARAM_UNITS.Hz} on a log axis, y the level in {PARAM_UNITS.dB} symmetric about unity, out to the next grid step",
             "x-code": 1,
             "x-text": "A log frequency axis: frequency in Hz on a log scale, level in dB about 0."
           },
           {
             "const": "time",
             "title": "time",
-            "description": "x the time in ms from 0 to the content's end, y the level in dB from the floor, -60, to 0 or the next 6 dB above a level",
+            "description": "x the time in {PARAM_UNITS.ms} from the start to the content's end, y the level in {PARAM_UNITS.dB} from the floor to unity, or to the next grid step above a level",
             "x-code": 2,
             "x-text": "A time axis: time in ms from 0, level in dB from the floor."
           }
@@ -1002,6 +1002,22 @@
             "x-args": []
           }
         ]
+      },
+      "PANEL_SELECTOR_MAX_STEPS": {
+        "description": "The most steps an integer travel with no labelled values may have and be a selector, every step an option: a travel of step 1 whose max - min is at most this is a selector, wider a knob (omx-panel tools/panel-description.mjs widgetOf, the one widget rule: docs/panel-layout.md \"The widget\").",
+        "x-since": "0.2.0",
+        "x-why": "The MOD GUI generator held 16 as a literal in a widget rule of its own while the description the console and Zynthian read drew every unlabelled integer as a knob: one control, two widgets (contract audit CSD-05). The rule is one, in panel-description.mjs, and reads its threshold here.",
+        "x-kind": "scalar",
+        "x-unit": "",
+        "x-value": 16
+      },
+      "PANEL_SELECTOR_MAX_COUNT_VALUES": {
+        "description": "The most values a count (an integer travel of step 1 with no unit: bands, voices, stages) may have and be a selector: a unitless integer travel of at most this many values is a selector even past PANEL_SELECTOR_MAX_STEPS (omx-panel tools/panel-description.mjs widgetOf).",
+        "x-since": "0.2.0",
+        "x-why": "An EQ band count of 1..32 is a choice of a few values, never a knob; the MOD GUI generator held 32 as a literal of its own rule (contract audit CSD-05).",
+        "x-kind": "scalar",
+        "x-unit": "",
+        "x-value": 32
       }
     }
   }

@@ -9,7 +9,8 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { GEOMETRY, LOOKS, generateModgui, loadLook, widgetOf, travelOf } from '../tools/modgui-gen.mjs';
+import { GEOMETRY, LOOKS, generateModgui, loadLook } from '../tools/modgui-gen.mjs';
+import { widgetOf } from '../tools/panel-description.mjs';
 import { textWidth } from '../tools/raster.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -82,8 +83,9 @@ test('a count or an enumeration is a selector, a wide or measured travel a knob:
   assert.equal(kind(ms), 'knob', 'a time in ms over 2000 steps is a knob');
   // every control the descriptor declares as an enumeration (labelled values) is a selector too
   for (const c of d.controls.filter((x) => x.kind === 'choice' && !x.readonly)) assert.equal(kind(c.symbol), 'selector', c.symbol);
-  assert.equal(widgetOf({ kind: 'integer', min: 1, max: 32, unit: '' }), 'selector');
-  assert.equal(widgetOf({ kind: 'integer', min: -100, max: 100, unit: '' }), 'knob');
-  assert.equal(widgetOf({ kind: 'integer', min: 0, max: 100, unit: '%' }), 'knob');
-  assert.equal(widgetOf(travelOf({ kind: 'travel', travel: { min: 1, max: 32, step: 1, unit: 'none', default: 4 } })), 'selector');
+  // the one widget rule (panel-description.mjs), the one the face reads
+  const integer = (min, max, unit) => ({ kind: 'travel', travel: { min, max, step: 1, unit, default: min } });
+  assert.equal(widgetOf(integer(1, 32, 'none')).widget, 'selector');
+  assert.equal(widgetOf(integer(-100, 100, 'none')).widget, 'knob');
+  assert.equal(widgetOf(integer(0, 100, 'percent')).widget, 'knob');
 });

@@ -111,7 +111,7 @@ jobs:
 
       - name: Install the vocabulary the suite reads
         run: |
-          dnf install -y --setopt=install_weak_deps=False omx-contract-data plugin-db-contract omx-dsp-wasm
+          dnf install -y --setopt=install_weak_deps=False omx-contract-data plugin-db-contract plugin-hostd-protocol-contract omx-dsp-wasm
           # the panel domain's checks, as in ci.yml: omx-contract (validate, fmt), its domain installer (omx-contract-devel)
           # and the C loader's omx-domain command (libomx-contract-domain-devel), at the floor the data package names
           dnf install -y --setopt=install_weak_deps=False omx-contract omx-contract-devel libomx-contract-domain-devel

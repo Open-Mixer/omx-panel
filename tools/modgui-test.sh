@@ -8,7 +8,7 @@
 #   (b) every control the panel draws is in the template with its symbol, min, max and default, read from the
 #       descriptor itself, and every meter that is no control as a static frame with its range and unit;
 #   (c) sord_validate passes the bundle against the LV2 specs, tools/modgui-terms.ttl and the installed
-#       omx-contract's omx-resource-hints.ttl, the terms of the omxres: hints (skipped when sord_validate is
+#       plugin-hostd-protocol's omx-resource-hints.ttl, the terms of the omxres: hints (skipped when sord_validate is
 #       not installed);
 #   (d) a perturbed descriptor (the first drawn input control's default moved) makes `--check` fail.
 # A readout (a read-only control) is held as a display: its symbol and range, no default, no port role.
@@ -164,13 +164,13 @@ if command -v sord_validate >/dev/null 2>&1; then
            data-access event uri-map schemas; do
     for f in "$LV2DIR/$s.lv2"/*.ttl; do [ -f "$f" ] && set -- "$@" "$f"; done
   done
-  # omx-contract's datadir: its pkg-config variable (omx-contract-devel), else where omx-contract-data installs it
-  CONTRACT_DATADIR="$(${PKG_CONFIG:-pkg-config} --variable=datadir omx-contract 2>/dev/null)"
-  HINTS_TTL="${CONTRACT_DATADIR:-/usr/share/omx-contract}/omx-resource-hints.ttl"
+  # plugin-hostd-protocol's data directory: its pkg-config variable, else where its package installs it
+  PROTOCOL_DIR="$(${PKG_CONFIG:-pkg-config} --variable=protocoldir plugin-hostd-protocol 2>/dev/null)"
+  HINTS_TTL="${PROTOCOL_DIR:-/usr/share/plugin-hostd-protocol}/omx-resource-hints.ttl"
   if [ $# -le 20 ]; then
     fail "sord_validate: LV2 spec bundles not found under $LV2DIR"
   elif [ ! -f "$HINTS_TTL" ]; then
-    fail "sord_validate: omx-contract's omx-resource-hints.ttl not found ($HINTS_TTL; omx-contract-data installs it)"
+    fail "sord_validate: plugin-hostd-protocol's omx-resource-hints.ttl not found ($HINTS_TTL; its package installs it)"
   else
     set -- "$@" "$HINTS_TTL"
     out=$(sord_validate "$BUNDLE"/*.ttl "$@" "$HERE/modgui-terms.ttl" 2>&1)

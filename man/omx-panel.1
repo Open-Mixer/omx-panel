@@ -59,6 +59,13 @@ omx-panel \- check a skin package for an OpenMixer plugin panel
 .B \-\-installed
 .br
 .B omx-panel
+.B search-path
+.RB ( lv2 | clap )
+.RB [ \-\-first
+.IR dir " |"
+.BR \-\-system ]
+.br
+.B omx-panel
 .B picture
 .B \-\-descriptor
 .I file
@@ -129,7 +136,7 @@ descriptor (the one given, else the installed declaration, else the newest in DE
 .B plugin-hostd-probe describe
 makes) is described with the port groups the LV2 complement infers for that plugin, and the entry is written to the
 layer of the effective uid (the system layer as root, the user layer otherwise) and printed. One plugin, never a scan.
-LV2_PATH is the LV2 search list (else /usr/lib64/lv2:/usr/lib/lv2:/usr/local/lib/lv2).
+LV2_PATH is the LV2 search list (else the declared default (plugin-hostd-protocol's domain search-paths; \fBomx-panel search-path lv2\fR prints it)).
 .PP
 .B omx-panel validate
 reads each skin given, a
@@ -149,6 +156,18 @@ or, for a source that is not installed,
 .B omx-panel descriptors \-\-installed
 prints the path of each installed plugin descriptor, one per line, found under every contract directory
 whatever contract major is installed.
+.PP
+.B omx-panel search-path lv2|clap
+prints the default search list of that kind, ':' joined, in the order it is searched: plugin-hostd-protocol's domain
+search-paths, read where plugin-hostd-protocol-contract installs it (or OMX_CONTRACT_PATH), a leading ~ the caller's HOME.
+It is the list omx-panel-sync, omx-modgui-sync and omx-complement-sync take when LV2_PATH is unset; none of them writes
+a folder of its own.
+.B \-\-first
+.I dir
+puts one folder first and leaves it out of the rest;
+.B \-\-system
+prints the system folders alone, no folder of a home. A domain that is not installed, or holds no list of that kind,
+is named on stderr (exit 1).
 .PP
 .B omx-panel picture
 draws a plugin's panel from its descriptor and declared panel alone into a PNG: the layout

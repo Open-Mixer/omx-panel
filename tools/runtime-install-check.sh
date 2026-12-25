@@ -49,7 +49,8 @@ case "$PKG" in
     installed() { rpm -qa --qf '%{NAME}\n' | sort; }
     published() { [ -n "$(dnf -q repoquery --latest-limit=1 --whatprovides "$1" 2>/dev/null)" ]; }
     stand_in_of() { echo "${1%-contract}-devel"; }
-    unpack() { (cd "$2" && dnf -q download "$1" >/dev/null 2>&1) && (cd / && rpm2cpio "$2"/*.rpm | cpio -idm --quiet "./usr/share/omx-contract/contract.d/$3/*"); }
+    # through a file, as tools/package-files.sh says: cpio ends before rpm2cpio does
+    unpack() { (cd "$2" && dnf -q download "$1" >/dev/null 2>&1) && rpm2cpio "$2"/*.rpm > "$2/cpio" && (cd / && cpio -idm --quiet "./usr/share/omx-contract/contract.d/$3/*" < "$2/cpio"); }
     dnf install -y -q --setopt=install_weak_deps=False cpio >/dev/null 2>&1
     dnf -q makecache >/dev/null 2>&1
     reqs=$(rpm -qp --requires "$PKG" | grep -v -e '^rpmlib(' -e '^/' -e '^config(' | sed 's/ *$//')

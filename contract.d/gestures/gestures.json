@@ -22,7 +22,7 @@
         }
       },
       "GESTURES_TIMINGS": {
-        "description": "The timings, in milliseconds: each a default and a description, the safety hold also a floor a surface may not go below.",
+        "description": "The timings, each in {PARAM_UNITS.ms}: each a default and a description, the safety hold also a floor a surface may not go below.",
         "x-since": "0.1.0",
         "x-kind": "sheet",
         "x-file": "gestures.json",
@@ -84,7 +84,7 @@
           {
             "const": "step",
             "title": "step",
-            "description": "One declared step, else 1% of the normalised travel; coarse is 5 steps. A wheel notch, an encoder detent and an arrow key are one step.",
+            "description": "One declared step, else a hundredth of the normalised travel; coarse is 5 steps. A wheel notch, an encoder detent and an arrow key are one step.",
             "x-code": 2,
             "x-text": "One declared step, else 1% of the normalised travel; coarse is 5 steps. A wheel notch, an encoder detent and an arrow key are one step."
           },

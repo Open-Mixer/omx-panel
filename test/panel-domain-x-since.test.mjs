@@ -14,8 +14,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const doc = JSON.parse(readFileSync(join(ROOT, 'contract.d/panel/panel.json'), 'utf8'));
 /** The domain's first version. */
 const FIRST = '0.1.0';
-/** The items a later version added, each with that version: none yet. */
-const LATER = {};
+/** The items a later version added, each with that version. */
+const LATER = { PANEL_SELECTOR_MAX_STEPS: '0.2.0', PANEL_SELECTOR_MAX_COUNT_VALUES: '0.2.0' };
 const semver = (v) => v.split('.').map(Number);
 const above = (a, b) => {
   const [x, y] = [semver(a), semver(b)];

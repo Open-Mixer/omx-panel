@@ -12,23 +12,18 @@
 set -euo pipefail
 SONAME=libomx-panel-render.so.1
 SYMBOLS="omx_panel_view_create_from_files omx_panel_view_draw"
+. "$(dirname "${BASH_SOURCE[0]}")/package-files.sh"
 
 check() {
     local pkg=$1 t; t=$(mktemp -d); trap 'rm -rf "$t"' RETURN
-    case $pkg in
-        *.rpm) (cd "$t" && rpm2cpio "$pkg" | cpio -idm --quiet) ;;
-        *.deb) dpkg-deb -x "$pkg" "$t" ;;
-        *) echo "FAIL $pkg: neither an .rpm nor a .deb"; return 1 ;;
-    esac
+    unpack_package "$pkg" "$t" || return 1
     local so; so=$({ find "$t/usr/lib" "$t/usr/lib64" -name "$SONAME" \( -type f -o -type l \) 2>/dev/null || true; } | head -1)
     [ -n "$so" ] || { echo "FAIL $(basename "$pkg") carries no $SONAME"; return 1; }
     so=$(readlink -f "$so")
     local got; got=$(readelf -d "$so" | sed -n 's/.*(SONAME).*\[\(.*\)\]/\1/p')
     [ "$got" = "$SONAME" ] || { echo "FAIL ${so#$t}: SONAME '$got', not $SONAME"; return 1; }
-    local s; for s in $SYMBOLS; do
-        readelf --dyn-syms -W "$so" | awk '$7 != "UND" {print $8}' | sed 's/@.*//' | grep -qx "$s" \
-            || { echo "FAIL ${so#$t} does not export $s"; return 1; }
-    done
+    # shellcheck disable=SC2086 # the list, word by word
+    exports_all "$so" $SYMBOLS || return 1
     echo "ok   $(basename "$pkg"): ${so#$t}, SONAME $SONAME, exports $SYMBOLS"
 }
 

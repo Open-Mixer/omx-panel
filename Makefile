@@ -9,6 +9,8 @@
 PREFIX ?= /usr/local
 BINDIR ?= $(PREFIX)/bin
 DATADIR ?= $(PREFIX)/share
+# where the npm packages of other packages are installed: nodejs-plugin-hostd-protocol's codec of a plugin's address
+NODEDIR ?= $(PREFIX)/lib/node_modules
 MANDIR ?= $(DATADIR)/man
 LIBDIR ?= $(PREFIX)/lib
 INCLUDEDIR ?= $(PREFIX)/include
@@ -40,11 +42,12 @@ test:
 	npm test
 
 # The tree reads the twins the channel installs, never the registry's copy npm ci fetched: node_modules/@openmixer/omx-dsp
-# and node_modules/@openmixer/omx-contract become links to omx-dsp-wasm's and omx-contract's directories, as the installed
+# and node_modules/@openmixer/omx-contract become links to omx-dsp-wasm's and omx-contract's directories, and
+# node_modules/@openmixer/plugin-hostd-protocol to nodejs-plugin-hostd-protocol's (the codec of a plugin's address), as the installed
 # package links them (install-base). A devel wave stages versions the registry has not got (npm publishes from a tag only).
 link-packaged:
 	@install -d node_modules/@openmixer; \
-	for p in omx-dsp:$(DATADIR)/omx-dsp omx-contract:$(OMX_CONTRACT_LIB); do n=$${p%%:*}; d=$${p#*:}; \
+	for p in omx-dsp:$(DATADIR)/omx-dsp omx-contract:$(OMX_CONTRACT_LIB) plugin-hostd-protocol:$(NODEDIR)/@openmixer/plugin-hostd-protocol; do n=$${p%%:*}; d=$${p#*:}; \
 	  test -f $$d/package.json || { echo "link-packaged: no $$n at $$d: install its package" >&2; exit 1; }; \
 	  rm -rf node_modules/@openmixer/$$n; ln -sfn $$d node_modules/@openmixer/$$n; \
 	  echo "link-packaged: @openmixer/$$n -> $$d ($$(node -p "require('$$d/package.json').version"))"; done
@@ -156,8 +159,9 @@ test-host-reads: build renderer
 	python3 test/host_reads.py
 
 # The descriptions store's reader and writer, C (docs/descriptions-store.md): its own Makefile (needs sqlite-devel 3.38 or above,
-# cjson-devel and omx-contract's libomx-contract-domain-devel). store-check builds it, runs its tests and the Python door's over the
-# built tree: the tests build their fixtures with node 22's SQLite, and the golden of the rules version reads the built dist/.
+# cjson-devel and omx-contract's libomx-contract-domain-devel and omx-contract-devel). store-check builds it, runs its tests and the
+# Python door's over the built tree: the tests build their fixtures with node 22's SQLite, and the golden of the rules version
+# reads the built dist/.
 store:
 	$(MAKE) -C store
 
@@ -217,7 +221,7 @@ install-contract:
 	# the panel domain's one codes header (omx-contract render), for C that tables the panel words by code (row V1)
 	install -Dm 0644 include/omx-panel/codes.h "$(DESTDIR)$(INCLUDEDIR)/omx-panel/codes.h"
 
-install: build install-contract
+install: build install-contract build/systemd/omx-panel-sync.path
 	install -d $(DESTDIR)$(PKGDIR) $(DESTDIR)$(BINDIR) $(DESTDIR)$(DATADIR)/omx/skins
 	cp -R dist/. $(DESTDIR)$(PKGDIR)/
 	# the panel domain is omx-panel-contract's, read from the contract directory: dist/'s copy is the tree's, never installed
@@ -227,7 +231,7 @@ install: build install-contract
 	chmod 0644 $(DESTDIR)$(PKGDIR)/package.json
 	# the runtime modules only (ajv and what it needs), never the build's
 	for m in $$(npm ls --omit=dev --all --parseable | tail -n +2); do \
-	  rel=$${m#$(CURDIR)/}; [ "$$rel" = node_modules/@openmixer/omx-dsp ] && continue; install -d $(DESTDIR)$(PKGDIR)/$$(dirname $$rel); cp -R $$m $(DESTDIR)$(PKGDIR)/$$rel; \
+	  rel=$${m#$(CURDIR)/}; [ "$$rel" = node_modules/@openmixer/omx-dsp ] && continue; [ "$$rel" = node_modules/@openmixer/plugin-hostd-protocol ] && continue; install -d $(DESTDIR)$(PKGDIR)/$$(dirname $$rel); cp -R $$m $(DESTDIR)$(PKGDIR)/$$rel; \
 	done
 	# their pages are theirs, not the package's: the package's one page is its README
 	if [ -d $(DESTDIR)$(PKGDIR)/node_modules ]; then find $(DESTDIR)$(PKGDIR)/node_modules -type f -iname '*.md' -delete; fi
@@ -236,6 +240,8 @@ install: build install-contract
 	ln -sfn $(DATADIR)/omx-dsp $(DESTDIR)$(PKGDIR)/node_modules/@openmixer/omx-dsp
 	# omx-contract is the omx-contract package's: the tools' isMain (@openmixer/omx-contract/entry) is linked, never copied
 	ln -sfn $(OMX_CONTRACT_LIB) $(DESTDIR)$(PKGDIR)/node_modules/@openmixer/omx-contract
+	# plugin-hostd-protocol is nodejs-plugin-hostd-protocol's: the tools read a plugin's address through its ./identity
+	ln -sfn $(NODEDIR)/@openmixer/plugin-hostd-protocol $(DESTDIR)$(PKGDIR)/node_modules/@openmixer/plugin-hostd-protocol
 	ln -sf ../share/omx-panel/bin/omx-panel.mjs $(DESTDIR)$(BINDIR)/omx-panel
 	install -d $(DESTDIR)$(MANDIR)/man1
 	install -m 0644 man/omx-panel.1 $(DESTDIR)$(MANDIR)/man1/
@@ -246,20 +252,29 @@ install: build install-contract
 	install -m 0755 bin/omx-complement-sync $(DESTDIR)$(BINDIR)/
 	install -m 0755 bin/omx-panel-sync $(DESTDIR)$(BINDIR)/
 	install -d $(DESTDIR)$(UNITDIR) $(DESTDIR)$(SYSCONFDIR)/omx
-	install -m 0644 systemd/omx-panel-sync.service systemd/omx-panel-sync.path systemd/omx-panel-sync.timer $(DESTDIR)$(UNITDIR)/
+	install -m 0644 systemd/omx-panel-sync.service systemd/omx-panel-sync.timer $(DESTDIR)$(UNITDIR)/
+	install -m 0644 build/systemd/omx-panel-sync.path $(DESTDIR)$(UNITDIR)/
 	install -d $(DESTDIR)$(UNITDIR)/plugin-qualify-sync.service.d
 	install -m 0644 systemd/plugin-qualify-sync.service.d/omx-panel-sync.conf $(DESTDIR)$(UNITDIR)/plugin-qualify-sync.service.d/
 	install -m 0644 etc/omx/modgui-sync.conf $(DESTDIR)$(SYSCONFDIR)/omx/
 
+# The path unit watches the system folders of the declared LV2 and CLAP lists (plugin-hostd-protocol's domain search-paths,
+# `omx-panel search-path <kind> --system`), written in before Unit= of systemd/omx-panel-sync.path, which names none (N7).
+# A domain that is not installed stops the build. Always rewritten: the installed domain is an input make cannot see.
+.PHONY: build/systemd/omx-panel-sync.path
+build/systemd/omx-panel-sync.path: systemd/omx-panel-sync.path
+	@mkdir -p build/systemd
+	lv2=$$(node dist/bin/omx-panel.mjs search-path lv2 --system) && clap=$$(node dist/bin/omx-panel.mjs search-path clap --system) && \
+	  { sed -n '/^Unit=/q;p' systemd/omx-panel-sync.path; echo "$$lv2:$$clap" | tr ':' '\n' | sed 's/^/PathChanged=/'; \
+	    sed -n '/^Unit=/,$$p' systemd/omx-panel-sync.path; } > $@.tmp && mv $@.tmp $@
+
 # The contract ratchet (omx-contract's omx-contract-ratchet, installed with omx-contract; never a copy here): every
-# exported JS/TS function of src, lib, bin and tools, every header-declared C function of the renderer and the store,
-# and every public Python function of the readers that a change touches carries a docstring with PRE and POST, its PRE
-# checked. Judged against the merge base with origin/devel (CONTRACT_BASE names another), red-first; existing code gets
-# its contract when it is next touched. lint.yml runs it on every pull request.
+# JS/TS, C and Python function of the tree that a change touches carries a docstring with PRE and POST, both checked,
+# and a C struct that keeps state says its invariant and checks it. Judged against the merge base with origin/devel
+# (CONTRACT_BASE names another), red-first; existing code gets its contract when it is next touched. lint.yml runs it on
+# every pull request.
 OMX_CONTRACT_RATCHET ?= omx-contract-ratchet
 .PHONY: contract-ratchet
 contract-ratchet:
-	$(OMX_CONTRACT_RATCHET) --self-test ts c py
-	$(OMX_CONTRACT_RATCHET) ts . --src src --src lib --src bin --src tools
-	$(OMX_CONTRACT_RATCHET) c . --src renderer --src store --src include
-	$(OMX_CONTRACT_RATCHET) py . --src python --src store/python
+	$(OMX_CONTRACT_RATCHET) --self-test
+	$(OMX_CONTRACT_RATCHET) .

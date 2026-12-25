@@ -1,3 +1,37 @@
+omx-panel (0.21.0) unstable; urgency=medium
+
+  * omx-contract 0.32.0: the contract ratchet runs in its one-command form
+    over the whole tree, internal functions included.
+  * The LOOK_CODES descriptions write a placeholder as <name>, never in
+    braces.
+  * The nine sentences of GESTURES_WORDS are in the six catalogs.
+  * The descriptions store no longer crashes when memory runs out: the call
+    is refused and nothing is half written.
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Wed, 23 Dec 2026 10:40:00 +0100
+
+omx-panel (0.20.1) unstable; urgency=medium
+
+  * the importer's refusal codes are read from the one list of refusal
+    codes, no longer written twice; the served panel domain named the copy
+  * fifteen more word lists are read from their domains or tables instead
+    of written again: the address formats, the gesture engine's widget rows
+    (a rendered header), the meters' dimensions, the gain-reduction bar's
+    families, the EQ edge order and the MOD GUI's drawn widgets
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Wed, 23 Dec 2026 02:05:36 +0100
+
+omx-panel (0.20.0) unstable; urgency=medium
+
+  * the n37 wave's one version raise (omx-panel !5 one widget rule CSD-05,
+    !3 identity grammar CSD-04, !6 one search-path list CSD-02, !2 meter
+    words from omx-contract)
+  * The EQ band shapes are omx-contract's PARAM_FILTER_RESPONSES, read from
+    the installed domain param, and the MOD GUI test reads
+    omx-resource-hints.ttl from plugin-hostd-protocol, its home now.
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Sat, 19 Dec 2026 23:26:53 +0100
+
 omx-panel (0.19.1) unstable; urgency=medium
 
   * The store's missing contract directory refusal names the module omx-

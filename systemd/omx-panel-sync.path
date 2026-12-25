@@ -8,12 +8,8 @@ Description=Run the omx-panel sync pass when a plugin directory changes
 # of its directory), and the pass follows it whether plugin-qualify's sync ran, failed or is not installed
 # (docs/descriptions-store.md section 6). A directory that does not exist is watched from the nearest one that does.
 # Changes while a pass runs start no second one: the service is a oneshot, and the next change after it starts it again.
-PathChanged=/usr/lib64/lv2
-PathChanged=/usr/lib/lv2
-PathChanged=/usr/local/lib/lv2
-PathChanged=/usr/lib64/clap
-PathChanged=/usr/lib/clap
-PathChanged=/usr/local/lib/clap
+# The directories are not written here (N7): make install writes one PathChanged= line per system folder of the declared
+# LV2 and CLAP lists (plugin-hostd-protocol's domain search-paths, `omx-panel search-path lv2|clap --system`) before Unit=.
 Unit=omx-panel-sync.service
 
 [Install]

@@ -34,6 +34,10 @@
  *   base-inputs --set <name> --declarations <dir> --base <dir> [--lv2-path <list>] [--clap-path <list>]
  *                                                        tools/base-inputs.mjs: a reference set's inputs and set file, from
  *                                                        its declarations and its plugins as installed
+ *   search-path lv2|clap [--first <dir> | --system]       tools/search-paths.mjs: the default search list of that kind, ':'
+ *                                                        joined, ~ the caller's HOME: plugin-hostd-protocol's domain
+ *                                                        search-paths read, the list the shell scripts take (N7); a domain
+ *                                                        that is not installed exits 1 naming the file
  *   compare switch|copy --to <A..D>, compare undo|redo   tools/compare.mjs over stdin and stdout: { doc, ring, captures, values }
  *   compare describe                                       the document's format, its slots and the ring bound, as JSON (#23)
  *                                                        in, { doc, ring, moves, unknown } out
@@ -92,6 +96,7 @@ const USAGE = 'usage: omx-panel validate <skin.json | skin package directory>...
   + '       omx-panel copies <tree> | --self-test\n'
   + '       omx-panel vocabulary [<package>/<name>]...\n'
   + '       omx-panel descriptors --installed\n'
+  + '       omx-panel search-path (lv2 | clap) [--first <dir> | --system]   (the declared default list, \':\' joined, ~ under $HOME)\n'
   + '       omx-panel --version\n';
 
 const [command, ...args] = process.argv.slice(2);
@@ -266,7 +271,9 @@ async function describeStoredCommand(argv, opt) {
   const value = (i) => argv[i] !== undefined && !argv[i].startsWith('--') && valued.has(argv[i - 1]);
   const ok = argv.every((a, i) => a === '--pages' || (valued.has(a) && value(i + 1)) || value(i));
   const format = opt('--format');
-  if (!ok || !['lv2', 'clap'].includes(format)) {
+  // the formats are plugin-db's PLUGIN_DB_ADDRESS_FORMATS, read from its installed domain (tools/vocabulary.mjs)
+  const { addressFormats } = await import(join(TOOLS, 'vocabulary.mjs'));
+  if (!ok || !addressFormats().includes(format)) {
     process.stderr.write(USAGE);
     process.exit(2);
   }
@@ -316,20 +323,26 @@ async function describePluginCommand(argv, opt) {
   }
 }
 
-/** The store half of the one pass (docs/descriptions-store.md 6): exit 0, or 1 when the store refused a plugin or a prune. */
+/**
+ * The store half of the one pass (docs/descriptions-store.md 6).
+ * PRE: `argv` is the command's arguments, an array of strings. Checked: a TypeError otherwise.
+ * POST: the process exits 0, 1 when the store refused a plugin or a prune, 2 on usage.
+ */
 async function syncCommand(argv) {
+  if (!Array.isArray(argv)) throw new TypeError('sync: argv is an array of strings');
   const opt = flagsOf(argv, ['--lv2-path', '--clap-path']);
   if (!opt) {
     process.stderr.write(USAGE);
     process.exit(2);
   }
   const { pass, clapDefaultPath } = await import(join(TOOLS, 'panel-sync.mjs'));
-  const { LV2_DEFAULT_PATH } = await import(join(TOOLS, 'describe-plugin.mjs'));
+  const { lv2DefaultPath } = await import(join(TOOLS, 'describe-plugin.mjs'));
   const r = pass({
-    lv2Path: opt['--lv2-path'] ?? (process.env.LV2_PATH || LV2_DEFAULT_PATH),
+    lv2Path: opt['--lv2-path'] ?? (process.env.LV2_PATH || lv2DefaultPath()),
     clapPath: opt['--clap-path'] ?? (process.env.CLAP_PATH || clapDefaultPath()),
     log: (line) => process.stdout.write(`omx-panel sync: ${line}\n`),
   });
+  if (!Number.isInteger(r.failed) || r.failed < 0) throw new Error(`sync: the pass counted ${r.failed} failed, not a count: no exit status follows from it`);
   if (r.store) process.stdout.write(`omx-panel sync: ${r.described} stored or up to date, ${r.noDescriptor} with no descriptor, ${r.pruned} pruned, ${r.failed} failed\n`);
   process.exit(r.failed ? 1 : 0);
 }
@@ -380,8 +393,13 @@ async function baseCommand(argv) {
   });
 }
 
-/** A reference set's inputs to the base, from the set as installed (docs/descriptions-store.md 6). Exit 0, 1, 2 on usage. */
+/**
+ * A reference set's inputs to the base, from the set as installed (docs/descriptions-store.md 6).
+ * PRE: `argv` is the command's arguments, an array of strings. Checked: a TypeError otherwise.
+ * POST: the process exits 0, 1 on a refusal, 2 on usage.
+ */
 async function baseInputsCommand(argv) {
+  if (!Array.isArray(argv)) throw new TypeError('base-inputs: argv is an array of strings');
   const opt = flagsOf(argv, ['--set', '--declarations', '--base', '--lv2-path', '--clap-path']);
   if (!opt || !opt['--set'] || !opt['--declarations'] || !opt['--base']) {
     process.stderr.write(USAGE);
@@ -389,13 +407,14 @@ async function baseInputsCommand(argv) {
   }
   const { writeInputs } = await import(join(TOOLS, 'base-inputs.mjs'));
   const { clapDefaultPath } = await import(join(TOOLS, 'panel-sync.mjs'));
-  const { LV2_DEFAULT_PATH } = await import(join(TOOLS, 'describe-plugin.mjs'));
+  const { lv2DefaultPath } = await import(join(TOOLS, 'describe-plugin.mjs'));
   await refusing(() => {
     const r = writeInputs({
       set: opt['--set'], declarationsDir: opt['--declarations'], base: opt['--base'],
-      lv2Path: opt['--lv2-path'] ?? (process.env.LV2_PATH || LV2_DEFAULT_PATH),
+      lv2Path: opt['--lv2-path'] ?? (process.env.LV2_PATH || lv2DefaultPath()),
       clapPath: opt['--clap-path'] ?? (process.env.CLAP_PATH || clapDefaultPath()),
     });
+    if (![r.plugins, r.inputs].every((n) => Number.isInteger(n) && n >= 0)) throw new Error(`base-inputs: ${r.plugins} plugins and ${r.inputs} inputs are not counts`);
     process.stdout.write(`omx-panel base-inputs: ${r.plugins} plugins, ${r.inputs} inputs; the set is ${r.set}\n`);
   });
 }
@@ -467,6 +486,34 @@ async function descriptors(argv) {
   for (const file of installedDescriptorFiles()) process.stdout.write(`${file}\n`);
 }
 
+/**
+ * The declared default search list of one kind, one ':' line (tools/search-paths.mjs defaultPathList): what the shell
+ * scripts put after MODGUI_DIR when LV2_PATH or CLAP_PATH is unset, so no script writes a folder of its own (N7).
+ * `--first <dir>` puts one folder first and leaves it out of the rest (MODGUI_DIR, which lilv must meet before the
+ * installed bundles). `--system` gives the system folders alone, no folder of a home: what a system unit watches.
+ * PRE: argv is [lv2|clap], [lv2|clap, --system] or [lv2|clap, --first, <dir with no ':'>]; anything else is the usage, exit 2.
+ * POST: a non-empty list with no empty folder on stdout, exit 0; the domain absent or without that list, its error on stderr, exit 1.
+ */
+async function searchPath(argv) {
+  if (!Array.isArray(argv)) throw new TypeError('omx-panel search-path: argv is the arguments after the verb');
+  const [kind, flag, first, ...rest] = argv;
+  const firstOk = flag === undefined || flag === '--system' || (flag === '--first' && first !== undefined && first !== '' && !first.includes(':'));
+  if ((kind !== 'lv2' && kind !== 'clap') || !firstOk || rest.length > 0 || (flag === '--system' && first !== undefined)) {
+    process.stderr.write(USAGE);
+    process.exit(2);
+  }
+  const { declaredSearchPath, defaultPathList } = await import(join(TOOLS, 'search-paths.mjs'));
+  try {
+    const declared = flag === '--system' ? declaredSearchPath(kind).filter((d) => d.startsWith('/')) : defaultPathList(kind).split(':');
+    const list = first === undefined ? declared : [first, ...declared.filter((d) => d !== first)];
+    if (list.length === 0 || list.includes('')) throw new Error(`the ${kind} list is empty or holds an empty folder`);
+    process.stdout.write(`${list.join(':')}\n`);
+  } catch (err) {
+    process.stderr.write(`omx-panel search-path: ${err.message}\n`);
+    process.exit(1);
+  }
+}
+
 if (command === 'validate') validate(args);
 else if (command === 'layout') await layout(args);
 else if (command === 'describe') await describeCommand(args);
@@ -485,6 +532,7 @@ else if (command === 'skin') tool('skin.mjs');
 else if (command === 'copies') tool('copies-check.mjs');
 else if (command === 'vocabulary') await vocabulary(args);
 else if (command === 'descriptors') await descriptors(args);
+else if (command === 'search-path') await searchPath(args);
 else if (command === '--version') process.stdout.write(`omx-panel ${packageVersion()}\n`);
 else {
   process.stderr.write(USAGE);

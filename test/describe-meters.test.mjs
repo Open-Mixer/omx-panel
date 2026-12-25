@@ -12,8 +12,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { describe, DESCRIBE_CODES } from '../dist/tools/describe.mjs';
-import { MEASUREMENTS } from '../dist/tools/panel-description.mjs';
-import { contractSchemaFile } from '../dist/tools/vocabulary.mjs';
+import { levelMeasurements } from '../dist/tools/panel-description.mjs';
+import { contractSchemaFile, meterDomainFile } from '../dist/tools/vocabulary.mjs';
 
 const travel = (name, meaning, t = {}, extra = {}) => ({ name, kind: 'travel', ...(meaning ? { meaning } : {}), travel: { min: 0, max: 1, unit: 'unknown', scale: 'linear', default: 0, ...t }, ...extra });
 const dyn = () => ['threshold', 'ratio', 'attack', 'release'].map((n) => travel(n, n, { min: n === 'ratio' ? 1 : -60, max: n === 'ratio' ? 20 : 0, unit: n === 'ratio' ? 'ratio' : n === 'threshold' ? 'dB' : 'ms' }));
@@ -45,19 +45,21 @@ test('held and clip default to false when the descriptor does not say; clip is d
   const m = describe(descriptor(dyn(), [meter('a', 'level', { measurement: 'lufs-m', unit: 'LUFS', min: -70, max: 0, clip: true }), meter('b', 'level', { measurement: 'peak' })])).description.meters;
   assert.deepEqual(m.map((x) => [x.held, x.clip]), [[false, false], [false, false]]);
 });
-test('the measurements are what the installed contract serves: its meter measurements, gain-reduction (the other kind\'s) aside', () => {
-  // omx-contract's descriptor schema is the one list: its `measurement` enum (every meter control states one). From
-  // omx-contract 0.29.0 (operator ruling 2026-12-04) it holds rms, vu and ppm, and the panel serves them with the rest.
+test('the level measurements are the installed meter domain\'s level words, the schema\'s enum agrees, and rms, vu and ppm are among them', () => {
+  // omx-contract's meter domain is the one list (operator ruling 2026-12-04); the descriptor schema's enum is its render
+  const domain = JSON.parse(readFileSync(meterDomainFile(), 'utf8')).components.schemas.METER_MEASUREMENTS.oneOf;
+  const level = domain.filter((w) => w['x-group'] === 'level').map((w) => w.const);
+  assert.ok(level.length > 0, 'positive control: the domain has level words');
+  assert.deepEqual(levelMeasurements(), level);
   const found = [];
   (function walk(n) {
     if (Array.isArray(n)) return n.forEach(walk);
     if (n && typeof n === 'object') for (const [k, v] of Object.entries(n)) { if (k === 'measurement' && Array.isArray(v?.enum)) found.push(v.enum); else walk(v); }
   })(JSON.parse(readFileSync(contractSchemaFile(), 'utf8')));
   assert.ok(found.length > 0, 'the schema declares no measurement enum');
-  for (const e of found) assert.deepEqual(e, found[0], 'the schema names its measurement words once');
-  assert.deepEqual(MEASUREMENTS, found[0].filter((w) => w !== 'gain-reduction'));
-  for (const w of ['peak', 'true-peak', 'lufs-m', 'lufs-s', 'lufs-i', 'lra']) assert.ok(MEASUREMENTS.includes(w), w);
-  assert.ok(!MEASUREMENTS.includes('gain-reduction'));
+  assert.deepEqual(found[0], domain.map((w) => w.const), 'the schema enum is the domain\'s render');
+  for (const w of ['rms', 'vu', 'ppm']) assert.ok(levelMeasurements().includes(w), `${w} is a level word (ruling 2026-12-04)`);
+  assert.ok(!levelMeasurements().includes('gain-reduction'), 'a gain reduction is the other kind\'s');
 });
 test('a dynamics family\'s gain reduction is its section\'s gain_reduction_bar, read from the meters', () => {
   const { description } = describe(descriptor(dyn(), METERS));
@@ -173,4 +175,27 @@ test('arm: a foreign read-only input and output level is still no operating poin
   const ro = (sym) => travel(sym, undefined, { min: -60, max: 0, unit: 'dB' }, { readonly: true, id: sym, symbol: sym });
   const { description } = describe(descriptor([...dyn(), ro('comp_in'), ro('comp_out')]));
   assert.deepEqual(description.displays.find((d) => d.kind === 'transfer_curve').meterIds, [null, null]);
+});
+
+test('the gain-reduction bar\'s families are those whose roles hold a threshold, read from the role table, never a list of their own', async () => {
+  const { GAIN_REDUCTION_FAMILIES } = await import('../dist/tools/panel-description.mjs');
+  const { ROLES } = await import('../dist/tools/role-table.mjs');
+  assert.deepEqual([...GAIN_REDUCTION_FAMILIES], Object.keys(ROLES).filter((f) => 'threshold' in ROLES[f]));
+  assert.deepEqual([...GAIN_REDUCTION_FAMILIES].sort(), ['deesser', 'dynamics', 'gate', 'limiter']);
+  for (const f of ['eq', 'filter', 'delay', 'reverb', 'utility', 'none']) assert.ok(!GAIN_REDUCTION_FAMILIES.includes(f), `${f} draws no gain-reduction bar`);
+  const src = readFileSync(new URL('../tools/panel-description.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /\['dynamics', 'gate', 'limiter', 'deesser'\]/, 'panel-description.mjs lists the bar\'s families itself');
+});
+
+test('a read-only travel is a level meter when its unit is of a dimension the meters measure in: the meter domain\'s units, not a list of dimensions', async () => {
+  const { meterDimensions, meterMeasurements, standardUnits } = await import('../dist/tools/vocabulary.mjs');
+  const fromUnits = [...new Set(meterMeasurements().filter((m) => m.unit !== undefined).map((m) => standardUnits().get(m.unit).dimension))];
+  assert.deepEqual([...meterDimensions()], fromUnits);
+  // the dimensions the hand list held (gain, level, loudness) are all among them, so what was a level meter still is
+  for (const d of ['gain', 'level', 'loudness']) assert.ok(meterDimensions().includes(d), d);
+  const ro = (sym, unit) => travel(sym, undefined, { min: -60, max: 0, unit }, { readonly: true, id: sym, symbol: sym });
+  const { description } = describe(descriptor([...dyn(), ro('lvl', 'dBFS'), ro('loud', 'LUFS'), ro('secs', 's')]));
+  assert.deepEqual(description.meters.filter((m) => !m.declared).map((m) => m.symbol), ['lvl', 'loud'], 'a read-only time is no meter');
+  const src = readFileSync(new URL('../tools/panel-description.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /LEVEL_DIMENSIONS = \[/, 'panel-description.mjs lists the level dimensions itself');
 });

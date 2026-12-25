@@ -10,6 +10,7 @@
  * `describeFromStored` over that answer is what `describe` serves.
  */
 import assert from 'node:assert/strict';
+import { clapAddress } from '@openmixer/plugin-hostd-protocol/identity';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -104,7 +105,7 @@ test('a CLAP plugin: the key by its binary, the entry round-trips through the st
   const binary = join(w.d, 'clap', 'omx-comp.clap');
   mkdirSync(dirname(binary), { recursive: true });
   writeFileSync(binary, 'the omx-comp binary\n');
-  const r = describePlugin(w, `clap:${binary}#${descriptor.plugin.id}`, ['--descriptor', file]);
+  const r = describePlugin(w, clapAddress(binary, descriptor.plugin.id), ['--descriptor', file]);
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(keysOf(w.places.user), [{ sha256: sha256(binary), format: 'clap', uri: descriptor.plugin.id }]);
   assert.equal(r.answer.group_outcome, null, 'CLAP states no port groups: no verdict');

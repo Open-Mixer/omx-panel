@@ -364,6 +364,8 @@ int  omx_panel_store_remove(omx_panel_store *w, const omx_panel_store_key *k, om
   store records of a domain is what wrote it, never a floor.
   Each is the qualification store's code of the same name (its section 6), with `panel-store.` for the prefix.
   `PANEL_STORE_CODES` is the one item of the `panel` domain marked `x-c-codes`.
+  A call that runs out of memory is `.unreadable` too, its message "out of memory": nothing is half written, no entry is
+  answered with a part missing, and the handle answers again once there is memory.
 - **Test and command only, exported.** `omx_panel_store_set_rules` (the reader's `OMX_PANEL_RULES_VERSION`, for a test of
   the rules rule), `omx_panel_store_writer_open_at` (the writer of a file given, as the system or a user layer) and
   `omx_panel_store_message` (the reason of the last refusal of a call on a handle, naming the file) stay in the ABI file
@@ -457,7 +459,12 @@ Ruled with lane 4 (2026-11-24), the generators and the pass:
   stored entry come with `gui-stage` (lanes 14 and 17).
 - **`omx-panel-sync`**, the one pass: each LV2 plugin on `LV2_PATH`, `omx-panel describe --plugin lv2:<uri> --store`
   once; then the prune; then `omx-complement-sync` and `omx-modgui-sync`, each from `PATH`. Exit 0 when every step
-  did, 1 naming each step that did not. It never runs `systemctl`.
+  did, 1 naming each step that did not. It never runs `systemctl`. **A pass holds one bundle at a time, never the
+  installed set** (Open-Mixer/omx-panel#325): a plugin is described as its bundle is read and the prune keeps only its
+  SHA-256; the complement reads the manifests first and then each bundle whole, once. Every bundle held was ~10 bytes of
+  heap per TTL byte, ~1.3 GB for a Pi's list against the 524 MB heap the unit's `MemoryMax=1G` gives node (V8 sizes its
+  old space from the cgroup's limit, half of it on 64-bit), and every pass on that Pi died `Reached heap limit`
+  (`docs/lv2-complement.md`, Measured; `test/sync-memory.test.mjs` holds both commands to it).
 - **The prune.** `omx-panel-db list` prints the keys of the layer of the effective uid (`sha256`, `format`, `uri`,
   tab-separated, one per line). The pass removes from that layer each key that is not installed now: for `lv2`, no
   bundle on `LV2_PATH` declares the URI, or its binary's SHA-256 is another; for `clap`, as below. No other layer is

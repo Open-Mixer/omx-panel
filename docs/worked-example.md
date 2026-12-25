@@ -87,7 +87,7 @@ lists every plugin the file holds, and `sed` keeps this one.
 ## 2. The scan into a descriptor
 
 One step writes a `scanned` descriptor (omx-contract `docs/descriptors.md`) for either format:
-`plugin-hostd-probe describe` (plugin-hostd 0.7.0 and later, its `docs/formats.md`). It runs omx-clap-core's
+`plugin-hostd-probe describe` (plugin-hostd 0.7.0 and later, its `docs/formats.md`). It runs omx-clap's
 `omx-clap-scan --fields`, the dump of every field one CLAP or LV2 plugin states, read as a host reads it (for
 LV2, through lilv), and maps each field to a descriptor word by plugin-hostd's format tables. So the LV2 scan
 to a descriptor exists, and it is the same step as the CLAP one.

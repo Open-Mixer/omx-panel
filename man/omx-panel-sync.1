@@ -24,8 +24,8 @@ It never runs systemctl: run by hand it does the whole work, and the unit is a b
 .SH ENVIRONMENT
 LV2_PATH, MODGUI_DIR, STATE_DIR and DESCRIPTOR_DIRS, as
 .BR omx-complement-sync (1)
-reads them; LV2_PATH unset is MODGUI_DIR first, then /usr/lib64/lv2:/usr/lib/lv2:/usr/local/lib/lv2. CLAP_PATH, the
-CLAP search list; unset, ~/.clap:/usr/lib64/clap:/usr/lib/clap, as omx-clap-scan reads it.
+reads them; LV2_PATH unset is MODGUI_DIR first, then the declared default (plugin-hostd-protocol's domain search-paths; \fBomx-panel search-path lv2\fR prints it). CLAP_PATH, the
+CLAP search list; unset, the declared CLAP list (\fBomx-panel search-path clap\fR), as omx-clap-scan reads it.
 .SH FILES
 .TP
 .I /etc/omx/modgui-sync.conf
@@ -37,8 +37,8 @@ and each time plugin-qualify-sync finishes (a drop-in, plugin-qualify-sync.servi
 from ExecStartPost when the unit is enabled). Nothing depends on it: systemctl disable omx-panel-sync turns it off.
 .TP
 .I omx-panel-sync.path
-starts the pass when a system plugin directory changes (/usr/lib64/lv2, /usr/lib/lv2, /usr/local/lib/lv2 and the same
-three for clap), whether plugin-qualify-sync ran, failed or is not installed; enabled by default.
+starts the pass when a system plugin directory changes (each system folder of the declared LV2 and CLAP lists,
+\fBomx-panel search-path lv2|clap --system\fR, written into the unit when it is installed), whether plugin-qualify-sync ran, failed or is not installed; enabled by default.
 .TP
 .I omx-panel-sync.timer
 starts the pass daily (a missed day at the next boot), so a change no directory watch sees, or a pass that failed, is

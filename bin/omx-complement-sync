@@ -26,9 +26,9 @@
 # only when it cannot start (omx-panel missing, MODGUI_DIR not writable).
 #
 # Where it looks and writes: the same as omx-modgui-sync, from the same /etc/omx/modgui-sync.conf:
-#   LV2_PATH         the LV2 search list   $LV2_PATH, else plugin-hostd's default, as plugin-hostd and plugin-qualify
-#                                          read it: /usr/lib64/lv2:/usr/lib/lv2:/usr/local/lib/lv2
-#   MODGUI_DIR       the bundles           /usr/local/lib/lv2 for root, ~/.lv2 for a user; it must be on the
+#   LV2_PATH         the LV2 search list   $LV2_PATH, else the declared default (plugin-hostd-protocol's domain
+#                                          search-paths, `omx-panel search-path lv2`), as plugin-hostd and plugin-qualify read it
+#   MODGUI_DIR       the bundles           root's local LV2 folder, or the user's own in the home; it must be on the
 #                                          LV2_PATH the plugin hosts read (on Zynthian it is: zynthian_envars.sh)
 #   STATE_DIR        work files            /var/lib/omx/modgui-sync  (user: $XDG_DATA_HOME/omx/modgui-sync)
 #******************************************************************************
@@ -50,8 +50,11 @@ if [ -n "$LV2_PATH" ]; then
 else
 	# our folder first: lilv then meets our bundle before the installed one and ignores that one as older, where ours last
 	# it loads the installed bundle, meets ours, replaces every plugin of it and drops it (seconds per world load on a Pi 5)
-	LV2_PATH=$MODGUI_DIR:/usr/lib64/lv2:/usr/lib/lv2:/usr/local/lib/lv2
-	lv2_source="plugin-hostd's default, our folder first"
+	LV2_PATH=$(omx-panel search-path lv2 --first "$MODGUI_DIR") || {
+		echo "omx-complement-sync: no declared LV2 search list (omx-panel search-path lv2): install plugin-hostd-protocol-contract or set LV2_PATH" >&2
+		exit 1
+	}
+	lv2_source="the declared default (domain search-paths), our folder first"
 fi
 export LV2_PATH
 

@@ -228,9 +228,11 @@ number sets the gap in every look; no look types its own. A selector and a displ
 control, its first line at the control's foot. The raster draws the same: the label's baseline is `text.nameBaseStrip` over a strip and
 `text.nameBase` under a selector or a display, and the strip's value is at `text.valueBase`, in the strip's well.
 
-**The selector rule.** A control is drawn as a selector, never as a knob, when the descriptor says its values can be listed, and no
+**The selector rule.** The face takes a control's widget from omx-panel's one widget rule, `widgetOf` of
+`tools/panel-description.mjs` (docs/panel-layout.md, "The widget"), so the face and the description every other surface reads
+draw it the same. A control is drawn as a selector, never as a knob, when the descriptor says its values can be listed, and no
 plugin's name is read: a toggle is a switch; a parameter with labelled values (a choice, an enumeration port) is a selector; an integer
-travel is a selector when it has at most `MAX_SELECTOR_STEPS` steps (16), or has no unit and at most `MAX_COUNT_VALUES` values (32), a
+travel is a selector when it has at most `PANEL_SELECTOR_MAX_STEPS` steps (16), or has no unit and at most `PANEL_SELECTOR_MAX_COUNT_VALUES` values (32), a
 count such as an EQ's band count; every other travel, a time in milliseconds over thousands of steps included, is a knob. A selector's
 width is one cell, or as many cells as its longest option needs (never an ellipsis); a panel's `widgets` entry overrides the rule for one
 control.
@@ -251,7 +253,7 @@ script receives each as a `change` event (MOD's modgui javascript port-value cal
 the same box: as a bar (the `console` and `3d` looks) and as an analog needle (the `vintage` look: a cream dial, a black needle, an
 orange zone), the look class showing one of them. The needle's angle is a function of the port's value, declared once in
 `tools/look/geometry.json`, `vu`: the sweep (`angleMin` to `angleMax`, degrees from vertical), the fraction of the sweep that is the orange zone,
-and the ballistics, `tauMs` per meter kind: a level needle rises and falls like a VU, a first-order lag of 300 ms
+and the ballistics, one `tauMs` for every meter kind (no list of the kinds; omx-contract's METER_KINDS is the one): every needle rises and falls like a VU, a first-order lag of 300 ms
 (`value += (target - value) * (1 - exp(-dt / tau))`, stepped by the script on a timer), and the gain-reduction needle is REVERSED: it rests at
 the right (0 dB) and swings left as the gain is reduced. The needle is a DOM transform; no port is written.
 

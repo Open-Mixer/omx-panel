@@ -6,6 +6,7 @@
 #include "schema_gen.h"
 
 #include <cjson/cJSON.h>
+#include <omx-contract/check.h>
 #include <omx-contract/domain.h>
 #include <sqlite3.h>
 
@@ -37,9 +38,11 @@ struct omx_panel_store {
     char *contract_dir_own;
     /* the writer */
     sqlite3 *w; int wlayer; char *wpath;
+    sqlite3_stmt *rollback;  /* made while there is memory: a put that ran out of it must still end its transaction */
     omx_domain *dom_panel, *dom_plugindb;
     /* what the last get returned */
     void **keep; size_t nkeep, capkeep;
+    int no_memory;           /* a text or a list of the answer being made is lost: there was no memory for it */
 };
 
 /* the words a column is checked against: the one table the layers' word_check rows and a put's checks are made from */
@@ -82,6 +85,9 @@ static int refuse(omx_panel_store *s, omx_panel_store_error *err, int status, co
     return status;
 }
 
+/* a failed allocation, in any call: a refusal like any other, and the process that called lives on */
+#define NO_MEMORY(s, err) refuse((s), (err), OMX_PANEL_STORE_UNREADABLE, "out of memory")
+
 static int from_sqlite(int rc) {
     switch (rc & 0xff) {
     case SQLITE_BUSY: case SQLITE_LOCKED: return OMX_PANEL_STORE_BUSY;
@@ -99,24 +105,23 @@ void omx_panel_store_set_rules(omx_panel_store *s, int rules) { if (s) s->rules 
 
 /* ------------------------------------------------------------------------------------------------------- places */
 
-static char *dup_or_null(const char *p) { return p ? strdup(p) : NULL; }
-
 int omx_panel_store__places(omx_panel_store_scope scope, char **base, char **system, char **user, omx_panel_store_error *err) {
+    OMXC_PRE(base && system && user);
+    int st = 0;
     *base = strdup(OMX_PANEL_STORE_BASE_PATH);
     *system = strdup(OMX_PANEL_STORE_SYSTEM_PATH);
     *user = NULL;
     if (scope == OMX_PANEL_STORE_SCOPE_USER) {
         struct passwd pw, *res = NULL;
         char buf[4096];
-        if (getpwuid_r(geteuid(), &pw, buf, sizeof buf, &res) != 0 || !res || !res->pw_dir || !*res->pw_dir) {
-            free(*base); free(*system); *base = *system = NULL;
-            return refuse(NULL, err, OMX_PANEL_STORE_UNREADABLE, "no home directory in the password database for uid %u", (unsigned)geteuid());
-        }
-        size_t n = strlen(res->pw_dir) + sizeof OMX_PANEL_STORE_USER_SUFFIX;
-        *user = malloc(n);
-        snprintf(*user, n, "%s%s", res->pw_dir, OMX_PANEL_STORE_USER_SUFFIX);
+        if (getpwuid_r(geteuid(), &pw, buf, sizeof buf, &res) != 0 || !res || !res->pw_dir || !*res->pw_dir)
+            st = refuse(NULL, err, OMX_PANEL_STORE_UNREADABLE, "no home directory in the password database for uid %u", (unsigned)geteuid());
+        else if (asprintf(user, "%s%s", res->pw_dir, OMX_PANEL_STORE_USER_SUFFIX) < 0) *user = NULL;
     }
-    return 0;
+    if (!st && !(*base && *system && (*user || scope != OMX_PANEL_STORE_SCOPE_USER))) st = NO_MEMORY(NULL, err);
+    if (st) { free(*base); free(*system); free(*user); *base = *system = *user = NULL; }
+    OMXC_POST(!*base == (st != 0));
+    return st;
 }
 
 int omx_panel_store__writer_place(char **path, int *layer, omx_panel_store_error *err) {
@@ -132,25 +137,38 @@ int omx_panel_store__writer_place(char **path, int *layer, omx_panel_store_error
 
 /* ------------------------------------------------------------------------------------------------------ sqlite */
 
+/** The `file:` URI of a path, with SQLite's open mode as its query.
+ *  PRE: a path and a query.
+ *  POST: the URI, which the caller frees; or NULL when there is no memory for it. */
 static char *uri_of(const char *path, const char *query) {
+    OMXC_PRE(path && query);
     size_t n = strlen(path) * 3 + strlen(query) + 16;
     char *u = malloc(n), *o = u;
+    if (!u) return NULL;
     o += sprintf(o, "file:");
     for (const unsigned char *p = (const unsigned char *)path; *p; p++) {
         if (*p == '%' || *p == '?' || *p == '#') o += sprintf(o, "%%%02X", *p);
         else *o++ = (char)*p;
     }
     sprintf(o, "?%s", query);
+    OMXC_POST(strlen(u) < n);
     return u;
 }
 
+/** The database at `path`, opened in the mode `query` says, waiting up to busy_ms for a lock.
+ *  PRE: a path, a query and a place for the connection.
+ *  POST: SQLITE_OK and *db open; or SQLite's code and *db NULL. */
 static int open_db(const char *path, int flags, const char *query, int busy_ms, sqlite3 **db) {
+    OMXC_PRE(path && query && db);
     char *uri = uri_of(path, query);
-    int rc = sqlite3_open_v2(uri, db, flags | SQLITE_OPEN_URI, NULL);
+    *db = NULL;
+    /* never without a name: SQLite then opens an empty database of its own and says OK */
+    int rc = uri ? sqlite3_open_v2(uri, db, flags | SQLITE_OPEN_URI, NULL) : SQLITE_NOMEM;
     free(uri);
-    if (rc != SQLITE_OK) { sqlite3_close(*db); *db = NULL; return rc; }
-    sqlite3_busy_timeout(*db, busy_ms);
-    return SQLITE_OK;
+    if (rc != SQLITE_OK) { sqlite3_close(*db); *db = NULL; }
+    else sqlite3_busy_timeout(*db, busy_ms);
+    OMXC_POST((rc == SQLITE_OK) == (*db != NULL));
+    return rc;
 }
 
 /* one integer or text column of the first row of sql: 0, or a sqlite code; *have is 0 when no row */
@@ -196,8 +214,12 @@ static dom_t *find_domain(dom_t *doms, int n, const char *name) {
     return NULL;
 }
 
-/* the domains a file was checked against, each opened as installed (the version recorded is what wrote the file, never a floor); then every word of the checked columns */
+/** The domains a file was checked against, each opened as installed (the version recorded is what wrote the file, never a
+ *  floor); then, with check_words, every word of the checked columns.
+ *  PRE: an open file, and the handle a refusal is told to.
+ *  POST: 0 and each domain opens and each word is one of its column's items; or the refusal, its reason in s and err. */
 static int check_file_words(const file_t *f, const char *dir, int check_words, omx_panel_store *s, omx_panel_store_error *err) {
+    OMXC_PRE(f->db && s);
     dom_t doms[MAXDOM];
     int nd = 0, st = 0, rc;
     sqlite3_stmt *q = NULL;
@@ -205,6 +227,7 @@ static int check_file_words(const file_t *f, const char *dir, int check_words, o
     if (rc != SQLITE_OK) return refuse(s, err, from_sqlite(rc), "%s: store_domain: %s", f->path, sqlite3_errmsg(f->db));
     while ((rc = sqlite3_step(q)) == SQLITE_ROW && nd < MAXDOM) {
         const char *name = (const char *)sqlite3_column_text(q, 0);
+        if (!name) { st = NO_MEMORY(s, err); break; }           /* a text of a NOT NULL column, here and below */
         omx_panel_store_error e2;
         doms[nd].d = NULL;
         st = open_domain(dir, name, &doms[nd].d, &e2);
@@ -221,20 +244,32 @@ static int check_file_words(const file_t *f, const char *dir, int check_words, o
     if (rc != SQLITE_OK) { close_domains(doms, nd); return refuse(s, err, from_sqlite(rc), "%s: word_check: %s", f->path, sqlite3_errmsg(f->db)); }
     char (*rows)[4][96] = NULL;
     size_t nr = 0, cap = 0;
-    while (sqlite3_step(q) == SQLITE_ROW) {
-        if (nr == cap) { cap = cap ? cap * 2 : 16; rows = realloc(rows, cap * sizeof *rows); }
-        for (int i = 0; i < 4; i++) snprintf(rows[nr][i], sizeof rows[nr][i], "%s", sqlite3_column_text(q, i));
+    while (!st && (rc = sqlite3_step(q)) == SQLITE_ROW) {
+        if (nr == cap) {
+            char (*more)[4][96] = realloc(rows, (cap ? cap * 2 : 16) * sizeof *more);
+            if (!more) { st = NO_MEMORY(s, err); break; }
+            rows = more;
+            cap = cap ? cap * 2 : 16;
+        }
+        for (int i = 0; i < 4 && !st; i++) {
+            const char *t = (const char *)sqlite3_column_text(q, i);
+            if (t) snprintf(rows[nr][i], sizeof rows[nr][i], "%s", t);
+            else st = NO_MEMORY(s, err);
+        }
         nr++;
     }
+    if (!st && rc != SQLITE_DONE) st = refuse(s, err, from_sqlite(rc), "%s: word_check: %s", f->path, sqlite3_errmsg(f->db));
     sqlite3_finalize(q);
     for (size_t i = 0; i < nr && !st; i++) {
         if (i > 0 && !strcmp(rows[i][0], rows[i - 1][0]) && !strcmp(rows[i][1], rows[i - 1][1])) continue;   /* a column once */
-        if (!identifier(rows[i][0]) || !identifier(rows[i][1])) { st = refuse(s, err, OMX_PANEL_STORE_NOT_A_STORE, "%s: word_check names %s.%s, which is no column", f->path, rows[i][0], rows[i][1]); break; }
         char sql[256];
         snprintf(sql, sizeof sql, "SELECT DISTINCT \"%s\" FROM \"%s\" WHERE \"%s\" IS NOT NULL", rows[i][1], rows[i][0], rows[i][1]);
-        if (sqlite3_prepare_v2(f->db, sql, -1, &q, NULL) != SQLITE_OK) { st = refuse(s, err, OMX_PANEL_STORE_NOT_A_STORE, "%s: word_check names %s.%s, which is no column", f->path, rows[i][0], rows[i][1]); break; }
+        rc = identifier(rows[i][0]) && identifier(rows[i][1]) ? sqlite3_prepare_v2(f->db, sql, -1, &q, NULL) : SQLITE_ERROR;
+        if ((rc & 0xff) == SQLITE_ERROR) { st = refuse(s, err, OMX_PANEL_STORE_NOT_A_STORE, "%s: word_check names %s.%s, which is no column", f->path, rows[i][0], rows[i][1]); break; }
+        if (rc != SQLITE_OK) { st = refuse(s, err, from_sqlite(rc), "%s: %s", f->path, sqlite3_errmsg(f->db)); break; }
         while ((rc = sqlite3_step(q)) == SQLITE_ROW && !st) {
             const char *w = (const char *)sqlite3_column_text(q, 0);
+            if (!w) { st = NO_MEMORY(s, err); break; }
             int found = 0;
             for (size_t j = i; j < nr && !strcmp(rows[j][0], rows[i][0]) && !strcmp(rows[j][1], rows[i][1]); j++) {
                 dom_t *dm = find_domain(doms, nd, rows[j][2]);
@@ -248,6 +283,7 @@ static int check_file_words(const file_t *f, const char *dir, int check_words, o
     }
     free(rows);
     close_domains(doms, nd);
+    OMXC_POST(!st || s->msg[0]);
     return st;
 }
 
@@ -258,8 +294,11 @@ static void free_files(omx_panel_store *s) {
     s->nf = 0;
 }
 
-/* add the file at path as layer: 0 and *added 1; or 0 and *added 0 for an absent layer; or a status */
+/** The file at `path` opened as the handle's next layer. An absent system or user layer is an empty layer.
+ *  PRE: a path, and room among the handle's three files.
+ *  POST: 0, and the file is open or there is none; or the refusal, its reason in s and err, and no file is added. */
 static int open_file(omx_panel_store *s, const char *path, int layer, omx_panel_store_error *err) {
+    OMXC_PRE(path && s->nf < 3);
     struct stat st;
     if (stat(path, &st) != 0) {
         if (errno == ENOENT || errno == ENOTDIR) return layer == LAYER_BASE ? refuse(s, err, OMX_PANEL_STORE_ABSENT, "%s: the base store does not exist", path) : 0;
@@ -268,6 +307,7 @@ static int open_file(omx_panel_store *s, const char *path, int layer, omx_panel_
     if (!S_ISREG(st.st_mode)) return refuse(s, err, OMX_PANEL_STORE_UNREADABLE, "%s: not a regular file", path);
     file_t *f = &s->f[s->nf];
     f->path = strdup(path);
+    if (!f->path) return NO_MEMORY(s, err);
     f->layer = layer;
     int rc = open_db(path, SQLITE_OPEN_READONLY, layer == LAYER_BASE ? "mode=ro&immutable=1" : "mode=ro", READER_BUSY_MS, &f->db);
     if (rc != SQLITE_OK) { free(f->path); return refuse(s, err, OMX_PANEL_STORE_UNREADABLE, "%s: cannot open: %s", path, sqlite3_errstr(rc)); }
@@ -281,6 +321,7 @@ static int open_file(omx_panel_store *s, const char *path, int layer, omx_panel_
     }
     f->version = (int)v;
     s->nf++;
+    OMXC_POST(f->db);
     return 0;
 }
 
@@ -318,13 +359,24 @@ static int check_files(omx_panel_store *s, omx_panel_store_error *err) {
     return 0;
 }
 
+/** A handle with nothing open, which reads its domains in contract_dir (NULL: the installed ones).
+ *  PRE: none.
+ *  POST: the handle, which the caller closes; or NULL when there is no memory for it, and err says so. */
+static omx_panel_store *new_store(const char *contract_dir, omx_panel_store_error *err) {
+    omx_panel_store *s = calloc(1, sizeof *s);
+    if (s && contract_dir) s->contract_dir = s->contract_dir_own = strdup(contract_dir);
+    if (!s || (contract_dir && !s->contract_dir)) { free(s); NO_MEMORY(NULL, err); return NULL; }
+    s->rules = OMX_PANEL_RULES_VERSION;
+    OMXC_POST(!s->contract_dir == !contract_dir);
+    return s;
+}
+
 int omx_panel_store_open_at(const char *base, const char *system, const char *user, const char *contract_dir,
                             omx_panel_store **out, omx_panel_store_error *err) {
+    OMXC_PRE(out);
     *out = NULL;
-    omx_panel_store *s = calloc(1, sizeof *s);
-    s->rules = OMX_PANEL_RULES_VERSION;
-    s->contract_dir_own = dup_or_null(contract_dir);
-    s->contract_dir = s->contract_dir_own;
+    omx_panel_store *s = new_store(contract_dir, err);
+    if (!s) return OMX_PANEL_STORE_UNREADABLE;
     int st = 0;
     if (!base) st = refuse(s, err, OMX_PANEL_STORE_ABSENT, "no base store given");
     if (!st && user) st = open_file(s, user, LAYER_USER, err);
@@ -333,6 +385,7 @@ int omx_panel_store_open_at(const char *base, const char *system, const char *us
     if (!st) st = check_files(s, err);
     if (st) { omx_panel_store_close(s); return st; }
     *out = s;
+    OMXC_POST(s->nf > 0);
     return 0;
 }
 
@@ -351,12 +404,24 @@ static void reset_answer(omx_panel_store *s) {
     s->nkeep = 0;
 }
 
+/** The writer's file closed.
+ *  PRE: the handle.
+ *  POST: it has no file to write, and SQLite let go of it: no statement was left open. */
+static void close_writer(omx_panel_store *s) {
+    OMXC_PRE(s);
+    sqlite3_finalize(s->rollback);
+    int rc = sqlite3_close(s->w);
+    s->rollback = NULL;
+    s->w = NULL;
+    OMXC_POST(rc == SQLITE_OK);
+}
+
 void omx_panel_store_close(omx_panel_store *s) {
     if (!s) return;
     reset_answer(s);
     free(s->keep);
     free_files(s);
-    if (s->w) sqlite3_close(s->w);
+    close_writer(s);
     omx_domain_close(s->dom_panel);
     omx_domain_close(s->dom_plugindb);
     free(s->wpath);
@@ -366,22 +431,56 @@ void omx_panel_store_close(omx_panel_store *s) {
 
 /* ----------------------------------------------------------------------------------------------------------- get */
 
+/** p, which the answer points to, held until the next call on the handle.
+ *  PRE: the handle.
+ *  POST: p, held (NULL for NULL); or NULL when there is no memory to hold it in: p is freed and no_memory set. */
 static void *keep(omx_panel_store *s, void *p) {
-    if (s->nkeep == s->capkeep) { s->capkeep = s->capkeep ? s->capkeep * 2 : 32; s->keep = realloc(s->keep, s->capkeep * sizeof *s->keep); }
+    OMXC_PRE(s);
+    if (!p) return NULL;
+    if (s->nkeep == s->capkeep) {
+        size_t cap = s->capkeep ? s->capkeep * 2 : 32;
+        void **more = realloc(s->keep, cap * sizeof *more);
+        if (!more) { free(p); s->no_memory = 1; return NULL; }
+        s->keep = more;
+        s->capkeep = cap;
+    }
     s->keep[s->nkeep++] = p;
+    OMXC_POST(s->nkeep <= s->capkeep);
     return p;
 }
+/** A column's text, held with the answer.
+ *  PRE: the handle, and a statement at a row.
+ *  POST: the text; or NULL: for a NULL column, and for a text there is no memory for, with no_memory set. */
 static const char *text(omx_panel_store *s, sqlite3_stmt *st, int col) {
-    const unsigned char *t = sqlite3_column_text(st, col);
-    return t ? (const char *)keep(s, strdup((const char *)t)) : NULL;
+    OMXC_PRE(s && st);
+    int null = sqlite3_column_type(st, col) == SQLITE_NULL;     /* asked first: it is undefined once the text is made */
+    const char *t = (const char *)sqlite3_column_text(st, col);
+    char *own = t ? strdup(t) : NULL;
+    if (!own && !null) s->no_memory = 1;
+    const char *held = keep(s, own);
+    OMXC_POST(held || null || s->no_memory);
+    return held;
+}
+/** A list of the answer with room for one element more.
+ *  PRE: the handle, and a list (NULL: none yet) of n elements of `size` bytes.
+ *  POST: the list, moved; or NULL when there is no memory for it: the list is as it was and no_memory set. */
+static void *one_more(omx_panel_store *s, void *list, size_t n, size_t size) {
+    OMXC_PRE(s && size);
+    void *more = realloc(list, (n + 1) * size);
+    if (!more) s->no_memory = 1;
+    OMXC_POST(more || s->no_memory);
+    return more;
 }
 
 static int bad(omx_panel_store *s, const file_t *f, int rc) {
     return refuse(s, NULL, from_sqlite(rc), "%s: %s", f->path, sqlite3_errmsg(f->db));
 }
 
-/* the groups, the verdict and the controls of one plugin_id of one layer into e */
+/** The groups, the verdict and the controls of one plugin_id of one layer into e.
+ *  PRE: the handle, a file of it, and the entry with its own texts in it.
+ *  POST: 0 and the entry is whole, every text and list of it; or the refusal, its reason in s, and e is of no use. */
 static int fill_children(omx_panel_store *s, const file_t *f, sqlite3_int64 id, omx_panel_store_entry *e) {
+    OMXC_PRE(s && f->db && e->layer);
     sqlite3_stmt *st;
     int rc = sqlite3_prepare_v2(f->db, "SELECT outcome, reason FROM port_group_verdict WHERE plugin_id = ?", -1, &st, NULL);
     if (rc != SQLITE_OK) return bad(s, f, rc);
@@ -396,8 +495,10 @@ static int fill_children(omx_panel_store *s, const file_t *f, sqlite3_int64 id, 
     sqlite3_bind_int64(st, 1, id);
     omx_panel_store_group *gs = NULL;
     size_t ng = 0;
-    while ((rc = sqlite3_step(st)) == SQLITE_ROW) {
-        gs = realloc(gs, (ng + 1) * sizeof *gs);
+    while (!s->no_memory && (rc = sqlite3_step(st)) == SQLITE_ROW) {
+        omx_panel_store_group *more = one_more(s, gs, ng, sizeof *gs);
+        if (!more) break;
+        gs = more;
         omx_panel_store_group *g = &gs[ng++];
         memset(g, 0, sizeof *g);
         g->symbol = text(s, st, 0); g->name = text(s, st, 1); g->display_priority = (long)sqlite3_column_int64(st, 2);
@@ -405,6 +506,7 @@ static int fill_children(omx_panel_store *s, const file_t *f, sqlite3_int64 id, 
     }
     sqlite3_finalize(st);
     keep(s, gs);
+    if (s->no_memory) return NO_MEMORY(s, NULL);
     if (rc != SQLITE_DONE) return bad(s, f, rc);
     for (size_t i = 0; i < ng; i++) {
         rc = sqlite3_prepare_v2(f->db, "SELECT port_symbol FROM port_group_member WHERE plugin_id = ? AND group_symbol = ? ORDER BY rowid", -1, &st, NULL);
@@ -413,9 +515,15 @@ static int fill_children(omx_panel_store *s, const file_t *f, sqlite3_int64 id, 
         sqlite3_bind_text(st, 2, gs[i].symbol, -1, SQLITE_STATIC);
         const char **ports = NULL;
         size_t np = 0;
-        while ((rc = sqlite3_step(st)) == SQLITE_ROW) { ports = realloc(ports, (np + 1) * sizeof *ports); ports[np++] = text(s, st, 0); }
+        while (!s->no_memory && (rc = sqlite3_step(st)) == SQLITE_ROW) {
+            const char **more = one_more(s, ports, np, sizeof *ports);
+            if (!more) break;
+            ports = more;
+            ports[np++] = text(s, st, 0);
+        }
         sqlite3_finalize(st);
         keep(s, ports);
+        if (s->no_memory) return NO_MEMORY(s, NULL);
         if (rc != SQLITE_DONE) return bad(s, f, rc);
         gs[i].ports = ports; gs[i].nports = np;
     }
@@ -426,20 +534,26 @@ static int fill_children(omx_panel_store *s, const file_t *f, sqlite3_int64 id, 
     sqlite3_bind_int64(st, 1, id);
     omx_panel_store_control *cs = NULL;
     size_t nc = 0;
-    while ((rc = sqlite3_step(st)) == SQLITE_ROW) {
-        cs = realloc(cs, (nc + 1) * sizeof *cs);
+    while (!s->no_memory && (rc = sqlite3_step(st)) == SQLITE_ROW) {
+        omx_panel_store_control *more = one_more(s, cs, nc, sizeof *cs);
+        if (!more) break;
+        cs = more;
         omx_panel_store_control *c = &cs[nc++];
         c->symbol = text(s, st, 0); c->key = text(s, st, 1); c->id = text(s, st, 2); c->group_key = text(s, st, 3); c->governed = sqlite3_column_int(st, 4);
     }
     sqlite3_finalize(st);
     keep(s, cs);
+    if (s->no_memory) return NO_MEMORY(s, NULL);
     if (rc != SQLITE_DONE) return bad(s, f, rc);
     e->controls = cs; e->ncontrols = nc;
+    OMXC_POST(!s->no_memory);
     return 0;
 }
 
 int omx_panel_store_get(omx_panel_store *s, const omx_panel_store_key *k, const char *source, omx_panel_store_entry *e) {
+    OMXC_PRE(s && e);
     reset_answer(s);
+    s->no_memory = 0;
     memset(e, 0, sizeof *e);
     s->msg[0] = 0;
     if (!source || !k || !k->sha256 || !k->format || !k->uri) return refuse(s, NULL, OMX_PANEL_STORE_ENTRY_INVALID, "a get takes a key and the source of the plugin as installed");
@@ -458,7 +572,9 @@ int omx_panel_store_get(omx_panel_store *s, const omx_panel_store_key *k, const 
         if (rc != SQLITE_ROW) { int r = bad(s, f, rc); sqlite3_finalize(st); return r; }
         sqlite3_int64 id = sqlite3_column_int64(st, 0);
         int edited = sqlite3_column_int(st, 1), rules = sqlite3_column_int(st, 3);
-        int stale = strcmp((const char *)sqlite3_column_text(st, 4), source) != 0;
+        const char *made_from = (const char *)sqlite3_column_text(st, 4);
+        if (!made_from) { sqlite3_finalize(st); return NO_MEMORY(s, NULL); }
+        int stale = strcmp(made_from, source) != 0;
         if (!stale && !edited && rules < s->rules) stale = 1;
         if (stale) {
             if (edited && !e->stale_edit_layer) e->stale_edit_layer = LAYER_NAME[f->layer];
@@ -476,6 +592,7 @@ int omx_panel_store_get(omx_panel_store *s, const omx_panel_store_key *k, const 
         sqlite3_finalize(st);
         int r = fill_children(s, f, id, e);
         if (r) { const char *stale_layer = e->stale_edit_layer; memset(e, 0, sizeof *e); e->stale_edit_layer = stale_layer; return r; }
+        OMXC_POST(e->layer && !s->no_memory);
         return 0;
     }
     return OMX_PANEL_STORE_NO_ENTRY;
@@ -529,38 +646,56 @@ static void sha_hex(sha_t *c, char out[65]) {
     for (int i = 0; i < 8; i++) sprintf(out + 8 * i, "%08x", c->h[i]);
 }
 
+/** A file's bytes.
+ *  PRE: a path, and places for the bytes and their number.
+ *  POST: 0 and the bytes, which the caller frees; or -1 when the file cannot be read or there is no memory for it. */
 static int read_file(const char *path, char **buf, size_t *len) {
+    OMXC_PRE(path && buf && len);
     FILE *fp = fopen(path, "rb");
     if (!fp) return -1;
-    size_t cap = 1 << 16, n = 0;
+    size_t cap = 1 << 16, n = 0, r;
     char *b = malloc(cap);
-    size_t r;
-    while ((r = fread(b + n, 1, cap - n, fp)) > 0) { n += r; if (n == cap) { cap *= 2; b = realloc(b, cap); } }
-    int bad_read = ferror(fp);
+    while (b && (r = fread(b + n, 1, cap - n, fp)) > 0) {
+        n += r;
+        if (n < cap) continue;
+        char *more = realloc(b, cap *= 2);
+        if (!more) free(b);
+        b = more;
+    }
+    if (ferror(fp)) { free(b); b = NULL; }
     fclose(fp);
-    if (bad_read) { free(b); return -1; }
+    if (!b) return -1;
     *buf = b; *len = n;
+    OMXC_POST(*buf && n < cap);
     return 0;
 }
 
 static int by_name(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
 
+/** The source of an LV2 bundle: its `.ttl` files in byte order of their names, each as its name, a NUL and its bytes.
+ *  PRE: the bundle's directory, and a place for the digest.
+ *  POST: 0 and the digest; or -1 when a file cannot be read or there is no memory, and no digest. */
 static int source_lv2(const char *dir, char hex[65]) {
+    OMXC_PRE(dir && hex);
     DIR *d = opendir(dir);
     if (!d) return -1;
     char **names = NULL;
     size_t nn = 0;
+    int rc = 0;
     struct dirent *de;
-    while ((de = readdir(d))) {
+    while (!rc && (de = readdir(d))) {
         size_t l = strlen(de->d_name);
-        if (l > 4 && !strcmp(de->d_name + l - 4, ".ttl")) { names = realloc(names, (nn + 1) * sizeof *names); names[nn++] = strdup(de->d_name); }
+        if (l <= 4 || strcmp(de->d_name + l - 4, ".ttl")) continue;
+        char **more = realloc(names, (nn + 1) * sizeof *names);
+        if (more) names = more;
+        if (more && (names[nn] = strdup(de->d_name))) nn++;
+        else rc = -1;
     }
     closedir(d);
-    qsort(names, nn, sizeof *names, by_name);
+    if (nn) qsort(names, nn, sizeof *names, by_name);
     sha_t c;
     sha_init(&c);
-    int rc = 0;
-    for (size_t i = 0; i < nn; i++) {
+    for (size_t i = 0; i < nn && !rc; i++) {
         char *path = NULL, *buf = NULL;
         size_t len = 0;
         if (asprintf(&path, "%s/%s", dir, names[i]) < 0) { rc = -1; break; }
@@ -571,41 +706,64 @@ static int source_lv2(const char *dir, char hex[65]) {
     for (size_t i = 0; i < nn; i++) free(names[i]);
     free(names);
     if (!rc) sha_hex(&c, hex);
+    OMXC_POST(rc || strlen(hex) == 64);
     return rc;
 }
 
 static int by_key(const void *a, const void *b) { return strcmp((*(cJSON *const *)a)->string, (*(cJSON *const *)b)->string); }
 
-/* canonical JSON: object keys in byte order, no white space; strings and numbers as cJSON prints them */
-static void canon(const cJSON *j, sha_t *c) {
+/** A string or a number into the digest, as cJSON prints it.
+ *  PRE: the digest.
+ *  POST: 0 and the value is added; or -1 when there is no memory to print it (or it was not made), and nothing is added. */
+static int add_printed(const cJSON *j, sha_t *c) {
+    OMXC_PRE(c);
+    char *p = cJSON_PrintUnformatted(j);
+    if (!p) return -1;
+    uint64_t before = c->len;
+    sha_add(c, p, strlen(p));
+    free(p);
+    OMXC_POST(c->len > before);
+    return 0;
+}
+
+/** Canonical JSON into the digest: object keys in byte order, no white space; strings and numbers as cJSON prints them.
+ *  PRE: a value, and the digest.
+ *  POST: 0 and the value is added; or -1 when there is no memory, and the digest is of no use. */
+static int canon(const cJSON *j, sha_t *c) {
+    OMXC_PRE(j && c);
+    uint64_t before = c->len;
+    int rc = 0;
     if (cJSON_IsObject(j)) {
         size_t n = (size_t)cJSON_GetArraySize(j), i = 0;
         const cJSON **kids = malloc((n + 1) * sizeof *kids);
+        if (!kids) return -1;
         for (const cJSON *k = j->child; k; k = k->next) kids[i++] = k;
         qsort(kids, n, sizeof *kids, by_key);
         sha_add(c, "{", 1);
-        for (i = 0; i < n; i++) {
+        for (i = 0; i < n && !rc; i++) {
             cJSON *name = cJSON_CreateString(kids[i]->string);
-            char *p = cJSON_PrintUnformatted(name);
             if (i) sha_add(c, ",", 1);
-            sha_add(c, p, strlen(p)); sha_add(c, ":", 1);
-            free(p); cJSON_Delete(name);
-            canon(kids[i], c);
+            rc = add_printed(name, c);
+            sha_add(c, ":", 1);
+            cJSON_Delete(name);
+            if (!rc) rc = canon(kids[i], c);
         }
         sha_add(c, "}", 1);
         free(kids);
     } else if (cJSON_IsArray(j)) {
         sha_add(c, "[", 1);
-        for (const cJSON *k = j->child; k; k = k->next) { canon(k, c); if (k->next) sha_add(c, ",", 1); }
+        for (const cJSON *k = j->child; k && !rc; k = k->next) { rc = canon(k, c); if (k->next) sha_add(c, ",", 1); }
         sha_add(c, "]", 1);
-    } else {
-        char *p = cJSON_PrintUnformatted(j);
-        sha_add(c, p, strlen(p));
-        free(p);
-    }
+    } else rc = add_printed(j, c);
+    OMXC_POST(rc || c->len > before);
+    return rc;
 }
 
+/** The source of a CLAP plugin: its descriptor file's JSON, canonical.
+ *  PRE: the file, and a place for the digest.
+ *  POST: 0 and the digest; or -1 when the file cannot be read, is no JSON or there is no memory, and no digest. */
 static int source_clap(const char *file, char hex[65]) {
+    OMXC_PRE(file && hex);
     char *buf = NULL;
     size_t len = 0;
     if (read_file(file, &buf, &len)) return -1;
@@ -614,10 +772,11 @@ static int source_clap(const char *file, char hex[65]) {
     if (!j) return -1;
     sha_t c;
     sha_init(&c);
-    canon(j, &c);
+    int rc = canon(j, &c);
     cJSON_Delete(j);
-    sha_hex(&c, hex);
-    return 0;
+    if (!rc) sha_hex(&c, hex);
+    OMXC_POST(rc || strlen(hex) == 64);
+    return rc;
 }
 
 int omx_panel_store_source(const char *format, const char *path, char hex_out[65]) {
@@ -631,16 +790,22 @@ int omx_panel_store_source(const char *format, const char *path, char hex_out[65
 
 static int exec(sqlite3 *db, const char *sql) { return sqlite3_exec(db, sql, NULL, NULL, NULL); }
 
+/** The directories above `path`, made where they are missing.
+ *  PRE: a path.
+ *  POST: 0 and they are there; or -1, and errno says why. */
 static int mkdir_p(const char *path) {
+    OMXC_PRE(path);
     char *p = strdup(path);
-    for (char *q = p + 1; *q; q++) {
-        if (*q != '/') continue;
+    int rc = p ? 0 : -1;
+    for (char *q = p; !rc && *q; q++) {
+        if (*q != '/' || q == p) continue;
         *q = 0;
-        if (mkdir(p, 0755) != 0 && errno != EEXIST) { free(p); return -1; }
+        if (mkdir(p, 0755) != 0 && errno != EEXIST) rc = -1;
         *q = '/';
     }
     free(p);
-    return 0;
+    OMXC_POST(!rc || errno);
+    return rc;
 }
 
 /* the layer's file, written whole beside its place and linked into it: a reader never sees half a layer */
@@ -688,17 +853,34 @@ done:
     return st;
 }
 
+/** What a put needs beside the open file: the domains its words are checked against, as installed; SQLite's foreign keys,
+ *  off in every new connection, by which a replaced or removed entry takes its rows with it; and the statement that ends a
+ *  put that failed.
+ *  PRE: the file is open.
+ *  POST: 0 and all of them are there; or the refusal, its reason in s and err. */
+static int ready_to_put(omx_panel_store *s, omx_panel_store_error *err) {
+    OMXC_PRE(s->w && s->wpath);
+    omx_panel_store_error e2;
+    int st = open_domain(s->contract_dir, "panel", &s->dom_panel, &e2);
+    if (!st) st = open_domain(s->contract_dir, "plugin-db", &s->dom_plugindb, &e2);
+    if (st) { refuse(s, err, st, "%s", e2.message); if (err) err->code = e2.code; }
+    /* the pragma first: it expires every statement made before it */
+    else if (exec(s->w, "PRAGMA foreign_keys = ON") != SQLITE_OK || sqlite3_prepare_v2(s->w, "ROLLBACK", -1, &s->rollback, NULL) != SQLITE_OK)
+        st = refuse(s, err, OMX_PANEL_STORE_UNREADABLE, "%s: %s", s->wpath, sqlite3_errmsg(s->w));
+    OMXC_POST(st || (s->dom_panel && s->dom_plugindb && s->rollback));
+    return st;
+}
+
 int omx_panel_store_writer_open_at(const char *path, int layer, const char *contract_dir, omx_panel_store **out, omx_panel_store_error *err) {
+    OMXC_PRE(path && out);
     *out = NULL;
     if (layer != LAYER_SYSTEM && layer != LAYER_USER) return refuse(NULL, err, OMX_PANEL_STORE_NOT_A_STORE, "a writer writes the system layer or a user layer, never the base");
-    omx_panel_store *s = calloc(1, sizeof *s);
-    s->rules = OMX_PANEL_RULES_VERSION;
-    s->contract_dir_own = dup_or_null(contract_dir);
-    s->contract_dir = s->contract_dir_own;
+    omx_panel_store *s = new_store(contract_dir, err);
+    if (!s) return OMX_PANEL_STORE_UNREADABLE;
     s->wlayer = layer;
     s->wpath = strdup(path);
-    int st = 0;
-    if (access(path, F_OK) != 0 && errno == ENOENT) st = create_layer(s, path, layer, err);
+    int st = s->wpath ? 0 : NO_MEMORY(s, err);
+    if (!st && access(path, F_OK) != 0 && errno == ENOENT) st = create_layer(s, path, layer, err);
     if (!st) {
         int rc = open_db(path, SQLITE_OPEN_READWRITE, "mode=rw", WRITER_BUSY_MS, &s->w);
         if (rc != SQLITE_OK) { st = refuse(s, err, from_sqlite(rc) == OMX_PANEL_STORE_BUSY ? OMX_PANEL_STORE_BUSY : OMX_PANEL_STORE_UNREADABLE, "%s: cannot open for writing: %s", path, sqlite3_errstr(rc)); }
@@ -710,20 +892,16 @@ int omx_panel_store_writer_open_at(const char *path, int layer, const char *cont
         if (rc != SQLITE_OK) st = refuse(s, err, from_sqlite(rc), "%s: %s", path, sqlite3_errmsg(s->w));
         else if (v == 0) st = refuse(s, err, OMX_PANEL_STORE_NOT_A_STORE, "%s: user_version 0, no store", path);
         else if (v != OMX_PANEL_STORE_SCHEMA_VERSION) st = refuse(s, err, OMX_PANEL_STORE_SCHEMA_OTHER, "%s: schema version %ld, this writer writes %d", path, v, OMX_PANEL_STORE_SCHEMA_VERSION);
-        else if (query_int(s->w, "SELECT layer FROM store_info WHERE one = 1", &l, &have) != SQLITE_OK || !have || l != layer)
+        else if ((rc = query_int(s->w, "SELECT layer FROM store_info WHERE one = 1", &l, &have)) != SQLITE_OK && (rc & 0xff) != SQLITE_ERROR)
+            st = refuse(s, err, from_sqlite(rc), "%s: %s", path, sqlite3_errmsg(s->w));
+        else if (rc != SQLITE_OK || !have || l != layer)
             st = refuse(s, err, OMX_PANEL_STORE_NOT_A_STORE, "%s: not a store of layer %d", path, layer);
         else st = check_file_words(&f, s->contract_dir, 0, s, err);
     }
-    if (!st) {
-        /* the domains a put checks its words against, as installed */
-        omx_panel_store_error e2;
-        st = open_domain(s->contract_dir, "panel", &s->dom_panel, &e2);
-        if (!st) st = open_domain(s->contract_dir, "plugin-db", &s->dom_plugindb, &e2);
-        if (st) { refuse(s, err, st, "%s", e2.message); if (err) err->code = e2.code; }
-    }
-    if (!st) exec(s->w, "PRAGMA foreign_keys = ON");
+    if (!st) st = ready_to_put(s, err);
     if (st) { omx_panel_store_close(s); return st; }
     *out = s;
+    OMXC_POST(s->w && s->rollback);
     return 0;
 }
 
@@ -762,15 +940,39 @@ static int int_of(const cJSON *o, const char *name, int dflt, int *ok) {
 }
 static int bit_of(const cJSON *o, const char *name, int dflt, int *ok) { int v = int_of(o, name, dflt, ok); if (v != 0 && v != 1) *ok = 0; return v; }
 
-static int bind_text_or_null(sqlite3_stmt *st, int i, const char *t) { return t ? sqlite3_bind_text(st, i, t, -1, SQLITE_TRANSIENT) : sqlite3_bind_null(st, i); }
+/** A text, or NULL, as a statement's parameter. The text is not copied, so there is no copy to run out of memory for: it
+ *  lives until the statement is finalized.
+ *  PRE: a statement, and the number of one of its parameters.
+ *  POST: SQLITE_OK, and it is bound; or SQLite's code, for a text beyond its size limit. */
+static int bind_text_or_null(sqlite3_stmt *st, int i, const char *t) {
+    OMXC_PRE(st && i >= 1 && i <= sqlite3_bind_parameter_count(st));
+    int rc = t ? sqlite3_bind_text(st, i, t, -1, SQLITE_STATIC) : sqlite3_bind_null(st, i);
+    OMXC_POST(rc == SQLITE_OK || t);
+    return rc;
+}
 
 static int step_done(sqlite3_stmt *st) { int rc = sqlite3_step(st); sqlite3_finalize(st); return rc == SQLITE_DONE ? SQLITE_OK : rc; }
 
+/** A JSON text's value.
+ *  PRE: a place for the reason there is none.
+ *  POST: the value, which the caller deletes; or NULL: the text is no JSON, or, with *no_memory set, there was no memory for
+ *  it. cJSON says NULL to both, and only malloc's errno tells them apart. */
+static cJSON *parse(const char *json, int *no_memory) {
+    OMXC_PRE(no_memory);
+    errno = 0;
+    cJSON *j = cJSON_Parse(json);
+    *no_memory = !j && errno == ENOMEM;
+    OMXC_POST(!j || !*no_memory);
+    return j;
+}
+
 int omx_panel_store_put(omx_panel_store *w, const omx_panel_store_key *k, const char *entry_json, omx_panel_store_error *err) {
-    int st = 0;
+    OMXC_PRE(w && k);
+    int st = 0, no_memory = 0;
     w->msg[0] = 0;
     if (!w->w) return refuse(w, err, OMX_PANEL_STORE_NOT_A_STORE, "not a writer");
-    cJSON *j = cJSON_Parse(entry_json);
+    cJSON *j = parse(entry_json, &no_memory);
+    if (no_memory) return NO_MEMORY(w, err);
     if (!k->sha256 || !is_hex(k->sha256, 64)) { cJSON_Delete(j); return INVALID("the key's sha256 is not 64 lowercase hex digits"); }
     if (!k->format || !word_in(w, "PLUGIN_DB_ADDRESS_FORMATS", k->format)) { cJSON_Delete(j); return INVALID("the key's format %s is no address format of plugin-db", k->format ? k->format : "(none)"); }
     if (!k->uri || !*k->uri) { cJSON_Delete(j); return INVALID("the key has no uri"); }
@@ -810,9 +1012,11 @@ int omx_panel_store_put(omx_panel_store *w, const omx_panel_store_key *k, const 
     sqlite3 *db = w->w;
     sqlite3_stmt *q = NULL;
     sqlite3_int64 id = 0;
-    if (exec(db, "BEGIN IMMEDIATE") != SQLITE_OK) { st = refuse(w, err, from_sqlite(sqlite3_errcode(db)), "%s: %s", w->wpath, sqlite3_errmsg(db)); cJSON_Delete(j); return st; }
-    int rc = SQLITE_OK;
     char *body_text = has_body ? cJSON_PrintUnformatted(body) : NULL, *groups_text = has_groups ? cJSON_PrintUnformatted(groups) : NULL;
+    if ((has_body && !body_text) || (has_groups && !groups_text)) st = NO_MEMORY(w, err);
+    else if (exec(db, "BEGIN IMMEDIATE") != SQLITE_OK) st = refuse(w, err, from_sqlite(sqlite3_errcode(db)), "%s: %s", w->wpath, sqlite3_errmsg(db));
+    if (st) { free(body_text); free(groups_text); cJSON_Delete(j); return st; }
+    int rc = SQLITE_OK;
 
     /* the key's row, then the old entry gone whole */
     rc = sqlite3_prepare_v2(db, "INSERT OR IGNORE INTO plugin (sha256, format, uri) VALUES (?1, ?2, ?3)", -1, &q, NULL);
@@ -887,24 +1091,29 @@ int omx_panel_store_put(omx_panel_store *w, const omx_panel_store_key *k, const 
         else st = refuse(w, err, from_sqlite(rc), "%s: %s", w->wpath, sqlite3_errmsg(db));
     }
     if (!st && exec(db, "COMMIT") != SQLITE_OK) st = refuse(w, err, from_sqlite(sqlite3_errcode(db)), "%s: %s", w->wpath, sqlite3_errmsg(db));
-    if (st) exec(db, "ROLLBACK");
+    if (st) { sqlite3_step(w->rollback); sqlite3_reset(w->rollback); }     /* it refuses when SQLite has rolled back by itself */
     free(body_text); free(groups_text);
     cJSON_Delete(j);
+    OMXC_POST(sqlite3_get_autocommit(db));         /* committed or rolled back: no transaction is left open */
     return st;
 }
 
 int omx_panel_store__keys(omx_panel_store *w, void (*each)(const char *, const char *, const char *, void *), void *ctx, omx_panel_store_error *err) {
+    OMXC_PRE(w && each);
     sqlite3_stmt *q;
     w->msg[0] = 0;
     if (!w->w) return refuse(w, err, OMX_PANEL_STORE_NOT_A_STORE, "not a writer");
-    int rc = sqlite3_prepare_v2(w->w, "SELECT sha256, format, uri FROM plugin ORDER BY sha256, format, uri", -1, &q, NULL);
+    int st = 0, rc = sqlite3_prepare_v2(w->w, "SELECT sha256, format, uri FROM plugin ORDER BY sha256, format, uri", -1, &q, NULL);
     while (rc == SQLITE_OK && (rc = sqlite3_step(q)) == SQLITE_ROW) {
-        each((const char *)sqlite3_column_text(q, 0), (const char *)sqlite3_column_text(q, 1), (const char *)sqlite3_column_text(q, 2), ctx);
+        const char *sha256 = (const char *)sqlite3_column_text(q, 0), *format = (const char *)sqlite3_column_text(q, 1), *uri = (const char *)sqlite3_column_text(q, 2);
+        if (!sha256 || !format || !uri) { st = NO_MEMORY(w, err); break; }         /* texts of NOT NULL columns */
+        each(sha256, format, uri, ctx);
         rc = SQLITE_OK;
     }
-    if (rc == SQLITE_DONE) rc = SQLITE_OK;
+    if (!st && rc != SQLITE_DONE) st = refuse(w, err, from_sqlite(rc), "%s: %s", w->wpath, sqlite3_errmsg(w->w));
     sqlite3_finalize(q);
-    return rc == SQLITE_OK ? 0 : refuse(w, err, from_sqlite(rc), "%s: %s", w->wpath, sqlite3_errmsg(w->w));
+    OMXC_POST(!st || w->msg[0]);
+    return st;
 }
 
 /* ---- the base (section 6): the derived entries written into a new file, in key order, renamed into place when whole */
@@ -919,44 +1128,39 @@ static int key_cmp(const void *a, const void *b) {
 }
 
 int omx_panel_store__build(const char *out, const char *built_from, const char *contract_dir, const char *entries_json, omx_panel_store_error *err) {
+    OMXC_PRE(out);
     if (!is_hex(built_from, 40)) return refuse(NULL, err, OMX_PANEL_STORE_ENTRY_INVALID, "built_from %s is not a commit (40 lowercase hex digits)", built_from ? built_from : "(none)");
-    cJSON *all = cJSON_Parse(entries_json);
+    int no_memory = 0;
+    cJSON *all = parse(entries_json, &no_memory);
+    if (no_memory) return NO_MEMORY(NULL, err);
     if (!cJSON_IsArray(all)) { cJSON_Delete(all); return refuse(NULL, err, OMX_PANEL_STORE_ENTRY_INVALID, "the entries are a JSON array of { sha256, format, uri, entry }"); }
     int n = cJSON_GetArraySize(all);
     const cJSON **items = calloc(n ? n : 1, sizeof *items);
+    omx_panel_store *s = items ? new_store(contract_dir, err) : NULL;
+    if (!s) { free(items); cJSON_Delete(all); return NO_MEMORY(NULL, err); }
     int i = 0;
     const cJSON *it;
     cJSON_ArrayForEach(it, all) items[i++] = it;
     qsort(items, n, sizeof *items, key_cmp);
 
-    omx_panel_store *s = calloc(1, sizeof *s);
-    s->rules = OMX_PANEL_RULES_VERSION;
-    s->contract_dir_own = dup_or_null(contract_dir);
-    s->contract_dir = s->contract_dir_own;
     s->wlayer = LAYER_BASE;
     int st = 0;
     char *tmp = NULL;
     if (mkdir_p(out) != 0) st = refuse(s, err, OMX_PANEL_STORE_UNREADABLE, "%s: cannot create its directory: %s", out, strerror(errno));
     else if (asprintf(&tmp, "%s.build.%ld", out, (long)getpid()) < 0) st = refuse(s, err, OMX_PANEL_STORE_UNREADABLE, "out of memory");
+    if (!st && !(s->wpath = strdup(tmp))) st = NO_MEMORY(s, err);
     if (!st) {
         unlink(tmp);
-        s->wpath = strdup(tmp);
         int rc = sqlite3_open_v2(tmp, &s->w, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, NULL);
         if (rc != SQLITE_OK || init_db(s->w, LAYER_BASE, built_from) != 0) st = refuse(s, err, OMX_PANEL_STORE_UNREADABLE, "%s: cannot create: %s", tmp, s->w ? sqlite3_errmsg(s->w) : sqlite3_errstr(rc));
     }
-    if (!st) {
-        omx_panel_store_error e2;
-        st = open_domain(s->contract_dir, "panel", &s->dom_panel, &e2);
-        if (!st) st = open_domain(s->contract_dir, "plugin-db", &s->dom_plugindb, &e2);
-        if (st) { refuse(s, err, st, "%s", e2.message); if (err) err->code = e2.code; }
-    }
-    if (!st) exec(s->w, "PRAGMA foreign_keys = ON");
+    if (!st) st = ready_to_put(s, err);
     for (i = 0; !st && i < n; i++) {
         const cJSON *e = cJSON_GetObjectItemCaseSensitive(items[i], "entry");
         omx_panel_store_key k = { str_of(items[i], "sha256"), str_of(items[i], "format"), str_of(items[i], "uri") };
         if (!k.sha256 || !k.format || !k.uri || !cJSON_IsObject(e)) { st = refuse(s, err, OMX_PANEL_STORE_ENTRY_INVALID, "entry %d is not { sha256, format, uri, entry }", i); break; }
         char *text = cJSON_PrintUnformatted(e);
-        st = omx_panel_store_put(s, &k, text, err);
+        st = text ? omx_panel_store_put(s, &k, text, err) : NO_MEMORY(s, err);
         free(text);
     }
     if (!st) {
@@ -964,12 +1168,13 @@ int omx_panel_store__build(const char *out, const char *built_from, const char *
         snprintf(sql, sizeof sql, "PRAGMA user_version = %d", OMX_PANEL_STORE_SCHEMA_VERSION);
         if (exec(s->w, "VACUUM") != SQLITE_OK || exec(s->w, sql) != SQLITE_OK) st = refuse(s, err, OMX_PANEL_STORE_UNREADABLE, "%s: %s", tmp, sqlite3_errmsg(s->w));
     }
-    if (s->w) { sqlite3_close(s->w); s->w = NULL; }
+    close_writer(s);
     if (!st && rename(tmp, out) != 0) st = refuse(s, err, OMX_PANEL_STORE_UNREADABLE, "%s: cannot put the base in place: %s", out, strerror(errno));
     if (tmp) { if (st) unlink(tmp); free(tmp); }
     free(items);
     cJSON_Delete(all);
     omx_panel_store_close(s);
+    OMXC_POST(st || i == n);         /* every entry was put */
     return st;
 }
 
