@@ -7,7 +7,12 @@
 # per section instead of screens of four in port order.
 #
 #   omx-complement-sync [--dry-run] [--verbose]
+#   omx-complement-sync --remove [--dry-run]
 #   omx-complement-sync --check
+#
+# --remove writes no bundle and removes every one of ours, so lilv loads the installed bundles again. It is what the one
+# pass, omx-panel-sync, runs: plugin-hostd holds a plugin to the files of the bundle it was pinned and qualified in, and
+# refuses it in a bundle that replaces that one (docs/lv2-complement.md, "The one pass writes none").
 #
 # --check writes nothing: it reports the search list, whether MODGUI_DIR is on it, and each bundle of ours that is
 # stale (a sync removes it) or out of date (a sync writes it again); exit 3 when there is one.
@@ -21,9 +26,9 @@
 # A bundle whose marker (.omx-complement-sync) names the same installed files is left as it is; one whose installed
 # files or rules changed is written again. A bundle of ours no longer wanted (its installed bundle gone, changed into
 # one that is refused, or needing no groups now) is removed, the line naming it and why: lilv loads the installed
-# bundle again. A bundle without our marker is never written or removed. One the restatement cannot carry (TTL the reader cannot parse, a version at
-# lilv's ceiling, a plugin declared twice) is refused and named in the summary; it never fails the run. The run fails
-# only when it cannot start (omx-panel missing, MODGUI_DIR not writable).
+# bundle again. A bundle without our marker is never written or removed. One the restatement cannot carry (TTL the
+# reader cannot parse, a version at lilv's ceiling, a plugin declared twice) is refused and named in the summary; it
+# never fails the run. The run fails only when it cannot start (omx-panel missing, MODGUI_DIR not writable).
 #
 # Where it looks and writes: the same as omx-modgui-sync, from the same /etc/omx/modgui-sync.conf:
 #   LV2_PATH         the LV2 search list   $LV2_PATH, else the declared default (plugin-hostd-protocol's domain
@@ -59,14 +64,16 @@ fi
 export LV2_PATH
 
 dry_run=
+remove=
 verbose=
 check=0
 for arg in "$@"; do
 	case "$arg" in
 		--dry-run) dry_run=--dry-run ;;
+		--remove) remove=--remove ;;
 		--verbose) verbose=--verbose ;;
 		--check) check=1 ;;
-		*) echo "Usage: omx-complement-sync [--dry-run] [--verbose] | --check" >&2; exit 2 ;;
+		*) echo "Usage: omx-complement-sync [--dry-run] [--verbose] | --remove [--dry-run] | --check" >&2; exit 2 ;;
 	esac
 done
 
@@ -110,13 +117,13 @@ case ":$LV2_PATH:" in
 	*) echo "omx-complement-sync: note: $MODGUI_DIR is not on LV2_PATH; lilv loads these bundles once it is" >&2 ;;
 esac
 
-if [ -z "$dry_run" ]; then
+if [ -z "$dry_run$remove" ]; then
 	mkdir -p "$MODGUI_DIR" "$STATE_DIR" || { echo "omx-complement-sync: cannot create $MODGUI_DIR or $STATE_DIR" >&2; exit 1; }
 fi
 
 # shellcheck disable=SC2086 # the flags are one word each, or none
 omx-panel complement --out "$MODGUI_DIR" --state "$STATE_DIR" --lv2-path "$LV2_PATH" \
-	--log-prefix omx-complement-sync $dry_run $verbose
+	--log-prefix omx-complement-sync $remove $dry_run $verbose
 status=$?
 [ "$status" = 0 ] || exit 1
 exit 0

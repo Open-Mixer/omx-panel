@@ -457,8 +457,9 @@ Ruled with lane 4 (2026-11-24), the generators and the pass:
   complement by name (`store-refused`), never a silent inference.
 - **`omx-modgui-sync`** still draws from the descriptor in this lane: it infers no group. Its toolkit files from the
   stored entry come with `gui-stage` (lanes 14 and 17).
-- **`omx-panel-sync`**, the one pass: each LV2 plugin on `LV2_PATH`, `omx-panel describe --plugin lv2:<uri> --store`
-  once; then the prune; then `omx-complement-sync` and `omx-modgui-sync`, each from `PATH`. Exit 0 when every step
+- **`omx-panel-sync`**, the one pass: `omx-complement-sync --remove` (no replacing bundle until plugin-hostd and
+  plugin-qualification follow a plugin into one, `docs/lv2-complement.md`); each LV2 plugin on `LV2_PATH`, `omx-panel
+  describe --plugin lv2:<uri> --store` once; then the prune; then `omx-modgui-sync`, each from `PATH`. Exit 0 when every step
   did, 1 naming each step that did not. It never runs `systemctl`. **A pass holds one bundle at a time, never the
   installed set** (Open-Mixer/omx-panel#325): a plugin is described as its bundle is read and the prune keeps only its
   SHA-256; the complement reads the manifests first and then each bundle whole, once. Every bundle held was ~10 bytes of

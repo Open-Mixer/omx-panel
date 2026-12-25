@@ -4,11 +4,12 @@
 
 `tools/group-infer.mjs` ([group-inference.md](group-inference.md)) infers the port groups an LV2 plugin lacks.
 `tools/lv2-complement.mjs` (`omx-panel complement`, run at install time by `omx-complement-sync`) carries them to
-the programs that read plugins through lilv, the Zynthian touchscreen's jalv first.
+the programs that read plugins through lilv, the Zynthian touchscreen's jalv first. It runs by hand only: the one pass,
+`omx-panel-sync`, writes none of these bundles and removes ours ([The one pass writes none](#the-one-pass-writes-none)).
 
 ```
-omx-panel complement --out <dir> [--lv2-path <a:b:...>] [--state <dir>] [--only <bundle.lv2>]... [--dry-run | --check] [--verbose]
-omx-complement-sync [--dry-run] [--verbose] | --check
+omx-panel complement --out <dir> [--lv2-path <a:b:...>] [--state <dir>] [--only <bundle.lv2>]... [--remove] [--dry-run | --check] [--verbose]
+omx-complement-sync [--dry-run] [--verbose] | --remove [--dry-run] | --check
 ```
 
 ## Why a replacing bundle
@@ -44,17 +45,20 @@ For an installed bundle `<dir>/<name>.lv2` holding at least one plugin whose ver
 
 - **every TTL file lilv reads for it**, restated: `manifest.ttl` and each file a plugin's `rdfs:seeAlso` names there
   (what lilv's `load_plugin_model` reads). Each file is parsed by `tools/turtle-read.mjs` and written back statement
-  for statement: every IRI as the reader resolved it (absolute), every literal with its own lexical form and datatype
+  for statement: every IRI as the reader resolved it (absolute, but for the two below), every literal with its own lexical form and datatype
   or language (`+30`, `0.0`, `1e-05` stay as written; a number is written as a number only when the reader would read
   it back as the same lexical form and type), every blank node under a label prefixed by its file (`_:f1_b12`): lilv
   keeps each file's blank nodes apart, a tool that reads all the files into one graph (sord_validate) does not.
   Nothing is retyped and nothing is left out; comments are not statements and are not carried.
 - **`rdfs:seeAlso` pointing at the restated files** (written relative, `<plugin.ttl>`), so lilv reads ours; any other
   `rdfs:seeAlso` (a preset, a UI) still names the installed file.
-- **`lv2:binary` unchanged**: the reader resolved it to the installed library's absolute `file:` IRI, which resolves
-  from anywhere. Every other entry of the installed bundle (the library, presets, a MOD GUI, resources) is linked in
-  by a symbolic link, because lilv hands a plugin its bundle path (ours now) and some plugins read their own files
-  from there.
+- **`lv2:binary` by its name in the bundle**: a library of the installed bundle is named relative (`<plugin.so>`), so
+  the written bundle names its own link to that library. A host that pins its plugins takes no other name:
+  plugin-hostd refuses a library named outside the bundle it loads (its `docs/threat-model.md`), and the installed
+  library's absolute `file:` IRI is such a name. A library the plugin itself keeps outside its bundle keeps the IRI
+  the reader resolved. Every other entry of the installed bundle (the library, presets, a MOD GUI, resources) is
+  linked in by a symbolic link, because lilv hands a plugin its bundle path (ours now) and some plugins read their
+  own files from there.
 - **the version**: each plugin's `lv2:minorVersion` and `lv2:microVersion` statements are dropped and `manifest.ttl`
   states `lv2:minorVersion` = the installed value (0 when none) and `lv2:microVersion` = the installed value + 1 (1
   when none). A plugin stating only a minor version (lilv reads 0.0) keeps its minor.
@@ -91,6 +95,28 @@ vocabulary (the port-props extension defines `pprops:displayPriority`, for a por
 undefined property: over the 37 bundles written there, those are the only messages it gives on ours that it does
 not give on the installed files.
 
+## The one pass writes none
+
+`omx-panel-sync` runs `omx-complement-sync --remove`: no replacing bundle is written, and each one of ours is removed, those
+an earlier release wrote too. The reason is plugin-hostd. It holds a plugin to the files of the bundle it was pinned and
+qualified in, and answers -509 to an `add` of the plugin from another one, although the library is the same: a learned pin
+does not follow a plugin into the bundle that replaces its own (Open-Mixer/plugin-hostd#174), and neither does the file list
+of its record (Open-Mixer/plugin-qualification#136). On a PC with 736 LV2 plugins, 30 replacing bundles held 403 of them, and
+plugin-hostd refused all 403. **A plugin that is live before the pass is live after it** is the rule the pass is held to.
+
+What a user loses is the inferred port groups in the programs that read LV2 through lilv (jalv, Carla). The console and the
+generated panels read the groups from the descriptions store and lose nothing. The pass writes the bundles again when both
+issues are done (Open-Mixer/omx-panel#76).
+
+The upgrade of the package from a version before 0.21.3 runs `omx-complement-sync --remove` too (`debian/omx-panel.postinst`,
+the spec's `%triggerun`), so the bundles of root's passes are gone when the upgrade ends, on a machine where no pass is due
+for hours as well. An ordinary user's own bundles, in `~/.lv2`, which no unit writes, go with that user's next
+`omx-panel-sync`.
+
+`omx-complement-sync` run by hand, without `--remove`, still writes them, for a machine where no plugin-hostd loads the
+plugins. **The next pass removes them again**, and the units start a pass at boot, daily and after each change in a plugin
+folder: who wants to keep them disables the three units and runs `omx-panel sync` and `omx-modgui-sync` by hand.
+
 ## What is not written
 
 - A bundle none of whose plugins is `grouped`: a plugin that carries its own groups (our omx-plugins, synthv1, x42
@@ -123,7 +149,8 @@ one line each naming the bundle and why (`removed <bundle>: <installed bundle>: 
 - its installed bundle changed (the content hash in the marker no longer matches) into one the writer refuses (the
   reason is the refusal's), or that declares no plugin;
 - none of the installed bundle's plugins comes out `grouped` on the current rules (the rules changed, or the upgrade
-  brought the plugin's own groups).
+  brought the plugin's own groups);
+- the run is `--remove`: every bundle of ours goes, whatever its installed bundle, and none is written.
 
 An installed bundle that changed and still has a plugin to group is written again, which replaces ours whole. Ours is
 a directory named `omx-complement-*.lv2` that holds the marker, and only that is ever removed: a directory without the
@@ -140,8 +167,9 @@ on usage.
 
 `omx-complement-sync` (`bin/`) is omx-modgui-sync's twin and runs beside it: the same shell shape calling omx-panel,
 the same `/etc/omx/modgui-sync.conf`, the same directories, the same `--dry-run` and `--check`. It runs by hand, or as
-a step of `omx-panel-sync`, the one pass (docs/descriptions-store.md section 6): the descriptions store's entries first,
-then this sync and omx-modgui-sync. The groups it writes are the store's: each plugin's entry is read by
+a step of `omx-panel-sync`, the one pass (docs/descriptions-store.md section 6): this sync with
+`--remove` first ([above](#the-one-pass-writes-none)), so the entries are described from the installed bundles, then the
+descriptions store's entries and omx-modgui-sync. The groups it writes are the store's: each plugin's entry is read by
 `omx-panel describe --plugin --store`, which derives and writes it when no layer holds it, and a key the store holds is
 never inferred here. With no store installed, or no base, it infers as before and says so once.
 
@@ -152,13 +180,12 @@ once per package transaction that installs, upgrades or removes a file there, an
 its path unit does the same for a change in those folders (and the ones `qualify.conf` adds) outside a package
 manager; its timer runs it after boot. When that scan finishes, the drop-in
 (`plugin-qualify-sync.service.d/omx-panel-sync.conf`) queues `omx-panel-sync.service` from `ExecStartPost`,
-so a removal or an upgrade is followed by the removal or the rewrite of our bundle within the scan's minute of quiet
-plus its run. Two limits: `ExecStartPost` runs only when the scan exits 0 (plugin-qualify-sync exits 0 whatever its
+so a removal or an upgrade is followed by the pass, which removes our bundles, within the scan's minute of quiet plus its
+run. Two limits: `ExecStartPost` runs only when the scan exits 0 (plugin-qualify-sync exits 0 whatever its
 verdicts and 2 when it cannot run, and then this waits for the next scan); and in a transaction without systemd (an
 image build, a chroot) the trigger runs the scan directly, with no unit and no drop-in, so the complement follows at the
 next boot (the unit is `WantedBy=multi-user.target`). Our own writes and removals in `/usr/local/lib/lv2` are changes
-the path unit sees too: they queue one more scan, after which the complement finds everything up to date and changes
-nothing. It writes its bundles where omx-modgui-sync writes its GUIs: `MODGUI_DIR`, by default
+the path unit sees too: they queue one more scan, after which there is nothing of ours left to remove. By hand it writes its bundles where omx-modgui-sync writes its GUIs: `MODGUI_DIR`, by default
 `/usr/local/lib/lv2` for root (`~/.lv2` for a user); its work files go under `STATE_DIR` (`/var/lib/omx/modgui-sync`),
 outside the LV2 path, and each bundle is moved in whole.
 

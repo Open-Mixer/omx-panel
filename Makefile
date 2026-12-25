@@ -25,7 +25,7 @@ PKGDIR = $(DATADIR)/omx-panel
 OMX_CONTRACT_LIB ?= $(PREFIX)/lib/omx-contract
 VERSION := $(shell sed -n 's/^  "version": "\(.*\)",$$/\1/p' package.json)
 
-.PHONY: perturb-contract base install-base all build check test spdx public-sources look look-gate copies gestures codes group-words install install-contract renderer renderer-check install-renderer test-host-reads store store-check install-store console-map shapes shapes-check install-python link-packaged
+.PHONY: perturb-contract base install-base all build check test spdx public-sources look look-gate copies gestures codes group-words install install-contract renderer renderer-check install-renderer test-host-reads store store-check install-store console-map shapes shapes-check install-python link-packaged runtime-modules
 
 all: build
 
@@ -51,6 +51,12 @@ link-packaged:
 	  test -f $$d/package.json || { echo "link-packaged: no $$n at $$d: install its package" >&2; exit 1; }; \
 	  rm -rf node_modules/@openmixer/$$n; ln -sfn $$d node_modules/@openmixer/$$n; \
 	  echo "link-packaged: @openmixer/$$n -> $$d ($$(node -p "require('$$d/package.json').version"))"; done
+
+# The modules `install` copies, one path below node_modules/ a line: the runtime's own (ajv and what it needs), never the
+# build's and never those of a linked package. npm lists both kinds, and what a linked package finds in the directories
+# above its own: on Debian that is all of /usr/share/node_modules. No module at all is a fault, never an empty answer.
+runtime-modules:
+	@npm ls --omit=dev --all --parseable | sed -n 's,^$(CURDIR)/node_modules/,node_modules/,p' | grep -v '^node_modules/@openmixer/'
 
 OPENMIXER_DOTGITHUB ?= ../openmixer-dotgithub
 
@@ -229,9 +235,8 @@ install: build install-contract build/systemd/omx-panel-sync.path
 	# the package.json of that tree: its exports and bin name the installed files, dist/ being the package directory itself
 	node tools/installed-package-json.mjs package.json $(DESTDIR)$(PKGDIR)/package.json
 	chmod 0644 $(DESTDIR)$(PKGDIR)/package.json
-	# the runtime modules only (ajv and what it needs), never the build's
-	for m in $$(npm ls --omit=dev --all --parseable | tail -n +2); do \
-	  rel=$${m#$(CURDIR)/}; [ "$$rel" = node_modules/@openmixer/omx-dsp ] && continue; [ "$$rel" = node_modules/@openmixer/plugin-hostd-protocol ] && continue; install -d $(DESTDIR)$(PKGDIR)/$$(dirname $$rel); cp -R $$m $(DESTDIR)$(PKGDIR)/$$rel; \
+	mods=$$($(MAKE) -s --no-print-directory runtime-modules) || exit 1; for rel in $$mods; do \
+	  install -d $(DESTDIR)$(PKGDIR)/$$(dirname $$rel) && cp -R $$rel $(DESTDIR)$(PKGDIR)/$$rel || exit 1; \
 	done
 	# their pages are theirs, not the package's: the package's one page is its README
 	if [ -d $(DESTDIR)$(PKGDIR)/node_modules ]; then find $(DESTDIR)$(PKGDIR)/node_modules -type f -iname '*.md' -delete; fi

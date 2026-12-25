@@ -12,9 +12,9 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { inferGroups, pluginUris, readModguiLayout, readPluginPorts } from '../dist/tools/group-infer.mjs';
@@ -31,6 +31,8 @@ import {
   summary,
   sync,
   installedBundles,
+  ownName,
+  writerId,
 } from '../dist/tools/lv2-complement.mjs';
 import { parseTurtle } from '../dist/tools/turtle-read.mjs';
 
@@ -144,7 +146,7 @@ describe('the manifest alone', () => {
 
 describe('the written bundle restates the installed one exactly', () => {
   for (const [name, fixtures] of [['triple_para-swh', ['swh-triplepara']], ['lsp-plugins', ['lsp-graph-eq-x16']], ['mda', ['mda-rezfilter']], ['fil4', ['x42-fil4']], ['mod-caps-Eq4p', ['caps-eq4p']]]) {
-    it(`${name}: every installed statement is in the written file, byte for byte; only the versions, seeAlso and groups differ`, () => {
+    it(`${name}: every installed statement is in the written file, byte for byte; only the versions, seeAlso, the library's name and groups differ`, () => {
       const root = scratch();
       const lv2 = join(root, 'lv2');
       const out = join(root, 'out');
@@ -158,10 +160,10 @@ describe('the written bundle restates the installed one exactly', () => {
       const groupPreds = new Set([RDF_TYPE, `${LV2}symbol`, `${LV2}name`, `${LV2}displayPriority`]);
       for (const f of ['manifest.ttl', ...files]) {
         const { before, after } = both(dir, written, f);
-        // ours carries each blank node under its file's prefix (f<n>_<label>), and seeAlso names the restated file
-        // beside it: map both back to what the installed file says
+        // ours carries each blank node under its file's prefix (f<n>_<label>), and seeAlso and lv2:binary name the file
+        // beside it: map them back to what the installed file says
         const unprefix = (t) => (t.t === 'bnode' ? { t: 'bnode', v: t.v.replace(/^_f\d+_/, '') } : t);
-        const back = (t) => ({ s: unprefix(t.s), p: t.p, o: t.p.v === SEE_ALSO && t.o.t === 'iri' ? { t: 'iri', v: t.o.v.replace(ours, theirs) } : unprefix(t.o) });
+        const back = (t) => ({ s: unprefix(t.s), p: t.p, o: [SEE_ALSO, `${LV2}binary`].includes(t.p.v) && t.o.t === 'iri' ? { t: 'iri', v: t.o.v.replace(ours, theirs) } : unprefix(t.o) });
         const isVersion = (t) => t.s.t === 'iri' && uris.includes(t.s.v) && versionPreds.has(t.p.v);
         const installedSet = new Set(before.filter((t) => !isVersion(t)).map(triple));
         const writtenSet = new Set(after.filter((t) => !isVersion(t)).map((t) => triple(back(t))));
@@ -180,14 +182,51 @@ describe('the written bundle restates the installed one exactly', () => {
       const text = readFileSync(join(written, files[0]), 'utf8');
       const literals = both(dir, written, files[0]).before.filter((t) => t.o.t === 'lit' && /^[+-]?[\d.]/.test(t.o.v) && !versionPreds.has(t.p.v)).map((t) => t.o.v);
       for (const v of new Set(literals)) assert.ok(text.includes(v), `${files[0]} holds the literal ${v} as written`);
-      // lv2:binary is the installed library, reachable from the written bundle; every other installed file is linked in
+      // lv2:binary is a name of the written bundle, where a link leads to the installed library, as to every other file
       const m = parseTurtle(readFileSync(join(written, 'manifest.ttl'), 'utf8'), pathToFileURL(join(written, 'manifest.ttl')).href);
       const all = readdirSync(written).filter((x) => x.endsWith('.ttl')).flatMap((x) => parseTurtle(readFileSync(join(written, x), 'utf8'), pathToFileURL(join(written, x)).href));
-      for (const u of uris) assert.deepEqual(all.filter((t) => t.s.v === u && t.p.v === `${LV2}binary`).map((t) => t.o.v), [pathToFileURL(binary).href]);
+      for (const u of uris) assert.deepEqual(all.filter((t) => t.s.v === u && t.p.v === `${LV2}binary`).map((t) => t.o.v), [pathToFileURL(join(written, binary.slice(dir.length + 1))).href]);
       assert.ok(m.length > 0);
       assert.equal(readlinkSync(join(written, binary.slice(dir.length + 1))), binary);
     });
   }
+
+  // plugin-hostd pins only names inside the bundle it loads: a library named by the installed file's path is refused (#75)
+  const library = (binary, make = () => {}) => {
+    const root = scratch();
+    const lv2 = join(root, 'lv2');
+    const { dir, uris } = installed(lv2, 'triple_para-swh', ['swh-triplepara']);
+    const file = join(dir, 'manifest.ttl');
+    writeFileSync(file, readFileSync(file, 'utf8').replace('<triple_para-swh.so>', `<${binary}>`));
+    make(dir, root);
+    const r = run(lv2, join(root, 'out'));
+    assert.equal(r.counts.written, 1, r.lines.join('\n'));
+    const written = join(root, 'out', outName(dir));
+    const text = readFileSync(join(written, 'manifest.ttl'), 'utf8');
+    const named = parseTurtle(text, pathToFileURL(join(written, 'manifest.ttl')).href).filter((t) => t.s.v === uris[0] && t.p.v === `${LV2}binary`).map((t) => t.o.v);
+    return { root, dir, written, text, named };
+  };
+
+  it('a library in a folder of the bundle is named by the written bundle, and is there', () => {
+    const { dir, written, text, named } = library('lib/arm64/para.so', (d) => { mkdirSync(join(d, 'lib/arm64'), { recursive: true }); writeFileSync(join(d, 'lib/arm64/para.so'), 'ELF'); });
+    assert.match(text, /lv2:binary <lib\/arm64\/para\.so>/);
+    assert.deepEqual(named, [pathToFileURL(join(written, 'lib/arm64/para.so')).href]);
+    assert.equal(realpathSync(fileURLToPath(named[0])), realpathSync(join(dir, 'lib/arm64/para.so')));
+  });
+
+  it('a library whose name has a colon or a space is still found: the name never reads as a scheme', () => {
+    const { written, text, named } = library('./my:para%203.so', (d) => writeFileSync(join(d, 'my:para 3.so'), 'ELF'));
+    assert.match(text, /lv2:binary <\.\/my:para%203\.so>/);
+    assert.deepEqual(named, [pathToFileURL(join(written, 'my:para 3.so')).href]);
+    assert.equal(readFileSync(fileURLToPath(named[0]), 'utf8'), 'ELF');
+  });
+
+  it('a library outside the bundle keeps the name the plugin gave it, also where the two paths begin alike', () => {
+    const { root, named } = library('../triple_para-swh.lv2-libs/para.so', (d, root) => { mkdirSync(join(root, 'lv2/triple_para-swh.lv2-libs')); writeFileSync(join(root, 'lv2/triple_para-swh.lv2-libs/para.so'), 'ELF'); });
+    assert.deepEqual(named, [pathToFileURL(join(root, 'lv2/triple_para-swh.lv2-libs/para.so')).href]);
+    assert.throws(() => ownName({ dir: '/x.lv2' }, { t: 'lit', v: 'para.so' }), /ownName: o is an IRI/);
+    assert.throws(() => ownName({ dir: '/x.lv2' }, undefined), /ownName: o is an IRI/);
+  });
 
   it('the installed bundle is never written: its tree hashes the same before and after two runs', () => {
     const root = scratch();
@@ -368,6 +407,29 @@ describe('the marker, and a second run', () => {
     const upgraded = run(lv2, out);
     assert.deepEqual([upgraded.counts.written, upgraded.counts.replaced], [1, 1], 'a changed installed file rewrites');
     assert.match(upgraded.lines.join('\n'), new RegExp(`^replaced .*${outName(dir)} for .* \\(the installed files changed\\)`, 'm'));
+  });
+
+  it('the writer is the digest of the modules that decide what is written: a byte changed in one of them is another writer', () => {
+    const root = scratch();
+    cpSync(join(ROOT, 'dist'), join(root, 'dist'), { recursive: true });
+    symlinkSync(join(ROOT, 'node_modules'), join(root, 'node_modules'));
+    writeFileSync(join(root, 'package.json'), '{"type":"module"}\n');
+    const module = join(root, 'dist/tools/lv2-complement.mjs');
+    const ask = () => {
+      const r = spawnSync(process.execPath, ['--input-type=module', '-e', `import { writerId } from ${JSON.stringify(pathToFileURL(module).href)}; process.stdout.write(writerId());`], { encoding: 'utf8' });
+      assert.equal(r.status, 0, r.stderr);
+      return r.stdout;
+    };
+    assert.equal(ask(), writerId(), 'the same modules are the same writer wherever they are installed');
+    const seen = new Set([writerId()]);
+    for (const f of ['lv2-complement.mjs', 'group-infer.mjs', 'group-model.mjs', 'turtle-read.mjs']) {
+      const file = join(root, 'dist/tools', f);
+      const text = readFileSync(file, 'utf8');
+      writeFileSync(file, `${text}\n// another rule\n`);
+      seen.add(ask());
+      writeFileSync(file, text);
+    }
+    assert.equal(seen.size, 5, 'each of the four modules counts');
   });
 
   it('a bundle of our name without our marker is never written', () => {
@@ -623,9 +685,9 @@ describe('the degenerate cases are refused with a reason and never written', () 
   });
 });
 
-describe('lilv loads the written bundle in place of the installed one, and the installed one once it is deleted', () => {
-  const lilvRead = (lv2Path, uris) => {
-    const script = `
+/** What lilv loads for each of `uris` over `lv2Path`: its bundle, version and groups, and `all`, every plugin listed. */
+const lilvRead = (lv2Path, uris) => {
+  const script = `
 import json, sys, lilv
 w = lilv.World(); w.load_all()
 n = lambda u: w.new_uri(u)
@@ -651,11 +713,12 @@ for uri in sys.argv[1:]:
     out[uri] = {"bundle": str(p.get_bundle_uri()), "version": "%s.%s" % (v("minorVersion"), v("microVersion")), "groups": groups}
 print(json.dumps(out))
 `;
-    const r = spawnSync('python3', ['-I', '-c', script, ...uris], { encoding: 'utf8', env: { ...process.env, LV2_PATH: lv2Path } });
-    assert.equal(r.status, 0, r.stderr);
-    return JSON.parse(r.stdout);
-  };
+  const r = spawnSync('python3', ['-I', '-c', script, ...uris], { encoding: 'utf8', env: { ...process.env, LV2_PATH: lv2Path } });
+  assert.equal(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout);
+};
 
+describe('lilv loads the written bundle in place of the installed one, and the installed one once it is deleted', () => {
   it('two same-basename bundles in two roots: lilv reads both groups from the complements; each is removed exactly', { skip: noLilv }, () => {
     const root = scratch();
     const lv2a = join(root, 'usr-lib-lv2');
@@ -814,6 +877,118 @@ describe('omx-complement-sync, the installed-side entry', () => {
     assert.equal(sync.status, 0);
     assert.match(sync.stdout, /^omx-complement-sync: removed .*omx-complement-triple_para-swh\.lv2: /m);
     assert.equal(r.run(['--check']).status, 0);
+  });
+
+  /**
+   * What other people keep in MODGUI_DIR, for a plugin of ours too: a bundle a person made for the same plugin URI with a
+   * higher version, one that also took our name's form, a copy of ours under another name, a link to a marked directory.
+   */
+  const foreign = (r, uri, ours) => {
+    const own = (name, version) => {
+      const dir = join(r.out, name);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'own.so'), '');
+      writeFileSync(join(dir, 'manifest.ttl'), `<${uri}> a <${LV2}Plugin> ; <${LV2}binary> <own.so> ; <${LV2}minorVersion> 0 ; <${LV2}microVersion> ${version} .\n`);
+      return dir;
+    };
+    const kept = [own('my-triple-para.lv2', 7), own('omx-complement-mine.lv2', 6), join(r.out, 'a-copy.lv2'), join(r.out, 'omx-complement-link.lv2')];
+    cpSync(ours, kept[2], { recursive: true, verbatimSymlinks: true });
+    symlinkSync(kept[2], kept[3]);
+    return kept;
+  };
+
+  it('--remove removes every bundle of ours and nothing else, writes none, and a second run finds nothing', () => {
+    const r = rig();
+    const { dir, uris } = installed(r.lv2, 'triple_para-swh', ['swh-triplepara']);
+    installed(r.lv2, 'mda', ['mda-rezfilter']);
+    assert.match(r.run().stdout, /^omx-complement-sync: 2 written/m);
+    const ours = readdirSync(r.out).sort();
+    // one of the two is an earlier release's: its marker names another writer
+    const old = join(r.out, outName(dir));
+    writeFileSync(join(old, MARKER), readFileSync(join(old, MARKER), 'utf8').replace(writerId(), 'an earlier writer'));
+    const kept = foreign(r, uris[0], old);
+    const lv2 = treeHash(r.lv2);
+    const all = treeHash(r.out);
+    const dry = r.run(['--remove', '--dry-run']);
+    assert.equal(dry.status, 0, dry.stderr);
+    assert.equal(dry.stdout.match(/^omx-complement-sync: would remove /gm)?.length, 2, dry.stdout);
+    assert.equal(treeHash(r.out), all, '--dry-run removes nothing');
+    const before = kept.map((k) => (lstatSync(k).isSymbolicLink() ? readlinkSync(k) : treeHash(k)));
+    const run1 = r.run(['--remove']);
+    assert.equal(run1.status, 0, run1.stderr);
+    assert.match(run1.stdout, /^omx-complement-sync: removed .*omx-complement-triple_para-swh\.lv2: no replacing bundle is wanted; .*triple_para-swh\.lv2 loads again$/m);
+    assert.match(run1.stdout, /^omx-complement-sync: 0 written, 0 up to date, 0 refused, 0 not ours, 2 removed/m);
+    assert.doesNotMatch(run1.stdout, /descriptions store/, 'a removal asks no store');
+    assert.deepEqual(readdirSync(r.out).sort(), kept.map((k) => basename(k)).sort());
+    assert.ok(ours.every((n) => !existsSync(join(r.out, n))));
+    assert.deepEqual(kept.map((k) => (lstatSync(k).isSymbolicLink() ? readlinkSync(k) : treeHash(k))), before, 'what is not ours is untouched');
+    assert.equal(treeHash(r.lv2), lv2, 'the installed bundles are untouched');
+    assert.match(r.run(['--remove']).stdout, /^omx-complement-sync: 0 written, 0 up to date, 0 refused, 0 not ours, 0 removed/m);
+  });
+
+  it('--remove takes ours whose installed bundle is gone or on no search list, and works with no folder there', () => {
+    const r = rig();
+    const { dir } = installed(r.lv2, 'triple_para-swh', ['swh-triplepara']);
+    assert.match(r.run(['--remove']).stdout, /^omx-complement-sync: 0 written, .* 0 removed/m);
+    assert.equal(existsSync(r.out), false, 'a removal makes no folder');
+    r.run();
+    rmSync(dir, { recursive: true });
+    assert.match(r.run(['--remove']).stdout, /, 1 removed/);
+    assert.deepEqual(readdirSync(r.out), []);
+  });
+
+  /** The rig with the real pass, a stand-in for the store step (it says when it ran and what was there) and for the MOD GUIs. */
+  const passRig = () => {
+    const r = rig();
+    const log = join(r.bin, '..', 'steps');
+    rmSync(join(r.bin, 'omx-panel'));
+    const script = (name, text) => writeFileSync(join(r.bin, name), `#!/bin/sh\n${text}\n`, { mode: 0o755 });
+    script('omx-panel', `if [ "$1" = sync ]; then echo "store: $(ls -d '${r.out}'/omx-complement-*.lv2 2>/dev/null | wc -l) of ours" >>'${log}'; exit \${STORE_RC:-0}; fi\nexec '${process.execPath}' '${join(ROOT, 'dist/bin/omx-panel.mjs')}' "$@"`);
+    script('omx-modgui-sync', `echo modgui >>'${log}'`);
+    symlinkSync(SYNC, join(r.bin, 'omx-complement-sync'));
+    r.steps = () => readFileSync(log, 'utf8').trim().split('\n');
+    r.path = `${r.out}:${r.lv2}`;
+    r.pass = (extra = {}) => spawnSync(join(ROOT, 'bin/omx-panel-sync'), [], {
+      encoding: 'utf8',
+      env: { ...process.env, PATH: `${r.bin}:${process.env.PATH}`, LV2_PATH: r.path, MODGUI_DIR: r.out, STATE_DIR: r.state, ...extra },
+    });
+    return r;
+  };
+
+  it('the one pass leaves no replacing bundle, before the store step and whatever becomes of it', () => {
+    for (const STORE_RC of ['0', '1']) {
+      const r = passRig();
+      installed(r.lv2, 'triple_para-swh', ['swh-triplepara']);
+      installed(r.lv2, 'omx-eq8', ['omx-eq8']);
+      assert.match(r.run().stdout, /^omx-complement-sync: 1 written/m);
+      const p = r.pass({ STORE_RC });
+      assert.equal(p.status, Number(STORE_RC), p.stderr + p.stdout);
+      assert.deepEqual(r.steps(), ['store: 0 of ours', 'modgui'], 'the store step describes the installed bundles');
+      assert.deepEqual(readdirSync(r.out), []);
+      assert.equal(r.pass({ STORE_RC }).status, Number(STORE_RC));
+      assert.deepEqual(readdirSync(r.out), [], 'a second pass writes none either');
+    }
+  });
+
+  // plugin-hostd holds a plugin to the bundle it was pinned and qualified in: what lilv loads before the first pass, and
+  // the bytes of every file there, is what it must load after any pass (Open-Mixer/omx-panel#75)
+  it('a plugin is loaded from the same bundle, with the same files, after a pass as before any', { skip: noLilv }, () => {
+    const r = passRig();
+    const sets = [['triple_para-swh', ['swh-triplepara']], ['mda', ['mda-rezfilter']], ['calf', ['calf-compressor', 'calf-xover4band', 'calf-multichorus']], ['omx-eq8', ['omx-eq8']]];
+    const uris = sets.flatMap(([name, fixtures]) => installed(r.lv2, name, fixtures).uris);
+    const loaded = () => {
+      const l = lilvRead(r.path, uris);
+      return Object.fromEntries(uris.map((u) => [u, { ...l[u], files: treeHash(fileURLToPath(l[u].bundle)) }]));
+    };
+    const never = loaded();
+    assert.equal(r.pass().status, 0);
+    assert.deepEqual(loaded(), never, 'after a first pass');
+    // an earlier release's pass, then this one
+    assert.match(r.run().stdout, /^omx-complement-sync: 3 written/m);
+    const replaced = loaded();
+    assert.equal(uris.filter((u) => replaced[u].bundle !== never[u].bundle).length, uris.length - 1, 'each but omx-eq8 loads from a replacing bundle');
+    assert.equal(r.pass().status, 0);
+    assert.deepEqual(loaded(), never, 'after the pass that finds an earlier release\'s bundles');
   });
 
   it('--check names the search list and whether MODGUI_DIR is on it; a bad flag is a usage error', () => {

@@ -6,9 +6,10 @@ Panels for audio plugins, generated from what the plugin declares. Give any LV2 
 without drawing one: a MOD GUI for MOD and Zynthian, pages for a controller, a layout for a host, all from
 the plugin's own declaration, in the omx look, vintage or modern.
 
-`omx-modgui-sync` gives a generated MOD GUI to every installed LV2 plugin that ships none, and
-`omx-complement-sync` carries the port groups an LV2 plugin lacks to lilv, for jalv on the Zynthian
-touchscreen. Neither touches an installed bundle.
+`omx-modgui-sync` gives a generated MOD GUI to every installed LV2 plugin that ships none.
+`omx-complement-sync`, run by hand, carries the port groups an LV2 plugin lacks to the programs that read
+LV2 through lilv; the automatic pass leaves that out for now, because plugin-hostd refuses a plugin in a
+bundle that replaces its own. Neither touches an installed bundle.
 
 ## Install
 
@@ -31,7 +32,7 @@ Also on npm: `npm install @openmixer/omx-panel`.
 ## Start
 
 ```
-omx-panel-sync                                    # each LV2 plugin's description stored, then its groups and MOD GUI
+omx-panel-sync                                    # each LV2 plugin's description stored, then its MOD GUI
 omx-panel describe --plugin lv2:<uri> --store     # one plugin's entry in the descriptions store, derived once
 omx-panel modgui --descriptor <file> --out <bundle.lv2>
 ```

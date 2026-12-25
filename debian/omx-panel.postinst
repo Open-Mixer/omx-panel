@@ -9,6 +9,12 @@ if [ "$1" = configure ] && [ -d /run/systemd/system ]; then
   systemctl daemon-reload || true
 fi
 
+# up to 0.21.2 the one pass wrote LV2 bundles that replace installed ones, and plugin-hostd loads no plugin of those
+# (Open-Mixer/omx-panel#75): the upgrade removes them, so nobody has to. What it could not remove is left to the next pass
+if [ "$1" = configure ] && dpkg --compare-versions "$2" lt-nl 0.21.3~; then
+  MODGUI_DIR=$(sed -n 's/^MODGUI_DIR=//p' /etc/omx/modgui-sync.conf 2>/dev/null | tail -n 1 | tr -d "\"'") omx-complement-sync --remove || true
+fi
+
 #DEBHELPER#
 
 exit 0

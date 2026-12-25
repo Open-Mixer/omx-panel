@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +30,37 @@ test('the DEB reloads systemd after install, for the drop-ins on another package
 
 test('an upgrade does not stop the sync unit: it is never started by the package (#74)', () => {
   assert.match(readFileSync(join(ROOT, 'debian/rules'), 'utf8'), /dh_installsystemd --no-start --no-stop-on-upgrade/);
+});
+
+// Up to 0.21.2 the pass wrote LV2 bundles that replace installed ones, and plugin-hostd loads no plugin of those (#75).
+test('the upgrade from a version before 0.21.3 removes the replacing bundles, and no other install does', (t) => {
+  const spec = readFileSync(join(ROOT, 'packaging/omx-panel.spec'), 'utf8');
+  const line = /^\s*(MODGUI_DIR=\$\(sed .+\) omx-complement-sync --remove) \|\| (?:true|:)$/m;
+  const postinst = readFileSync(join(ROOT, 'debian/omx-panel.postinst'), 'utf8');
+  const rpm = /^%triggerun -- omx-panel < 0\.21\.3\n(.+)\n\n/m.exec(spec)?.[1] ?? '';
+  assert.equal(line.exec(rpm)?.[1].replace('%{_sysconfdir}', '/etc'), line.exec(postinst)?.[1], 'one command in both packages');
+
+  // the script itself, over a folder with a stub of each command it starts: what it asks dpkg, and what it runs
+  const dir = mkdtempSync(join(tmpdir(), 'omx-postinst-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const bin = join(dir, 'bin');
+  mkdirSync(bin);
+  const script = (name, body) => writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  script('omx-complement-sync', `echo "$MODGUI_DIR|$*" >> '${dir}/ran'; exit 1`); // a removal that fails fails no upgrade
+  script('dpkg', `[ "$1 $3 $4" = "--compare-versions lt-nl 0.21.3~" ] || exit 9\ncase "$2" in 0.19.1|0.21.2) exit 0;; *) exit 1;; esac`);
+  writeFileSync(join(dir, 'conf'), '# a comment\nMODGUI_DIR="/srv/lv2"\n');
+  const run = (...words) => {
+    rmSync(join(dir, 'ran'), { force: true });
+    const r = spawnSync('sh', ['-s', '--', ...words], { encoding: 'utf8', env: { PATH: `${bin}:${process.env.PATH}` },
+      input: postinst.replaceAll('/run/systemd/system', join(dir, 'none')).replaceAll('/etc/omx/modgui-sync.conf', join(dir, 'conf')) });
+    assert.equal(r.status, 0, r.stderr);
+    return existsSync(join(dir, 'ran')) ? readFileSync(join(dir, 'ran'), 'utf8') : '';
+  };
+  assert.equal(run('configure', '0.19.1'), '/srv/lv2|--remove\n', 'the folder of the settings file');
+  assert.equal(run('configure', '0.21.2'), '/srv/lv2|--remove\n');
+  assert.equal(run('configure', '0.21.3'), '', 'a later upgrade removes nothing');
+  assert.equal(run('configure', ''), '', 'nor does a first install');
+  assert.equal(run('abort-upgrade', '0.19.1'), '');
 });
 
 // The gesture parity scripts are published, so they live under fixtures/, the shipped fixtures, never under test/ (a test

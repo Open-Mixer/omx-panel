@@ -8,7 +8,7 @@
 %{!?python3_sitelib:%global python3_sitelib %(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')}
 
 Name: omx-panel
-Version: 0.21.1
+Version: 0.21.3
 Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 License: GPL-3.0-or-later
 Summary: Panels for LV2 and CLAP plugins, generated from what each plugin declares
@@ -214,6 +214,11 @@ tools/installed-tools-check.sh %{buildroot}%{_datadir}/omx-panel %{buildroot}%{o
 %post
 %{?systemd_post:%systemd_post omx-panel-sync.service omx-panel-sync.path omx-panel-sync.timer}
 
+# up to 0.21.2 the one pass wrote LV2 bundles that replace installed ones, and plugin-hostd loads no plugin of those
+# (Open-Mixer/omx-panel#75): the upgrade removes them, so nobody has to. What it could not remove is left to the next pass
+%triggerun -- omx-panel < 0.21.3
+MODGUI_DIR=$(sed -n 's/^MODGUI_DIR=//p' %{_sysconfdir}/omx/modgui-sync.conf 2>/dev/null | tail -n 1 | tr -d "\"'") omx-complement-sync --remove || :
+
 %preun
 %{?systemd_preun:%systemd_preun omx-panel-sync.service omx-panel-sync.path omx-panel-sync.timer}
 
@@ -375,6 +380,21 @@ English source sentence.
 # END langpacks
 
 %changelog
+* Fri Dec 25 2026 Pau Aliagas <linuxnow@gmail.com> - 0.21.3-1
+- omx-panel-sync writes no bundle that replaces an installed one, and removes
+  those an earlier version wrote: plugin-hostd refused every plugin in them
+  (-509). The inferred port groups are missing in programs that read LV2
+  through lilv (Carla, jalv) until plugin-hostd and plugin-qualification
+  follow a plugin into such a bundle; then they come back. The upgrade
+  removes the old bundles itself.
+- omx-complement-sync --remove is new. Run by hand without it, the command
+  still writes the bundles, and names a plugin's library by the bundle's own
+  link; the next pass removes them.
+
+* Fri Dec 25 2026 Pau Aliagas <linuxnow@gmail.com> - 0.21.2-1
+- The Debian package holds its own modules only, no copy of the host's. The
+  files of this package are those of 0.21.1.
+
 * Fri Dec 25 2026 Pau Aliagas <linuxnow@gmail.com> - 0.21.1-1
 - The release's proof installs nodejs-plugin-hostd-protocol, one of the three
   packages it links. The installed files are those of 0.21.0.

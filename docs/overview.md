@@ -22,13 +22,15 @@
 - The group model: `tools/group-model.mjs` says which groups are one group repeated (bands, voices), as instances low to
   high holding the same parameters, or names why it cannot; the console, the Zynthian builder and the MOD GUI draw a
   repeated group as one aligned matrix, an EQ always horizontal ([group-model.md](group-model.md)).
-- The complement: `omx-complement-sync` (`omx-panel complement`) carries the groups the descriptions store holds (inferred
+- The complement: `omx-complement-sync` (`omx-panel complement`), run by hand, carries the groups the descriptions store holds (inferred
   once, by `omx-panel describe --plugin --store`) to lilv, for jalv on the Zynthian
   touchscreen: for an installed bundle with a plugin to group it writes, beside omx-modgui-sync's GUIs, a bundle that
   restates the installed TTL, adds the groups and raises `lv2:microVersion` by one, so lilv loads it in place of the
   installed one. The installed files are never touched; a marker makes a second run write nothing, a run removes the
   bundles of its own no longer wanted (the installed bundle gone, changed or needing no groups now), and deleting the
-  bundle restores the plugin as installed ([docs/lv2-complement.md](lv2-complement.md), `omx-complement-sync(1)`).
+  bundle restores the plugin as installed ([docs/lv2-complement.md](lv2-complement.md), `omx-complement-sync(1)`). The one
+  pass, `omx-panel-sync`, writes none and removes ours (`--remove`): plugin-hostd refuses a plugin in a bundle that
+  replaces the one it was pinned or qualified in.
 - The skin package: its schema, `omx-panel validate`, and its facts as a module (`src/skin-package.ts`: the
   directory name, the override and how it applies, the licence allow-list, the refusal codes)
   ([skin-package.md](skin-package.md)).

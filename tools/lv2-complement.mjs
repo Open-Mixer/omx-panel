@@ -5,7 +5,7 @@
  * lv2-complement.mjs — the complement bundle writer (docs/lv2-complement.md; plugin-hostd#218, lane G2). For an
  * installed LV2 bundle holding a plugin whose groups tools/group-infer.mjs infers (`grouped`), it writes a bundle
  * that REPLACES the installed one in lilv: the installed TTL restated statement for statement as the Turtle reader
- * (tools/turtle-read.mjs) reads it, never retyped; lv2:binary still the installed library; lv2:minorVersion kept and
+ * (tools/turtle-read.mjs) reads it, never retyped; lv2:binary the link to the installed library; lv2:minorVersion kept and
  * lv2:microVersion one above what is installed, so lilv's duplicate rule loads ours; the inferred group nodes (lv2:symbol,
  * lv2:name, lv2:displayPriority) and pg:group on each port, by port symbol. A marker file, `.omx-complement-sync`, in
  * the bundle names the installed bundle, the content hash and every plugin's versions: a second run over the same
@@ -23,13 +23,15 @@
  * node that would merge into a node already stated or into another plugin's (group-iri-collision).
  *
  *   node tools/lv2-complement.mjs --out <dir> [--lv2-path <a:b:...>] [--state <dir>] [--only <bundle.lv2>]...
- *                                 [--dry-run | --check] [--verbose] [--log-prefix <name>]
+ *                                 [--remove] [--dry-run | --check] [--verbose] [--log-prefix <name>]
  *
  * One line per bundle written, replaced, removed, refused or skipped (and with --verbose one per plugin, its verdict),
  * and a summary; exit 0 when the run finished (whatever it refused), 1 when it could not start, 2 on usage. A bundle of
  * ours (named omx-complement-*, holding the marker) that is no longer wanted is removed, with the reason; nothing
- * unmarked is ever removed. --dry-run writes and removes nothing and says what it would; --check also writes nothing
- * and exits 3 when a bundle of ours is stale (the run would remove it) or out of date (it would write it again).
+ * unmarked is ever removed. --remove writes no bundle and removes every one of ours (what omx-panel-sync runs, while
+ * plugin-hostd's pins and records do not follow a plugin into the bundle that replaces its own). --dry-run writes and
+ * removes nothing and says what it would; --check also writes nothing and exits 3 when a bundle of ours is stale (the
+ * run would remove it) or out of date (it would write it again).
  */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -361,13 +363,15 @@ function serialize(triples, header, blank) {
  * The bundle's files: every installed TTL file lilv reads for the bundle's plugins, restated, with the versions
  * raised, the seeAlso references pointing at the restated files, and the inferred groups added. `target`, the
  * directory the bundle will be written to, lets the group-node guard also resolve each generated node where lilv will.
+ * PRE: `plan.write` is set: there is something to write. Checked: an Error otherwise.
+ * POST: one text for each TTL file of the installed bundle, under the same name.
  * @param {Plan} plan
  * @param {string} [target]
  * @returns {Map<string, string>} file name in the new bundle -> its text
  */
 export function renderBundle(plan, target) {
   const { bundle } = plan;
-  if (!plan.write) throw new Error(`${bundle.dir}: nothing to write`);
+  if (!plan.write) throw new Error(`renderBundle: PRE: ${bundle.dir}: nothing to write`);
   const restated = new Map([...bundle.files.values()].map((f) => [f.url, f.name]));
   const pluginSet = new Set(bundle.plugins);
   /** @type {Map<string, any[]>} */
@@ -378,6 +382,10 @@ export function renderBundle(plan, target) {
       if (t.s.t === 'iri' && pluginSet.has(t.s.v) && (t.p.v === `${LV2}minorVersion` || t.p.v === `${LV2}microVersion`)) continue;
       if (t.p.v === `${RDFS}seeAlso` && t.o.t === 'iri' && restated.has(t.o.v)) {
         triples.push({ s: t.s, p: t.p, o: { t: 'iri', v: encodeURI(/** @type {string} */ (restated.get(t.o.v))), rel: true } });
+        continue;
+      }
+      if (t.p.v === `${LV2}binary` && t.o.t === 'iri') {
+        triples.push({ s: t.s, p: t.p, o: ownName(bundle, t.o) });
         continue;
       }
       triples.push(t);
@@ -414,7 +422,26 @@ export function renderBundle(plan, target) {
       `The installed files are untouched; delete this bundle (it holds ${MARKER}) to load them again.`,
     ], blank));
   }
+  if (texts.size !== bundle.files.size) throw new Error('renderBundle: POST: one text for each TTL file of the bundle');
   return texts;
+}
+
+/**
+ * The name the written bundle gives a library the installed one names: its own, relative, for a file of the installed
+ * bundle, which is linked in under the same name. plugin-hostd pins only names inside a bundle (its docs/threat-model.md),
+ * so a library named by the installed file's IRI is one it refuses to load.
+ * PRE: `o` is an IRI as the reader resolved it. Checked: a TypeError otherwise.
+ * POST: a relative IRI that resolves in the written bundle to the link; `o` itself for a file outside the installed one.
+ */
+export function ownName(bundle, o) {
+  if (o?.t !== 'iri' || typeof o.v !== 'string') throw new TypeError('ownName: o is an IRI');
+  const base = pathToFileURL(`${bundle.dir}/`).href;
+  if (!o.v.startsWith(base) || o.v === base) return o;
+  const name = o.v.slice(base.length);
+  // a colon in the first step of a relative name reads as a scheme (RFC 3986, 4.2)
+  const own = /^[^/]*:/.test(name) ? `./${name}` : name;
+  if (/^[^/]*:/.test(own)) throw new Error('ownName: POST: a relative IRI has no scheme');
+  return { t: 'iri', v: own, rel: true };
 }
 
 /** `ref` resolved against `base` by the Turtle reader itself: the IRI a reader of that file gives it. */
@@ -629,11 +656,12 @@ export function installedBundles(lv2Path) {
  * finds it up to date or writes it again; any other is stale and removed, the log naming it and why: its installed
  * bundle is gone (or no longer on the search list), changed and is now refused, needs no groups now, or is refused on
  * the current rules. `check` writes and removes nothing and names each bundle of ours that is stale or out of date.
+ * `remove` reads no installed bundle and writes none: every bundle of ours is no longer wanted.
  * PRE: `lv2Path` and `outDir` are strings, or a TypeError.
- * POST: `counts.refused` is the sum of `refusals`, one count per reason.
+ * POST: `counts.refused` is the sum of `refusals`, one count per reason; with `remove` nothing was written.
  * @returns {{ counts: Record<string, number>, refusals: Record<string, number> }}
  */
-export function sync({ lv2Path, outDir, stateDir, dryRun = false, check = false, verbose = false, only = [], log = () => {}, writer = writerId(), verdictOf: verdict }) {
+export function sync({ lv2Path, outDir, stateDir, dryRun = false, check = false, verbose = false, only = [], remove = false, log = () => {}, writer = writerId(), verdictOf: verdict }) {
   if (typeof lv2Path !== 'string' || typeof outDir !== 'string') throw new TypeError('sync: PRE: lv2Path and outDir are strings');
   const counts = { written: 0, replaced: 0, outOfDate: 0, fresh: 0, refused: 0, notOurs: 0, removed: 0, grouped: 0, nothingToDo: 0, noConfident: 0, unreadable: 0, plugins: 0, noEntry: 0 };
   const refusals = {};
@@ -649,7 +677,7 @@ export function sync({ lv2Path, outDir, stateDir, dryRun = false, check = false,
   // Pass one, the manifests alone: which plugin is declared in which bundle, for planBundle's refusal of a plugin
   // declared in several. It is what lilv reads from the manifests, so a bundle whose data files the whole read below
   // refuses still declares its plugins here; a manifest the reader cannot parse declares nothing.
-  const dirs = installedBundles(lv2Path);
+  const dirs = remove ? [] : installedBundles(lv2Path);
   const declaredIn = new Map();
   for (const dir of dirs) {
     try {
@@ -764,7 +792,8 @@ export function sync({ lv2Path, outDir, stateDir, dryRun = false, check = false,
       if (onlySet.size > 0 && !onlySet.has(source)) continue;
       const installed = read.get(source);
       let reason;
-      if (installed === undefined) reason = `its installed bundle ${source} is gone, or no longer on the search list`;
+      if (remove) reason = `no replacing bundle is wanted; ${source} loads again`;
+      else if (installed === undefined) reason = `its installed bundle ${source} is gone, or no longer on the search list`;
       else {
         const changed = !(installed instanceof Refusal) && marker[2] !== `source-sha256 ${installed.hash}`;
         reason = `${source}: ${changed ? 'it changed, and ' : ''}${why.get(source) ?? `it is complemented by ${join(outDir, nameOf.get(source) ?? outName(source))} now`}`;
@@ -779,6 +808,7 @@ export function sync({ lv2Path, outDir, stateDir, dryRun = false, check = false,
     }
   }
   if (counts.refused !== Object.values(refusals).reduce((a, n) => a + n, 0)) throw new Error('sync: POST: each refusal is counted under its reason');
+  if (remove && counts.written !== 0) throw new Error('sync: POST: with `remove` nothing is written');
   return { counts, refusals };
 }
 
@@ -814,7 +844,7 @@ export function summary({ counts, refusals }, dryRun = false) {
 
 // ---------------------------------------------------------------------------------------------------------------
 
-const USAGE = 'usage: lv2-complement --out <dir> [--lv2-path <list>] [--state <dir>] [--only <bundle.lv2>]... [--dry-run | --check] [--verbose] [--log-prefix <name>]\n';
+const USAGE = 'usage: lv2-complement --out <dir> [--lv2-path <list>] [--state <dir>] [--only <bundle.lv2>]... [--remove] [--dry-run | --check] [--verbose] [--log-prefix <name>]\n';
 
 /**
  * The command: the options of USAGE, then one pass of `sync` over the search list, the store's verdicts read first.
@@ -824,7 +854,7 @@ const USAGE = 'usage: lv2-complement --out <dir> [--lv2-path <list>] [--state <d
  */
 async function main(argv) {
   assert(Array.isArray(argv), 'lv2-complement: argv is a list');
-  const opts = { only: [], dryRun: false, check: false, verbose: false, lv2Path: process.env.LV2_PATH, prefix: 'lv2-complement' };
+  const opts = { only: [], remove: false, dryRun: false, check: false, verbose: false, lv2Path: process.env.LV2_PATH, prefix: 'lv2-complement' };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const val = () => argv[++i] ?? (process.stderr.write(USAGE), process.exit(2));
@@ -833,6 +863,7 @@ async function main(argv) {
     else if (a === '--state') opts.state = val();
     else if (a === '--only') opts.only.push(val());
     else if (a === '--log-prefix') opts.prefix = val();
+    else if (a === '--remove') opts.remove = true;
     else if (a === '--dry-run') opts.dryRun = true;
     else if (a === '--check') opts.check = true;
     else if (a === '--verbose') opts.verbose = true;
@@ -847,7 +878,7 @@ async function main(argv) {
   }
   const say = (line) => process.stdout.write(`${opts.prefix}: ${line}\n`);
   const outDir = resolve(opts.out);
-  if (!opts.dryRun && !opts.check) {
+  if (!opts.dryRun && !opts.check && !opts.remove) {
     try {
       mkdirSync(outDir, { recursive: true });
     } catch (e) {
@@ -858,13 +889,14 @@ async function main(argv) {
   if (!opts.lv2Path.split(':').includes(outDir) && !opts.lv2Path.split(':').map((p) => resolve(p)).includes(outDir)) {
     say(`note: ${outDir} is not on the LV2 search list; lilv loads these bundles once it is`);
   }
-  // the store's verdicts (docs/descriptions-store.md 6); a dry run or a check reads them and writes no entry
+  // the store's verdicts (docs/descriptions-store.md 6); a dry run or a check reads them and writes no entry, a removal
+  // asks for none
   const counts = { noEntry: 0 };
   const { storeVerdicts } = await import('./describe-plugin.mjs');
   const noWrite = opts.dryRun || opts.check;
-  const stored = storeVerdicts({ derive: !noWrite, onNoEntry: (uri, why) => { counts.noEntry++; say(`no stored entry for ${uri}, inferred from its TTL: ${why}`); } });
-  if (!stored) say('no descriptions store (no omx-panel-db, or no base): the groups are inferred, as before');
-  const result = sync({ lv2Path: opts.lv2Path, outDir, stateDir: resolve(opts.state ?? tmpdir()), dryRun: opts.dryRun, check: opts.check, verbose: opts.verbose, only: opts.only, log: say, verdictOf: stored ?? undefined });
+  const stored = opts.remove ? undefined : storeVerdicts({ derive: !noWrite, onNoEntry: (uri, why) => { counts.noEntry++; say(`no stored entry for ${uri}, inferred from its TTL: ${why}`); } });
+  if (!stored && !opts.remove) say('no descriptions store (no omx-panel-db, or no base): the groups are inferred, as before');
+  const result = sync({ lv2Path: opts.lv2Path, outDir, stateDir: resolve(opts.state ?? tmpdir()), dryRun: opts.dryRun, check: opts.check, verbose: opts.verbose, only: opts.only, remove: opts.remove, log: say, verdictOf: stored ?? undefined });
   result.counts.noEntry = counts.noEntry;
   assert(result.counts && Number.isInteger(result.counts.removed), 'lv2-complement: the pass answered its counts');
   say(summary(result, opts.dryRun || opts.check));

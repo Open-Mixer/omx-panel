@@ -6,8 +6,8 @@
  * not what the rules infer makes the complement write the stored groups; with no store installed the complement infers
  * as before and says so; the pass derives each installed plugin once, LV2 and CLAP (the CLAP plugins as omx-clap-scan
  * lists them: a stand-in on PATH), prunes the entries of plugins no longer installed from the layer it writes and touches
- * no other, runs both generators and never runs systemctl (one on PATH records any call and fails). With no
- * omx-clap-scan the CLAP keys are neither described nor pruned.
+ * no other, removes the bundle that replaced an installed one, runs omx-modgui-sync and never runs systemctl (one on
+ * PATH records any call and fails). With no omx-clap-scan the CLAP keys are neither described nor pruned.
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -152,6 +152,9 @@ test('omx-panel-sync: one pass, each installed plugin derived once, stale entrie
   const system = snapshot(w.places.system);
   const base = snapshot(w.places.base);
   const e = env(w);
+  // a bundle an earlier release's pass left in place of the installed one
+  assert.equal(sh(join(e.PATH.split(':')[0], 'omx-complement-sync'), [], e).status, 0);
+  assert.ok(Object.keys(writtenGroups(w, TRIPLE)).length > 0, 'it is there before the pass');
   const r = sh(join(e.PATH.split(':')[0], 'omx-panel-sync'), [], e);
   assert.equal(r.status, 0, r.stderr + r.stdout);
   assert.equal(existsSync(join(w.d, 'systemctl.log')), false, `systemctl ran: ${existsSync(join(w.d, 'systemctl.log')) ? readFileSync(join(w.d, 'systemctl.log'), 'utf8') : ''}`);
@@ -165,7 +168,7 @@ test('omx-panel-sync: one pass, each installed plugin derived once, stale entrie
   assert.deepEqual(snapshot(w.places.system), system, 'the system layer is not touched');
   assert.deepEqual(snapshot(w.places.base), base, 'the base is not touched');
   assert.equal(readFileSync(join(w.d, 'modgui.log'), 'utf8'), 'omx-modgui-sync \n', 'the MOD GUI generator ran once');
-  assert.ok(Object.keys(writtenGroups(w, TRIPLE)).length > 0, 'the complement ran');
+  assert.deepEqual(readdirSync(join(w.d, 'modgui')), [], 'the pass removed the bundle and wrote none: the installed one loads (Open-Mixer/omx-panel#75)');
 });
 
 test('the pass with no omx-clap-scan: no CLAP plugin described and no CLAP key pruned, and it says so', OPTS, (t) => {

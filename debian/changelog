@@ -1,3 +1,24 @@
+omx-panel (0.21.3) unstable; urgency=medium
+
+  * omx-panel-sync writes no bundle that replaces an installed one, and removes
+    those an earlier version wrote: plugin-hostd refused every plugin in them
+    (-509). The inferred port groups are missing in programs that read LV2
+    through lilv (Carla, jalv) until plugin-hostd and plugin-qualification
+    follow a plugin into such a bundle; then they come back. The upgrade
+    removes the old bundles itself.
+  * omx-complement-sync --remove is new. Run by hand without it, the command
+    still writes the bundles, and names a plugin's library by the bundle's own
+    link; the next pass removes them.
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Fri, 25 Dec 2026 17:00:00 +0100
+
+omx-panel (0.21.2) unstable; urgency=medium
+
+  * The package holds its own modules only. A build on Debian also copied the
+    host's /usr/share/node_modules into it.
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Fri, 25 Dec 2026 14:20:00 +0100
+
 omx-panel (0.21.1) unstable; urgency=medium
 
   * The release's proof installs nodejs-plugin-hostd-protocol, one of the

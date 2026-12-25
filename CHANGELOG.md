@@ -4,6 +4,21 @@
 
 ## Unreleased
 
+- 0.21.3: plugin-hostd loads every plugin again that `omx-panel-sync` had taken from it (#75). The pass wrote bundles that
+  replace an installed one, to carry the inferred port groups, and plugin-hostd refused every plugin in them with -509: 403
+  of 736 on a PC. Two changes:
+  - the pass writes no replacing bundle and removes those an earlier release wrote (`omx-complement-sync --remove`), so the
+    installed bundles load again. **What you lose**: the inferred port groups in programs that read LV2 through lilv, such
+    as Carla and jalv; plugins that declare their own groups keep them, and the console and the generated panels are as
+    before. It comes back when plugin-hostd and plugin-qualification follow a plugin into the bundle that replaces its own
+    (#76). `omx-complement-sync` run by hand still writes the bundles; the next pass removes them;
+  - the upgrade from an earlier version removes the old bundles itself, so nothing is to be done by hand. An ordinary
+    user's own, in `~/.lv2`, which no unit writes, go when that user runs `omx-panel-sync`;
+  - `omx-complement-sync` names a library by the bundle's own link to it. Before, a bundle it wrote named the installed file
+    by its absolute address, which plugin-hostd never pins.
+- 0.21.2: the Debian package holds its own modules only. `make install` copied every module npm lists, and npm goes on into a
+  linked package: on Debian it took all of `/usr/share/node_modules` with it, and lintian refused the package. The modules
+  are named by `make runtime-modules`, which lists those of the tree itself. The rpm's files are those of 0.21.1.
 - 0.21.1: a fix of the release alone. release.yml's proof links three packages (`make link-packaged`) and installed two of
   them, so it stopped at `no plugin-hostd-protocol` and nothing was built on GitHub. It installs
   `nodejs-plugin-hostd-protocol` too, and `test/linked-packages.test.mjs` holds every job that links to what it links.

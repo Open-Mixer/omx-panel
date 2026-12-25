@@ -1,13 +1,22 @@
 .\" SPDX-License-Identifier: GPL-3.0-or-later
 .\" Copyright (C) 2026 Pau Aliagas <linuxnow@gmail.com>
-.TH OMX-PANEL-SYNC 1 "2026-11-27" "omx-panel" "User Commands"
+.TH OMX-PANEL-SYNC 1 "2026-12-25" "omx-panel" "User Commands"
 .SH NAME
-omx-panel-sync \- the one sync pass: descriptions stored, then port groups and MOD GUIs from the store
+omx-panel-sync \- the one sync pass: descriptions stored, then MOD GUIs from the store
 .SH SYNOPSIS
 .B omx-panel-sync
 .SH DESCRIPTION
 .B omx-panel-sync
 runs the omx-panel sync in one pass. First
+.B omx-complement-sync \-\-remove
+removes every bundle
+.BR omx-complement-sync (1)
+wrote to replace an installed one, by hand or in a pass of an earlier release, and writes none: plugin-hostd refuses a
+plugin in a bundle that replaces the one it was pinned or qualified in (\-509). Only a directory named
+omx-complement-*.lv2 that holds that command's marker file is removed. The inferred port groups are therefore missing in
+programs that read LV2 through lilv; the console and the generated panels read them from the store.
+.PP
+Then
 .B omx-panel sync
 gives each LV2 plugin on LV2_PATH, and each CLAP plugin
 .B omx-clap-scan
@@ -15,10 +24,8 @@ finds on CLAP_PATH, its entry in the descriptions store, once: read when a layer
 the layer of the effective uid (the system layer as root, the user layer otherwise); then that layer loses the entries
 of plugins no longer installed (another binary, or a URI or CLAP id no installed plugin declares). No other layer is
 written. With no omx-clap-scan on PATH no CLAP plugin is described and no CLAP entry is pruned. Then
-.BR omx-complement-sync (1)
-and
 .BR omx-modgui-sync (1)
-run as they run alone, reading the store the first step filled.
+runs as it runs alone, reading the store that step filled.
 .PP
 It never runs systemctl: run by hand it does the whole work, and the unit is a batch convenience over it.
 .SH ENVIRONMENT
