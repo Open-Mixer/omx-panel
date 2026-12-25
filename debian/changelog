@@ -1,3 +1,10 @@
+omx-panel (0.21.1) unstable; urgency=medium
+
+  * The release's proof installs nodejs-plugin-hostd-protocol, one of the
+    three packages it links. The installed files are those of 0.21.0.
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Fri, 25 Dec 2026 10:20:00 +0100
+
 omx-panel (0.21.0) unstable; urgency=medium
 
   * omx-contract 0.32.0: the contract ratchet runs in its one-command form

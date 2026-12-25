@@ -8,7 +8,7 @@
 %{!?python3_sitelib:%global python3_sitelib %(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')}
 
 Name: omx-panel
-Version: 0.21.0
+Version: 0.21.1
 Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 License: GPL-3.0-or-later
 Summary: Panels for LV2 and CLAP plugins, generated from what each plugin declares
@@ -375,6 +375,10 @@ English source sentence.
 # END langpacks
 
 %changelog
+* Fri Dec 25 2026 Pau Aliagas <linuxnow@gmail.com> - 0.21.1-1
+- The release's proof installs nodejs-plugin-hostd-protocol, one of the three
+  packages it links. The installed files are those of 0.21.0.
+
 * Wed Dec 23 2026 Pau Aliagas <linuxnow@gmail.com> - 0.21.0-1
 - omx-contract 0.32.0: the contract ratchet runs in its one-command form
   over the whole tree, internal functions included.

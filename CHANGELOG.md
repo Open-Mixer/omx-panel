@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- 0.21.1: a fix of the release alone. release.yml's proof links three packages (`make link-packaged`) and installed two of
+  them, so it stopped at `no plugin-hostd-protocol` and nothing was built on GitHub. It installs
+  `nodejs-plugin-hostd-protocol` too, and `test/linked-packages.test.mjs` holds every job that links to what it links.
 - 0.21.0: omx-contract 0.32.0. `make contract-ratchet` runs its ratchet in the one-command form over the whole tree, internal
   functions included; the descriptions of LOOK_CODES write a placeholder as `<name>`, never in braces; the 9 gesture
   sentences GESTURES_WORDS gained are in the six catalogs (ca, de, es, fr, it, pt; a machine draft, a native check is owed).
