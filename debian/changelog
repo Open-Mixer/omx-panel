@@ -1,3 +1,21 @@
+omx-panel (0.22.2) unstable; urgency=medium
+
+  * The memory test compares with a control run, so the arm64 packages
+    build; the program is that of 0.22.1
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 29 Dec 2026 15:43:54 +0100
+
+omx-panel (0.22.1) unstable; urgency=medium
+
+  * describing one LV2 plugin no longer reads every installed bundle whole:
+    the plugin's bundle is found from the manifests and only its data files
+    for that plugin are read; on a Raspberry Pi of about 600 bundles the
+    read passed 1 GB and was killed, and the plugin had no panel
+  * a malformed percent escape in a bundle's seeAlso skips that bundle,
+    where it stopped every describe with an error
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Tue, 29 Dec 2026 12:00:00 +0100
+
 omx-panel (0.22.0) unstable; urgency=medium
 
   * omx-panel-sync skips a CLAP plugin whose id holds a # (Cardinal), names

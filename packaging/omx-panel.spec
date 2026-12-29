@@ -8,7 +8,7 @@
 %{!?python3_sitelib:%global python3_sitelib %(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')}
 
 Name: omx-panel
-Version: 0.22.0
+Version: 0.22.2
 Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 License: GPL-3.0-or-later
 Summary: Panels for LV2 and CLAP plugins, generated from what each plugin declares
@@ -382,6 +382,18 @@ English source sentence.
 # END langpacks
 
 %changelog
+* Tue Dec 29 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.2-1
+- The memory test compares with a control run, so the arm64 packages build;
+  the program is that of 0.22.1
+
+* Tue Dec 29 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.1-1
+- describing one LV2 plugin no longer reads every installed bundle whole:
+  the plugin's bundle is found from the manifests and only its data files
+  for that plugin are read; on a Raspberry Pi of about 600 bundles the read
+  passed 1 GB and was killed, and the plugin had no panel
+- a malformed percent escape in a bundle's seeAlso skips that bundle, where
+  it stopped every describe with an error
+
 * Mon Dec 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.0-1
 - omx-panel-sync skips a CLAP plugin whose id holds a # (Cardinal), names
   it, and stores the others; before, no description was stored

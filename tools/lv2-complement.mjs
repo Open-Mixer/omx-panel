@@ -138,34 +138,91 @@ export function readManifest(dir) {
 /**
  * Read the installed bundle at `dir`: its manifest and every plugin data file it names, parsed. A bundle is the unit a caller holds: a pass over the installed set reads one, uses it, and lets it go
  * (the set's TTL parsed is ~10 bytes of heap per TTL byte; a Pi's list holds ~135 MB of it, #325).
- * PRE: `dir` names a directory (a non-empty string), or a TypeError.
- * POST: null for a directory with no manifest.ttl; else every plugin has its `seeAlso` list. TTL the reader cannot
- * parse, or a plugin data file outside the bundle, is a Refusal.
+ * `only`, a plugin URI, narrows the read to what one plugin's description uses: the manifest and the files that plugin
+ * names with `rdfs:seeAlso`. The other plugins of the bundle are declared (`plugins`) but their data files are not read:
+ * a bundle can hold plugin files of megabytes (presets) that the description of one plugin never looks at.
+ * PRE: `dir` names a directory (a non-empty string), or a TypeError. `only`, when given, is a non-empty string, or a
+ * TypeError.
+ * POST: null for a directory with no manifest.ttl; else every plugin has its `seeAlso` list (without `only`) or the
+ * plugin `only` has (with it; `pluginTriples` of another plugin then holds the manifest alone, and `hash` covers the files
+ * read, so it is no stamp for the whole bundle: a complement never reads with `only`). TTL the reader cannot parse, a
+ * plugin data file outside the bundle, or one named with a malformed percent escape, is a Refusal, and nothing else is thrown
+ * for the content of a bundle (an unreadable or directory manifest.ttl is a Refusal of readManifest).
+ * @param {string} dir
+ * @param {{ only?: string }} [options]
  * @returns {InstalledBundle | null}
  */
-export function readInstalledBundle(dir) {
+export function readInstalledBundle(dir, { only } = {}) {
   if (typeof dir !== 'string' || dir === '') throw new TypeError('readInstalledBundle: PRE: dir names a directory');
   const m = readManifest(dir);
   if (!m) return null;
-  const { url, files, read, manifest, plugins, dynamic } = m;
-  dir = m.dir;
+  const bundle = completeBundle(m, { only });
+  if (!bundle.files.has('manifest.ttl')) throw new Error('readInstalledBundle: POST: the manifest is in files');
+  return bundle;
+}
+
+/**
+ * The bundle of a manifest `readManifest` has read, with the plugin data files it names read too (see `readInstalledBundle`:
+ * this is its second half, for a caller that has read the manifest to decide whether the bundle is the one it wants).
+ * PRE: `m` is what `readManifest` answered (not null). `only`, when given, is a non-empty string. Checked: a TypeError.
+ * POST: as `readInstalledBundle`.
+ * @param {NonNullable<ReturnType<typeof readManifest>>} m
+ * @param {{ only?: string }} [options]
+ * @returns {InstalledBundle}
+ */
+export function completeBundle(m, { only } = {}) {
+  if (!m || typeof m.dir !== 'string') throw new TypeError('completeBundle: PRE: m is what readManifest answered');
+  if (only !== undefined && (typeof only !== 'string' || only === '')) throw new TypeError('completeBundle: PRE: only is a plugin URI');
+  const { url, files, read, manifest, plugins, dynamic, dir } = m;
   const seeAlso = new Map();
   for (const uri of plugins) {
+    if (only !== undefined && uri !== only) continue;
     const names = [];
     for (const t of manifest.triples) {
       if (t.s.t !== 'iri' || t.s.v !== uri || t.p.v !== `${RDFS}seeAlso` || t.o.t !== 'iri') continue;
       if (!t.o.v.startsWith(url)) throw new Refusal('data-outside-bundle', `${uri}: rdfs:seeAlso ${t.o.v} is not in ${dir}`);
-      const name = decodeURIComponent(t.o.v.slice(url.length));
+      let name;
+      try {
+        name = decodeURIComponent(t.o.v.slice(url.length));
+      } catch {
+        throw new Refusal('data-outside-bundle', `${uri}: rdfs:seeAlso ${t.o.v} is no whole file name`);
+      }
       if (name === '' || name.split('/').includes('..')) throw new Refusal('data-outside-bundle', `${uri}: rdfs:seeAlso ${t.o.v}`);
       if (!files.has(name)) read(name);
       if (!names.includes(name)) names.push(name);
     }
     seeAlso.set(uri, names);
   }
-  if (seeAlso.size !== plugins.length) throw new Error('readInstalledBundle: POST: every plugin has its seeAlso list');
+  if (seeAlso.size !== (only === undefined ? plugins.length : Number(plugins.includes(only)))) throw new Error('completeBundle: POST: every plugin read has its seeAlso list');
   const h = createHash('sha256');
   for (const name of [...files.keys()].sort()) h.update(name).update('\0').update(/** @type {TtlFile} */ (files.get(name)).bytes).update('\0');
   return { dir, url, files, plugins, seeAlso, hash: h.digest('hex'), dynamic };
+}
+
+/**
+ * The installed bundle declaring `uri`, the first on the search list, read for that one plugin: each bundle's manifest.ttl
+ * alone is read to find which bundle types `uri` lv2:Plugin, and only that bundle's data files for `uri` after it. The
+ * set's data files (presets in megabytes among them) are never read: on a Pi of ~600 bundles the whole read passed 1 GB.
+ * A bundle with no manifest, or one the reader refuses (a manifest it cannot parse, or `uri`'s own data file missing,
+ * unparsable or outside the bundle), is skipped, and the search goes on.
+ * PRE: `uri` a non-empty string and `lv2Path` a ':' list, or a TypeError.
+ * POST: the bundle read with `only: uri` (see `readInstalledBundle`), or null when no bundle on the list declares `uri`.
+ * @param {string} uri
+ * @param {string} lv2Path
+ * @returns {InstalledBundle | null}
+ */
+export function bundleDeclaring(uri, lv2Path) {
+  if (typeof uri !== 'string' || uri === '' || typeof lv2Path !== 'string') throw new TypeError('bundleDeclaring: PRE: a plugin URI and a search list');
+  for (const dir of installedBundles(lv2Path)) {
+    try {
+      const m = readManifest(dir);
+      if (m?.plugins.includes(uri)) return completeBundle(m, { only: uri });
+    } catch (e) {
+      if (!(e instanceof Refusal)) throw e;
+      // a bundle the reader refuses is not this plugin's answer
+    }
+  }
+  return null;
 }
 
 /** The triples lilv holds for `uri`: the manifest and its seeAlso files, each file's blank nodes local to it. */

@@ -22,7 +22,7 @@ import { runError } from './child-run.mjs';
 import { readPluginPorts } from './group-infer.mjs';
 import { describeStored } from './describe.mjs';
 import { defaultPathList, descriptorDirs } from './search-paths.mjs';
-import { binaryOf, installedBundles, pluginTriples, readInstalledBundle, Refusal, verdictOf } from './lv2-complement.mjs';
+import { binaryOf, bundleDeclaring, pluginTriples, Refusal, verdictOf } from './lv2-complement.mjs';
 import { entryOf, RULE_OF_WORD, withStoredGroups } from './store-entry.mjs';
 import { addressFormats, installedDescriptorFiles } from './vocabulary.mjs';
 
@@ -119,18 +119,15 @@ export function binaryDigests(files, { env = process.env } = {}) {
   return out;
 }
 
-/** The installed bundle declaring `uri`, the first on the search list. */
+/**
+ * The installed bundle declaring `uri`, the first on the search list, read for that plugin alone (`bundleDeclaring`: the
+ * manifests of the others only).
+ * PRE: as `bundleDeclaring`. POST: the bundle, or a PluginRefusal when no bundle on the list declares `uri`.
+ */
 export function bundleOf(uri, lv2Path) {
-  for (const dir of installedBundles(lv2Path)) {
-    let b;
-    try {
-      b = readInstalledBundle(dir);
-    } catch {
-      continue; // a bundle the reader refuses is not this plugin's answer
-    }
-    if (b?.plugins.includes(uri)) return b;
-  }
-  throw new PluginRefusal(`lv2:${uri} is declared by no bundle on the LV2 search list ${lv2Path}`);
+  const b = bundleDeclaring(uri, lv2Path);
+  if (!b) throw new PluginRefusal(`lv2:${uri} is declared by no bundle on the LV2 search list ${lv2Path}`);
+  return b;
 }
 
 const readJson = (file) => {

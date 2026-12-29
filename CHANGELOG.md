@@ -4,6 +4,13 @@
 
 ## Unreleased
 
+- 0.22.2: the memory test of 0.22.1 compares its peak with a control run of the same bundles with small files, so it also holds in an
+  emulated arm64 build, whose memory counts the emulator. 0.22.1 has no arm64 packages; the program is the same.
+- 0.22.1: describing one LV2 plugin no longer reads every installed bundle whole. `bundleOf` read the manifest and every plugin data file
+  of each bundle on the search list until one named the plugin; on a Raspberry Pi of ~600 bundles, some with 4-5 MB preset files, it
+  passed 1 GB and was killed, and the plugin had no panel. It now reads each bundle's manifest.ttl, takes the first that names the
+  plugin and reads only that bundle's data files for that plugin (six bundles with 4.8 MB presets: 2.4 s and 740-860 MB before, 3 ms
+  and 68 MB after). The answer is the same for every plugin; a bundle whose only broken file belongs to another plugin is now found.
 - 0.22.0: a CLAP plugin whose id holds a `#` (Cardinal's `studio.kx.distrho.cardinal#fx`) no longer ends the pass. The identity
   codec cannot write an address for it, which threw out of `omx-panel-sync` and left every description unstored (exit 1 on each
   pass). That plugin is skipped, named with the codec's reason and counted as "skipped with an id that has no address"; the
