@@ -1,5 +1,7 @@
 {
-  "sha256": "0d2d429039582a6e4237c2597a2f191fcdfeba039065c564408024af0b05bdc2",
+  "sha256": [
+    "3ae992d73814a9555af0a37e9818d3a9fa2bcba156a50e19eb69eaeb808ba2e0"
+  ],
   "format": "clap",
   "uri": "org.openmixer.spring"
 }

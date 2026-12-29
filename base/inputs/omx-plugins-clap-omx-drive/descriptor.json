@@ -7,7 +7,7 @@
     "uri": "urn:openmixer:drive",
     "name": "omx drive",
     "vendor": "openmixer",
-    "version": "0.21.0",
+    "version": "0.22.7",
     "doc": "The console's drive: one waveshaper (soft, tape, tube or exciter) run inside the console's oversampler, on the full band, the lows, the highs or a tilt, with a wet/dry mix and a trim.",
     "features": [
       "audio-effect"
@@ -35,7 +35,7 @@
       "source": {
         "from": {
           "link": "data/kernels/drive.json#DRIVE_AMOUNT_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -60,7 +60,7 @@
       "source": {
         "from": {
           "link": "data/kernels/drive.json#DRIVE_CHARACTER_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -85,7 +85,7 @@
       "source": {
         "from": {
           "link": "data/kernels/drive.json#DRIVE_BAND_FREQ_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -110,7 +110,7 @@
       "source": {
         "from": {
           "link": "data/kernels/drive.json#DRIVE_MIX_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -135,7 +135,7 @@
       "source": {
         "from": {
           "link": "data/kernels/drive.json#DRIVE_TRIM_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -171,7 +171,7 @@
       "source": {
         "from": {
           "link": "data/kernels/drive.json#DRIVE_CURVES",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -207,7 +207,7 @@
       "source": {
         "from": {
           "link": "data/kernels/drive.json#DRIVE_BANDS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -225,7 +225,7 @@
       "source": {
         "from": {
           "link": "data/kernels/drive.json#DRIVE_AUTO_GAINS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -243,7 +243,7 @@
       "source": {
         "from": {
           "link": "data/kernels/drive.json#DRIVE_STEREO_LINKS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -276,7 +276,7 @@
       "source": {
         "from": {
           "link": "data/kernels/drive.json#DRIVE_HF_ROLLOFFS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -309,7 +309,7 @@
       "source": {
         "from": {
           "link": "data/kernels/drive.json#DRIVE_OVERSAMPLES",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     }
@@ -343,6 +343,10 @@
   },
   "latency": {
     "reports": true
+  },
+  "integrity": {
+    "version": "0.22.7",
+    "commit": "2edef52fe4b608e83cd5ebb9ab63d980ff02a386"
   },
   "extensions": {
     "clap": {

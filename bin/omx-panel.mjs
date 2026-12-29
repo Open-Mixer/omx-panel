@@ -22,16 +22,23 @@
  *                                                        store, printed as the store's get answers it; derived, with the LV2
  *                                                        groups the complement infers, and written to the layer of the
  *                                                        effective uid only when no layer holds it
- *   sync [--lv2-path <list>] [--clap-path <list>]        tools/panel-sync.mjs: the store half of omx-panel-sync, one pass:
+ *   sync [--lv2-path <list>] [--clap-path <list>] [--record <file> --pending <file>]
+ *                                                        tools/panel-sync.mjs: the store half of omx-panel-sync, one pass:
  *                                                        each installed LV2 and CLAP plugin's entry once, then the layer
- *                                                        of the effective uid pruned of plugins no longer installed
+ *                                                        of the effective uid pruned of plugins no longer installed; with
+ *                                                        --record (tools/pass-record.mjs) nothing at all when nothing the
+ *                                                        recorded pass read changed: exit 3, or 4 when that pass left
+ *                                                        something undone and is not due again
+ *   sync --settle <file> --record <file> [--failed <steps>]
+ *                                                        the pass whose --pending file is named is over, with the steps that
+ *                                                        did not end well, ';' joined: its record is written
  *   base --in <inputs> (--out <file> [--set <set.json>]... | --check <file> --set <set.json>...)
  *                                                        tools/base-build.mjs: the descriptions store's base from the inputs
  *                                                        directory (key.json, descriptor.json, an LV2 bundle/ each),
  *                                                        written by omx-panel-db build and held to its reference sets:
  *                                                        each set plugin with a description with controls; --check holds
  *                                                        a built base to them
- *   base-inputs --set <name> --declarations <dir> --base <dir> [--lv2-path <list>] [--clap-path <list>]
+ *   base-inputs --set <name> --declarations <dir> --base <dir> [--lv2-path <list>] [--clap-path <list>] [--build <dir>]...
  *                                                        tools/base-inputs.mjs: a reference set's inputs and set file, from
  *                                                        its declarations and its plugins as installed
  *   search-path lv2|clap [--first <dir> | --system]       tools/search-paths.mjs: the default search list of that kind, ':'
@@ -65,7 +72,7 @@
  *   descriptors --installed                              each installed plugin descriptor file, one path per line
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateSkin } from '../lib/validate.mjs';
@@ -83,9 +90,10 @@ const USAGE = 'usage: omx-panel validate <skin.json | skin package directory>...
   + '       omx-panel describe --descriptor <file> [--panel <file>] [--skin <skin.json>] [--ns <namespace>] [--remote <file>] [--pages [--per-page N] | --layout]\n'
   + '       omx-panel describe --stored <answer.json> --format <lv2|clap> [--skin <skin.json>] [--remote <file>] [--pages [--per-page N]]\n'
   + '       omx-panel describe --plugin <target> [--descriptor <file>] [--sha256 <hex>] --store   (lv2:<uri> or clap:<path>#<id>)\n'
-  + '       omx-panel sync [--lv2-path <list>] [--clap-path <list>]   (the store half of omx-panel-sync)\n'
+  + '       omx-panel sync [--lv2-path <list>] [--clap-path <list>] [--record <file> --pending <file>]   (the store half of omx-panel-sync)\n'
+  + '       omx-panel sync --settle <file> --record <file> [--failed <step;step>]   (the end of that pass)\n'
   + '       omx-panel base --in <inputs> (--out <file> [--set <set.json>]... | --check <file> --set <set.json>...)   (the descriptions store\'s base)\n'
-  + '       omx-panel base-inputs --set <name> --declarations <dir> --base <dir> [--lv2-path <list>] [--clap-path <list>]\n'
+  + '       omx-panel base-inputs --set <name> --declarations <dir> --base <dir> [--lv2-path <list>] [--clap-path <list>] [--build <dir>]...\n'
   + '       omx-panel compare (switch | copy) --to <A..D> | undo | redo   (JSON on stdin and stdout)\n'
   + '       omx-panel compare describe   (the format, the slots and the ring bound, as JSON)\n'
   + '       omx-panel modgui (--descriptor <file> | --installed <package>/<name>) [--panel <file>] --out <bundle.lv2> [--easy-first] [--check] [--no-films | --films-only]\n'
@@ -324,27 +332,64 @@ async function describePluginCommand(argv, opt) {
   }
 }
 
+/** The exits of `omx-panel sync --record` when there is no pass to run: nothing changed, and nothing changed since a pass that left something undone. */
+const UNCHANGED = 3;
+const UNCHANGED_UNDONE = 4;
+
 /**
- * The store half of the one pass (docs/descriptions-store.md 6).
+ * The store half of the one pass (docs/descriptions-store.md 6). With `--record` and `--pending` the last pass's record is
+ * asked first, before a reader of plugins is loaded: nothing changed is one line and no pass. A pass that runs takes the
+ * old record away (one that is stopped halfway leaves none, so the next runs whole) and leaves its own in `--pending`
+ * for `--settle`, after the generators.
  * PRE: `argv` is the command's arguments, an array of strings. Checked: a TypeError otherwise.
- * POST: the process exits 0, 1 when the store refused a plugin or a prune, 2 on usage.
+ * POST: the process exits 0; 1 when the store refused a plugin or a prune; 2 on usage; 3 when nothing changed since the
+ * recorded pass; 4 when nothing changed since one that left something undone and it is not due again.
  */
 async function syncCommand(argv) {
   if (!Array.isArray(argv)) throw new TypeError('sync: argv is an array of strings');
-  const opt = flagsOf(argv, ['--lv2-path', '--clap-path']);
-  if (!opt) {
+  const settle = argv.includes('--settle');
+  const opt = flagsOf(argv, settle ? ['--settle', '--record', '--failed'] : ['--lv2-path', '--clap-path', '--record', '--pending']);
+  if (!opt || (settle ? !opt['--record'] : !opt['--record'] !== !opt['--pending'])) {
     process.stderr.write(USAGE);
     process.exit(2);
   }
-  const { pass, clapDefaultPath } = await import(join(TOOLS, 'panel-sync.mjs'));
-  const { lv2DefaultPath } = await import(join(TOOLS, 'describe-plugin.mjs'));
-  const r = pass({
-    lv2Path: opt['--lv2-path'] ?? (process.env.LV2_PATH || lv2DefaultPath()),
-    clapPath: opt['--clap-path'] ?? (process.env.CLAP_PATH || clapDefaultPath()),
-    log: (line) => process.stdout.write(`omx-panel sync: ${line}\n`),
-  });
+  const record = await import(join(TOOLS, 'pass-record.mjs'));
+  if (settle) {
+    record.settlePass({ pending: opt['--settle'], file: opt['--record'], failed: (opt['--failed'] ?? '').split(';').filter(Boolean) });
+    process.exit(0);
+  }
+  const say = (line) => process.stdout.write(`omx-panel sync: ${line}\n`);
+  const { defaultPathList } = await import(join(TOOLS, 'search-paths.mjs'));
+  const lists = {
+    lv2Path: opt['--lv2-path'] ?? (process.env.LV2_PATH || defaultPathList('lv2')),
+    clapPath: opt['--clap-path'] ?? (process.env.CLAP_PATH || defaultPathList('clap')),
+  };
+  const last = opt['--record'] ? record.readRecord(opt['--record']) : null;
+  let known, retried = null;
+  if (last) {
+    const now = record.inputsNow({ ...lists, contractDirs: last.contractDirs, known: last.descriptors });
+    const changed = record.whatChanged(last, now);
+    const undone = last.failed.length ? `; that pass left undone: ${last.failed.join(', ')}` : '';
+    if (!changed && !record.triesAgain(last)) {
+      say(`nothing changed since the last pass: nothing described, nothing written${undone}`);
+      process.exit(undone ? UNCHANGED_UNDONE : UNCHANGED);
+    }
+    say(changed ? `a pass runs: ${changed}` : `the last pass is tried again${undone}`);
+    known = now.descriptors;
+    retried = changed ? null : last;
+  }
+  let inputs;
+  const { noted, met } = record.filesMet();
+  if (opt['--record']) {
+    rmSync(opt['--record'], { force: true });
+    const { contractDirs } = await import(join(TOOLS, 'vocabulary.mjs'));
+    inputs = record.inputsNow({ ...lists, contractDirs: contractDirs(), known });
+  }
+  const { pass, storeFiles } = await import(join(TOOLS, 'panel-sync.mjs'));
+  const r = pass({ ...lists, log: say, met });
   if (!Number.isInteger(r.failed) || r.failed < 0) throw new Error(`sync: the pass counted ${r.failed} failed, not a count: no exit status follows from it`);
-  if (r.store) process.stdout.write(`omx-panel sync: ${r.described} stored or up to date, ${r.noDescriptor} with no descriptor, ${r.pruned} pruned, ${r.failed} failed\n`);
+  if (r.store) say(`${r.described} described, ${r.held} up to date, ${r.noDescriptor} with no descriptor, ${r.pruned} pruned, ${r.failed} failed${r.unaddressable ? `, ${r.unaddressable} skipped with an id that has no address` : ''}`);
+  if (inputs) record.writePending(opt['--pending'], { inputs, noted, store: storeFiles(), last: retried });
   process.exit(r.failed ? 1 : 0);
 }
 
@@ -401,7 +446,7 @@ async function baseCommand(argv) {
  */
 async function baseInputsCommand(argv) {
   if (!Array.isArray(argv)) throw new TypeError('base-inputs: argv is an array of strings');
-  const opt = flagsOf(argv, ['--set', '--declarations', '--base', '--lv2-path', '--clap-path']);
+  const opt = flagsOf(argv, ['--set', '--declarations', '--base', '--lv2-path', '--clap-path', '--build'], ['--build']);
   if (!opt || !opt['--set'] || !opt['--declarations'] || !opt['--base']) {
     process.stderr.write(USAGE);
     process.exit(2);
@@ -411,7 +456,7 @@ async function baseInputsCommand(argv) {
   const { lv2DefaultPath } = await import(join(TOOLS, 'describe-plugin.mjs'));
   await refusing(() => {
     const r = writeInputs({
-      set: opt['--set'], declarationsDir: opt['--declarations'], base: opt['--base'],
+      set: opt['--set'], declarationsDir: opt['--declarations'], base: opt['--base'], builds: opt['--build'] ?? [],
       lv2Path: opt['--lv2-path'] ?? (process.env.LV2_PATH || lv2DefaultPath()),
       clapPath: opt['--clap-path'] ?? (process.env.CLAP_PATH || clapDefaultPath()),
     });

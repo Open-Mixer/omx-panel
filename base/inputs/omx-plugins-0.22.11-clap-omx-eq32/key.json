@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "2f8f7c69571af29dc3ccee7006fbcff60c513d560869c0f394e595ffce12d91f",
+    "747048290aa3c9eaf81bf8e0199d72563db1139ae3dc2b80ce606aea101f26fd",
+    "892839371d9e336d9fcb22f4f48638218d29a112d3bce14dfa105319e05a3754"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.eq32"
+}

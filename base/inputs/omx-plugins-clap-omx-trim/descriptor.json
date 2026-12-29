@@ -7,7 +7,7 @@
     "uri": "urn:openmixer:trim",
     "name": "omx trim",
     "vendor": "openmixer",
-    "version": "0.21.0",
+    "version": "0.22.7",
     "doc": "The OpenMixer console's input trim: one gain control, -24 to +24 dB in 0.1 dB steps, applied first in the channel as a click-free ramp, stereo, zero latency; at 0 dB a racked instance is a wire.",
     "features": [
       "audio-effect"
@@ -35,7 +35,7 @@
       "source": {
         "from": {
           "link": "data/kernels/trim.json#TRIM_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     }
@@ -69,6 +69,10 @@
   },
   "latency": {
     "reports": true
+  },
+  "integrity": {
+    "version": "0.22.7",
+    "commit": "2edef52fe4b608e83cd5ebb9ab63d980ff02a386"
   },
   "extensions": {
     "clap": {

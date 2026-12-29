@@ -7,7 +7,7 @@
     "uri": "urn:openmixer:transient",
     "name": "omx transient",
     "vendor": "openmixer",
-    "version": "0.21.0",
+    "version": "0.22.7",
     "doc": "The console's transient designer: more or less attack and sustain, from two envelope contrasts, with no threshold to set.",
     "features": [
       "audio-effect"
@@ -35,7 +35,7 @@
       "source": {
         "from": {
           "link": "data/kernels/transient.json#TRANSIENT_LIMITS.attackDb",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -60,7 +60,7 @@
       "source": {
         "from": {
           "link": "data/kernels/transient.json#TRANSIENT_LIMITS.sustainDb",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -85,7 +85,7 @@
       "source": {
         "from": {
           "link": "data/kernels/transient.json#TRANSIENT_LIMITS.attackTimeMs",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -110,7 +110,7 @@
       "source": {
         "from": {
           "link": "data/kernels/transient.json#TRANSIENT_LIMITS.sustainTimeMs",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -135,7 +135,7 @@
       "source": {
         "from": {
           "link": "data/kernels/transient.json#TRANSIENT_LIMITS.outputDb",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     }
@@ -169,6 +169,10 @@
   },
   "latency": {
     "reports": true
+  },
+  "integrity": {
+    "version": "0.22.7",
+    "commit": "2edef52fe4b608e83cd5ebb9ab63d980ff02a386"
   },
   "extensions": {
     "clap": {

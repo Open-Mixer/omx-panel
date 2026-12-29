@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "145b0cda3028f66a6166939763043d58ebada087943aed0b704686aae679fb4a",
+    "2a7022dbc6ffbbadce1885eeef789e61a59d7a341927e38f3effddc4ce465695",
+    "f9169ac48f335a6349755b739d780e867acb572a096f6e8a87b93dcfdf7eea00"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.ducker"
+}

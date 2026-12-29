@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "8eedb0705adc9bcc98560b5d0dcb6e0d1ba9cb72cfda9d1eafd8fbeb4310c1a6",
+    "afe348c547bc4a164da3d2b8e997c0a6c10658e401cd61622365738297cb4bde",
+    "df59e954e898813387955fb5cb60b423e79dbd3009b97e4fee7c158e98a6b674"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.suboct"
+}

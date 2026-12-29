@@ -7,6 +7,8 @@ omx-modgui-sync \- give a MOD GUI to every LV2 plugin that ships none
 .B omx-modgui-sync
 .RB [ --dry-run ]
 .RB [ --no-scan ]
+.RB [ --only
+.IR bundle ]...
 .br
 .B omx-modgui-sync
 .B --check
@@ -23,7 +25,8 @@ the newest one in DESCRIPTOR_DIRS (written by plugin-hostd and plugin-qualify), 
 one made by
 .BR "plugin-hostd-probe describe" .
 .PP
-A bundle newer than its descriptor is left as it is. A bundle without the marker file .omx-modgui-sync is never written or removed; one with it goes away when its plugin is uninstalled or ships a MOD GUI of its own.
+A bundle made from the descriptor as it is now is left as it is: its marker file holds the SHA-256 of that descriptor, so a
+scan that writes the same descriptor again draws nothing. A bundle without the marker file .omx-modgui-sync is never written or removed; one with it goes away when its plugin is uninstalled or ships a MOD GUI of its own.
 .PP
 A plugin that cannot get a GUI never fails the run. One whose descriptor has no visible control (omx-panel modgui exit status 3) is counted as having nothing to draw; any other refusal is named in the summary. The run fails only when it cannot start: omx-panel, python3 or python3-lilv missing, or the plugins unreadable.
 .PP
@@ -35,6 +38,9 @@ say what would be written or removed, and change nothing
 .TP
 .B --no-scan
 do not run plugin-hostd-probe for a plugin with no descriptor
+.TP
+.BI --only " bundle"
+do the work for the plugins of that installed bundle alone; may be given more than once. A name (foo.lv2) is looked for in every folder of the search list, a path is taken as it is. No GUI of another bundle's plugin is made or removed, and that of a plugin no longer installed stays until a run over all of them; what is made for the bundle named is what such a run makes. plugin-hostd starts the sync with it for a plugin it has just met. A bundle that is not on the list is said in one line, and is no failure
 .TP
 .B --check
 change nothing and report: the LV2 search list and where it came from, whether MODGUI_DIR is on it, whether the LV2_PATH that the mod-host and mod-ui units run with holds MODGUI_DIR (MOD-UI shows the bundles only if it does), and the CLAP search list

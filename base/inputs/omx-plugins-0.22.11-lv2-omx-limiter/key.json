@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "c3981529b9db4745a844d213e16c54b18de0b53b839dd0285ec0b83ac9589844",
+    "cbb2c48a13012e2d16b89290abfcc2e83793a8bfcfbee69d82d7afdf218ae42a",
+    "db532e42c770a1348eecd4c0fb0b50ae4252a70bafdf77ee1a52eb8421027e94"
+  ],
+  "format": "lv2",
+  "uri": "urn:openmixer:limiter"
+}

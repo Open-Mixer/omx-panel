@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "43fed5c783d9eeb714c02590e45a7a2ae9e253253c93a77b1c97327e6813289c",
+    "bfa81a112bc4d67e0f2b2e17c12c751fb9f42679ecaa3b0ad2334d8fb309d8b0",
+    "f8f27ecef05bd98ebe9a7c04a2f1997fdf6de6c208af1d0165bc9dc57c9875c9"
+  ],
+  "format": "lv2",
+  "uri": "urn:openmixer:delay"
+}

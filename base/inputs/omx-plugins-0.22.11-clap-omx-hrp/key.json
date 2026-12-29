@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "0b23f85656d896ab6e580aef7a662f17583ca2ea932f66d5f281540e7c2facb5",
+    "f26ea6f1f0a6ce58393b695e6cea9ad0dfd77eefc9adc9ee6e4c8f608d75e78d",
+    "f6617697142be652a5f5ddcaeb64e54d69d75dd149026d87d3925287fd1fc6e3"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.hrp"
+}

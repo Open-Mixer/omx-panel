@@ -6,7 +6,8 @@
  *
  * Three files `panel.sqlite`, merged whole per entry: the user layer over the system layer over the base. NEVER IN A
  * REAL-TIME PATH: every call allocates, reads files and takes locks. A plugin window and plugin-hostd read an entry
- * when a plugin is added or a window opens, and copy what they keep. A handle is used by one thread at a time.
+ * when a plugin is added or a window opens, and copy what they keep. A handle is used by one thread at a time. To open the
+ * store again costs little: a process reads the contract, and checks a file's words, once until that file changes.
  *
  * Every refusal is a status: omx_panel_store_code() gives its code (`panel-store.absent` ...), and the handle or the
  * error struct names the file and the reason. The loader's own codes (`contract.dir.absent` ...) pass through. A call that
@@ -100,7 +101,11 @@ typedef struct {
 int  omx_panel_store_get(omx_panel_store *s, const omx_panel_store_key *k, const char *source, omx_panel_store_entry *e);
 /** The SHA-256 of the derivation's input as installed (3.6), 64 lowercase hex digits and a NUL in hex_out. For `lv2`,
  *  path is the bundle directory: its `.ttl` files in byte order of their names, each as its name, a NUL and its bytes.
- *  For `clap`, path is the descriptor file: its JSON, canonical (object keys in byte order, no white space). */
+ *  For `clap`, path is the descriptor file: its JSON, canonical (object keys in byte order, no white space),
+ *  without its `scan`, the scanner that wrote it.
+ *  PRE: none.
+ *  POST: 0 and the digest; or -1: an argument that is NULL, a format that is neither, a path that cannot be read, a
+ *  file that is no JSON, or no memory. */
 int  omx_panel_store_source(const char *format, const char *path, char hex_out[65]);
 
 /** The writer: the layer of the effective uid (the system layer as root, the user layer otherwise), created from

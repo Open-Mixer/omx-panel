@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "9b0af264b6bfedbd476797d349d24c22c0980a36feab0e8a4fe2d21e8f25010f",
+    "ab2c7ace3ca41cb2d470a28a23c7b62f941ace9f67e0ff92df40c86806f68538",
+    "babd69fe4fdc8871f18b71cc9718f2e6e39fd50ce58fb02f41b2e2bfae90318b"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.delay"
+}

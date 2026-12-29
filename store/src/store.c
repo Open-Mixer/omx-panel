@@ -12,6 +12,7 @@
 
 #include <dirent.h>
 #include <errno.h>
+#include <pthread.h>
 #include <pwd.h>
 #include <stdarg.h>
 #include <stdint.h>
@@ -29,6 +30,10 @@ static const char *const LAYER_NAME[3] = { "base", "system", "user" };
 
 typedef struct { char *path; sqlite3 *db; int layer; int version; } file_t;
 
+typedef struct domain domain_t;
+
+/** A handle: the layers it reads, the writer's own file, and what its last answer holds.
+ *  @invariant `answer-in-room`: `nkeep` never passes `capkeep`, the room `keep` has. */
 struct omx_panel_store {
     file_t f[3];             /* in order of precedence: those opened, user first */
     int nf;
@@ -39,7 +44,7 @@ struct omx_panel_store {
     /* the writer */
     sqlite3 *w; int wlayer; char *wpath;
     sqlite3_stmt *rollback;  /* made while there is memory: a put that ran out of it must still end its transaction */
-    omx_domain *dom_panel, *dom_plugindb;
+    domain_t *dom_panel, *dom_plugindb;
     /* what the last get returned */
     void **keep; size_t nkeep, capkeep;
     int no_memory;           /* a text or a list of the answer being made is lost: there was no memory for it */
@@ -192,10 +197,103 @@ static int identifier(const char *s) {
 
 /* ----------------------------------------------------------------------------------------------- domains and words */
 
-typedef struct { char name[64]; omx_domain *d; } dom_t;
 #define MAXDOM 8
 
+/* A process opens the store again and again (plugin-hostd at every add), over files that seldom change. So it keeps, until
+ * it ends, each contract file as the loader read it, and of each store file whose words were found good, how that file
+ * stood. Every opening looks at the files again, and reads and compares only what changed. A refusal is not kept. */
+
+/** How a file stands: it was neither written nor replaced while this stays the same. */
+typedef struct { dev_t dev; ino_t ino; off_t size; struct timespec changed; uint32_t writes; } stamp_t;
+
+/** A contract file as the loader read it. The words never change after that, so every thread may look one up.
+ *  @invariant `users-counted`: `users` counts the list the domain is in and each of its holders, one at least until it is freed. */
+struct domain { domain_t *next; int users; stamp_t stamp; omx_domain *d; char path[]; };
+
+/** A store file each of whose words is one of its domains': how the file stood, and the domains, held. */
+typedef struct words { struct words *next; stamp_t stamp; int nd; domain_t *doms[MAXDOM]; const char *dir; char path[]; } words_t;
+
+typedef struct { char name[64]; domain_t *held; } dom_t;
+
+static pthread_mutex_t kept = PTHREAD_MUTEX_INITIALIZER;    /* the two lists, and the users of every domain */
+static domain_t *domains;                                   /* one for a path: the last reading of it */
+static words_t *words;                                      /* one for a path and a contract directory */
+
+/** How the file at `path` stands.
+ *  PRE: a path and a place for the answer.
+ *  POST: 1 and *out says it; or 0: there is none to look at. */
+static int stamp_file(const char *path, stamp_t *out) {
+    OMXC_PRE(path && out);
+    struct stat st;
+    if (stat(path, &st) != 0) return 0;
+    *out = (stamp_t){ .dev = st.st_dev, .ino = st.st_ino, .size = st.st_size, .changed = st.st_ctim };
+    OMXC_POST(out->ino == st.st_ino);
+    return 1;
+}
+
+/** How an open store file stands. A layer is written in place, and two writes can fall within one tick of the clock: SQLite's
+ *  own count of the writes, in the file's header, tells them apart.
+ *  PRE: the file is open, and a place for the answer.
+ *  POST: 1 and *out says it; or 0, and nothing is to be kept of the file: the one at the path is another by now, or its
+ *  header cannot be read, or it has a write-ahead log, whose writes are not counted there. */
+static int stamp_store(const file_t *f, stamp_t *out) {
+    OMXC_PRE(f->db && out);
+    enum { WRITE_VERSION = 18, READ_VERSION = 19, CHANGES = 24, LEGACY = 1 };      /* the header, sqlite.org/fileformat2.html */
+    unsigned char h[CHANGES + 4];
+    sqlite3_file *file = NULL;
+    int moved = 1;
+    if (!stamp_file(f->path, out)) return 0;
+    if (sqlite3_file_control(f->db, "main", SQLITE_FCNTL_HAS_MOVED, &moved) != SQLITE_OK || moved) return 0;
+    /* through SQLite's own descriptor: to close another one of the file would drop the locks the process has on it */
+    if (sqlite3_file_control(f->db, "main", SQLITE_FCNTL_FILE_POINTER, &file) != SQLITE_OK || !file || !file->pMethods) return 0;
+    if (file->pMethods->xRead(file, h, sizeof h, 0) != SQLITE_OK || h[WRITE_VERSION] != LEGACY || h[READ_VERSION] != LEGACY) return 0;
+    out->writes = (uint32_t)h[CHANGES] << 24 | (uint32_t)h[CHANGES + 1] << 16 | (uint32_t)h[CHANGES + 2] << 8 | h[CHANGES + 3];
+    OMXC_POST(!moved);
+    return 1;
+}
+
+/** Whether two stamps are of one file, as it stood both times.
+ *  PRE: two stamps.
+ *  POST: none, the answer is 1 or 0. */
+static int same(const stamp_t *a, const stamp_t *b) {
+    OMXC_PRE(a && b);
+    return a->dev == b->dev && a->ino == b->ino && a->size == b->size && a->writes == b->writes
+        && a->changed.tv_sec == b->changed.tv_sec && a->changed.tv_nsec == b->changed.tv_nsec;
+}
+
+/** One user of a domain less. The lock is held.
+ *  PRE: a domain somebody uses, or NULL.
+ *  POST: none, the domain is closed and freed when that was the last user. */
+static void drop_domain(domain_t *k) {
+    if (!k) return;
+    OMXC_INVARIANT(k->users > 0);
+    if (--k->users) return;
+    omx_domain_close(k->d);
+    free(k);
+}
+
+/** A store file's domains dropped, and what was kept of it. The lock is held.
+ *  PRE: none, NULL is nothing kept.
+ *  POST: none, the domains have one user less each, and w is freed. */
+static void drop_words(words_t *w) {
+    for (int i = 0; w && i < w->nd; i++) drop_domain(w->doms[i]);
+    free(w);
+}
+
+/** A holder's domain given back.
+ *  PRE: none, NULL is a domain never taken.
+ *  POST: none, the domain has one user less. */
+static void release_domain(domain_t *k) {
+    pthread_mutex_lock(&kept);
+    drop_domain(k);
+    pthread_mutex_unlock(&kept);
+}
+
+/** The domain `name` of the directory `dir` (NULL: the installed one) as the loader reads it.
+ *  PRE: a name and a place for the domain.
+ *  POST: 0 and *d is open; or the refusal, its reason in err. */
 static int open_domain(const char *dir, const char *name, omx_domain **d, omx_panel_store_error *err) {
+    OMXC_PRE(name && d);
     omx_domain_error de;
     int rc = dir ? omx_domain_open_at(dir, name, NULL, d, &de) : omx_domain_open(name, NULL, d, &de);
     if (rc) {
@@ -204,10 +302,92 @@ static int open_domain(const char *dir, const char *name, omx_domain **d, omx_pa
         if (err && st >= OMX_PANEL_STORE_LOADER_BASE) err->code = de.code;
         return st;
     }
+    OMXC_POST(*d);
     return 0;
 }
 
-static void close_domains(dom_t *doms, int n) { for (int i = 0; i < n; i++) omx_domain_close(doms[i].d); }
+/** The domain `name` of `dir` (NULL: the installed one), held for the caller: the kept one while its file stands as it stood
+ *  when it was read, else read now and kept in its place.
+ *  PRE: a name and a place for the domain.
+ *  POST: 0 and *out is the domain, which the caller releases; or the refusal, its reason in err, and *out is NULL. */
+static int take_domain(const char *dir, const char *name, domain_t **out, omx_panel_store_error *err) {
+    OMXC_PRE(name && out);
+    const char *slash = strrchr(name, '/'), *at = dir ? dir : OMX_PANEL_STORE_CONTRACTDIR;
+    size_t n = strlen(at) + 2 * strlen(name) + sizeof "//.json";
+    int st = 0;
+    *out = NULL;
+    domain_t *k = calloc(1, sizeof *k + n);
+    if (!k) return NO_MEMORY(NULL, err);
+    snprintf(k->path, n, "%s/%s/%s.json", at, name, slash ? slash + 1 : name);
+    /* looked at before it is read: a file replaced in between is read once more by the next opening, never kept as the new one */
+    int there = stamp_file(k->path, &k->stamp);
+    pthread_mutex_lock(&kept);
+    domain_t **last = &domains;
+    while (*last && strcmp((*last)->path, k->path)) last = &(*last)->next;
+    if (*last && there && same(&(*last)->stamp, &k->stamp)) { free(k); k = *last; }
+    else if ((st = open_domain(dir, name, &k->d, err)) != 0) { free(k); k = NULL; }
+    else if (there) {
+        domain_t *old = *last;
+        if (old) *last = old->next;
+        drop_domain(old);
+        k->users = 1;
+        k->next = domains;
+        domains = k;
+    }
+    if (k) k->users++;
+    pthread_mutex_unlock(&kept);
+    *out = k;
+    OMXC_POST(!st == !!*out);
+    return st;
+}
+
+/** Whether the words of the store file at `path` were found good against `dir` and neither it nor a contract file changed.
+ *  PRE: a path, and how the file stands now.
+ *  POST: none, the answer is 1 or 0. */
+static int words_known(const char *path, const char *dir, const stamp_t *now) {
+    OMXC_PRE(path && now);
+    pthread_mutex_lock(&kept);
+    const words_t *w = words;
+    while (w && (strcmp(w->path, path) || strcmp(w->dir, dir ? dir : ""))) w = w->next;
+    int known = w && same(&w->stamp, now);
+    for (int i = 0; known && i < w->nd; i++) {
+        stamp_t d;
+        known = stamp_file(w->doms[i]->path, &d) && same(&w->doms[i]->stamp, &d);
+    }
+    pthread_mutex_unlock(&kept);
+    return known;
+}
+
+/** The words of the store file at `path`, which stood as `now`, found good against the domains of `dir`: kept, in place of
+ *  what was kept of it before.
+ *  PRE: a path, how the file stood before its words were read, and at most MAXDOM domains, held.
+ *  POST: 0 and the holds are the list's; or -1 when there is no memory for it, and the holds stay the caller's. */
+static int keep_words(const char *path, const char *dir, const stamp_t *now, const dom_t *doms, int nd) {
+    OMXC_PRE(path && now && nd <= MAXDOM);
+    size_t n = strlen(path) + 1, m = dir ? strlen(dir) : 0;
+    words_t *w = calloc(1, sizeof *w + n + m + 1);
+    if (!w) return -1;
+    memcpy(w->path, path, n);
+    w->dir = dir ? memcpy(w->path + n, dir, m) : w->path + n;
+    w->stamp = *now;
+    for (int i = 0; i < nd; i++) w->doms[w->nd++] = doms[i].held;
+    pthread_mutex_lock(&kept);
+    words_t **last = &words;
+    while (*last && (strcmp((*last)->path, path) || strcmp((*last)->dir, w->dir))) last = &(*last)->next;
+    words_t *old = *last;
+    if (old) *last = old->next;
+    drop_words(old);
+    w->next = words;
+    words = w;
+    OMXC_POST(w->nd == nd);
+    pthread_mutex_unlock(&kept);
+    return 0;
+}
+
+/** A file's domains given back, all of them.
+ *  PRE: none.
+ *  POST: none, each has one user less. */
+static void close_domains(dom_t *doms, int n) { for (int i = 0; i < n; i++) release_domain(doms[i].held); }
 
 static dom_t *find_domain(dom_t *doms, int n, const char *name) {
     for (int i = 0; i < n; i++) if (!strcmp(doms[i].name, name)) return &doms[i];
@@ -215,7 +395,8 @@ static dom_t *find_domain(dom_t *doms, int n, const char *name) {
 }
 
 /** The domains a file was checked against, each opened as installed (the version recorded is what wrote the file, never a
- *  floor); then, with check_words, every word of the checked columns.
+ *  floor); then, with check_words, every word of the checked columns. Words this process found good are not compared again
+ *  while neither the file nor a contract file changed.
  *  PRE: an open file, and the handle a refusal is told to.
  *  POST: 0 and each domain opens and each word is one of its column's items; or the refusal, its reason in s and err. */
 static int check_file_words(const file_t *f, const char *dir, int check_words, omx_panel_store *s, omx_panel_store_error *err) {
@@ -223,14 +404,16 @@ static int check_file_words(const file_t *f, const char *dir, int check_words, o
     dom_t doms[MAXDOM];
     int nd = 0, st = 0, rc;
     sqlite3_stmt *q = NULL;
+    stamp_t now;                                            /* taken before a word is read, as a contract file's is */
+    int told = check_words && stamp_store(f, &now);
+    if (told && words_known(f->path, dir, &now)) return 0;
     rc = sqlite3_prepare_v2(f->db, "SELECT domain FROM store_domain ORDER BY domain", -1, &q, NULL);
     if (rc != SQLITE_OK) return refuse(s, err, from_sqlite(rc), "%s: store_domain: %s", f->path, sqlite3_errmsg(f->db));
     while ((rc = sqlite3_step(q)) == SQLITE_ROW && nd < MAXDOM) {
         const char *name = (const char *)sqlite3_column_text(q, 0);
         if (!name) { st = NO_MEMORY(s, err); break; }           /* a text of a NOT NULL column, here and below */
         omx_panel_store_error e2;
-        doms[nd].d = NULL;
-        st = open_domain(dir, name, &doms[nd].d, &e2);
+        st = take_domain(dir, name, &doms[nd].held, &e2);
         if (st) { refuse(s, err, st, "%s: %s", f->path, e2.message); if (err) err->code = e2.code; break; }
         snprintf(doms[nd].name, sizeof doms[nd].name, "%s", name);
         nd++;
@@ -274,7 +457,7 @@ static int check_file_words(const file_t *f, const char *dir, int check_words, o
             for (size_t j = i; j < nr && !strcmp(rows[j][0], rows[i][0]) && !strcmp(rows[j][1], rows[i][1]); j++) {
                 dom_t *dm = find_domain(doms, nd, rows[j][2]);
                 omx_domain_word_info wi;
-                if (dm && omx_domain_word(dm->d, rows[j][3], w, &wi) == 0) { found = 1; break; }
+                if (dm && omx_domain_word(dm->held->d, rows[j][3], w, &wi) == 0) { found = 1; break; }
             }
             if (!found) st = refuse(s, err, OMX_PANEL_STORE_WORD_UNKNOWN, "%s: %s.%s holds \"%s\", a word of none of its items", f->path, rows[i][0], rows[i][1], w);
         }
@@ -282,6 +465,8 @@ static int check_file_words(const file_t *f, const char *dir, int check_words, o
         if (!st && rc != SQLITE_DONE && rc != SQLITE_ROW) st = refuse(s, err, from_sqlite(rc), "%s: %s", f->path, sqlite3_errmsg(f->db));
     }
     free(rows);
+    if (!st && told && keep_words(f->path, dir, &now, doms, nd) != 0) st = NO_MEMORY(s, err);
+    else if (!st && told) nd = 0;                           /* the list holds them now */
     close_domains(doms, nd);
     OMXC_POST(!st || s->msg[0]);
     return st;
@@ -422,8 +607,8 @@ void omx_panel_store_close(omx_panel_store *s) {
     free(s->keep);
     free_files(s);
     close_writer(s);
-    omx_domain_close(s->dom_panel);
-    omx_domain_close(s->dom_plugindb);
+    release_domain(s->dom_panel);
+    release_domain(s->dom_plugindb);
     free(s->wpath);
     free(s->contract_dir_own);
     free(s);
@@ -436,6 +621,7 @@ void omx_panel_store_close(omx_panel_store *s) {
  *  POST: p, held (NULL for NULL); or NULL when there is no memory to hold it in: p is freed and no_memory set. */
 static void *keep(omx_panel_store *s, void *p) {
     OMXC_PRE(s);
+    OMXC_INVARIANT(s->nkeep <= s->capkeep);
     if (!p) return NULL;
     if (s->nkeep == s->capkeep) {
         size_t cap = s->capkeep ? s->capkeep * 2 : 32;
@@ -759,7 +945,8 @@ static int canon(const cJSON *j, sha_t *c) {
     return rc;
 }
 
-/** The source of a CLAP plugin: its descriptor file's JSON, canonical.
+/** The source of a CLAP plugin: its descriptor file's JSON, canonical, without its `scan` (the scanner that wrote the
+ *  file): a newer scanner that reads the same plugin alike stales no entry, a person's edit least of all.
  *  PRE: the file, and a place for the digest.
  *  POST: 0 and the digest; or -1 when the file cannot be read, is no JSON or there is no memory, and no digest. */
 static int source_clap(const char *file, char hex[65]) {
@@ -770,6 +957,7 @@ static int source_clap(const char *file, char hex[65]) {
     cJSON *j = cJSON_ParseWithLength(buf, len);
     free(buf);
     if (!j) return -1;
+    cJSON_DeleteItemFromObjectCaseSensitive(j, "scan");
     sha_t c;
     sha_init(&c);
     int rc = canon(j, &c);
@@ -781,9 +969,11 @@ static int source_clap(const char *file, char hex[65]) {
 
 int omx_panel_store_source(const char *format, const char *path, char hex_out[65]) {
     if (!format || !path || !hex_out) return -1;
-    if (!strcmp(format, "lv2")) return source_lv2(path, hex_out);
-    if (!strcmp(format, "clap")) return source_clap(path, hex_out);
-    return -1;
+    int rc = -1;
+    if (!strcmp(format, "lv2")) rc = source_lv2(path, hex_out);
+    else if (!strcmp(format, "clap")) rc = source_clap(path, hex_out);
+    OMXC_POST(rc || strlen(hex_out) == 64);
+    return rc;
 }
 
 /* ---------------------------------------------------------------------------------------------------------- writer */
@@ -861,8 +1051,8 @@ done:
 static int ready_to_put(omx_panel_store *s, omx_panel_store_error *err) {
     OMXC_PRE(s->w && s->wpath);
     omx_panel_store_error e2;
-    int st = open_domain(s->contract_dir, "panel", &s->dom_panel, &e2);
-    if (!st) st = open_domain(s->contract_dir, "plugin-db", &s->dom_plugindb, &e2);
+    int st = take_domain(s->contract_dir, "panel", &s->dom_panel, &e2);
+    if (!st) st = take_domain(s->contract_dir, "plugin-db", &s->dom_plugindb, &e2);
     if (st) { refuse(s, err, st, "%s", e2.message); if (err) err->code = e2.code; }
     /* the pragma first: it expires every statement made before it */
     else if (exec(s->w, "PRAGMA foreign_keys = ON") != SQLITE_OK || sqlite3_prepare_v2(s->w, "ROLLBACK", -1, &s->rollback, NULL) != SQLITE_OK)
@@ -925,10 +1115,14 @@ static int is_hex(const char *s, size_t n) {
     for (; *s; s++) if (!((*s >= '0' && *s <= '9') || (*s >= 'a' && *s <= 'f'))) return 0;
     return 1;
 }
+/** Whether `word` is one of the item `domain_item`, an item of the plugin-db domain when its name says so, else of panel's.
+ *  PRE: a writer that opened both domains, and an item.
+ *  POST: none, the answer is 1 or 0. */
 static int word_in(omx_panel_store *w, const char *domain_item, const char *word) {
+    OMXC_PRE(w->dom_panel && w->dom_plugindb && domain_item);
     omx_domain_word_info wi;
     const char *item = domain_item;
-    omx_domain *d = !strncmp(item, "PLUGIN_DB_", 10) ? w->dom_plugindb : w->dom_panel;
+    const omx_domain *d = (!strncmp(item, "PLUGIN_DB_", 10) ? w->dom_plugindb : w->dom_panel)->d;
     return word && omx_domain_word(d, item, word, &wi) == 0;
 }
 static const char *str_of(const cJSON *o, const char *name) { const cJSON *v = cJSON_GetObjectItemCaseSensitive(o, name); return cJSON_IsString(v) ? v->valuestring : NULL; }
@@ -1098,21 +1292,83 @@ int omx_panel_store_put(omx_panel_store *w, const omx_panel_store_key *k, const 
     return st;
 }
 
-int omx_panel_store__keys(omx_panel_store *w, void (*each)(const char *, const char *, const char *, void *), void *ctx, omx_panel_store_error *err) {
+int omx_panel_store__keys(omx_panel_store *w, void (*each)(const char *, const char *, const char *, int, void *), void *ctx, omx_panel_store_error *err) {
     OMXC_PRE(w && each);
     sqlite3_stmt *q;
     w->msg[0] = 0;
     if (!w->w) return refuse(w, err, OMX_PANEL_STORE_NOT_A_STORE, "not a writer");
-    int st = 0, rc = sqlite3_prepare_v2(w->w, "SELECT sha256, format, uri FROM plugin ORDER BY sha256, format, uri", -1, &q, NULL);
+    int st = 0, rc = sqlite3_prepare_v2(w->w, "SELECT sha256, format, uri, ifnull(edited, 0) FROM plugin LEFT JOIN description USING (plugin_id) ORDER BY sha256, format, uri", -1, &q, NULL);
     while (rc == SQLITE_OK && (rc = sqlite3_step(q)) == SQLITE_ROW) {
         const char *sha256 = (const char *)sqlite3_column_text(q, 0), *format = (const char *)sqlite3_column_text(q, 1), *uri = (const char *)sqlite3_column_text(q, 2);
         if (!sha256 || !format || !uri) { st = NO_MEMORY(w, err); break; }         /* texts of NOT NULL columns */
-        each(sha256, format, uri, ctx);
+        each(sha256, format, uri, sqlite3_column_int(q, 3), ctx);
         rc = SQLITE_OK;
     }
     if (!st && rc != SQLITE_DONE) st = refuse(w, err, from_sqlite(rc), "%s: %s", w->wpath, sqlite3_errmsg(w->w));
     sqlite3_finalize(q);
     OMXC_POST(!st || w->msg[0]);
+    return st;
+}
+
+/** A statement over a key: ?1 its sha256, ?2 its format, ?3 its uri, ?4 another sha256 of the same format and uri.
+ *  PRE: `db` is open.
+ *  POST: SQLITE_OK with the statement ready to step, or the code. */
+static int over_key(sqlite3 *db, const char *sql, const omx_panel_store_key *k, const char *other, sqlite3_stmt **q) {
+    OMXC_PRE(db && k);
+    int rc = sqlite3_prepare_v2(db, sql, -1, q, NULL);
+    if (rc == SQLITE_OK) rc = sqlite3_bind_text(*q, 1, k->sha256, -1, SQLITE_STATIC);
+    if (rc == SQLITE_OK) rc = sqlite3_bind_text(*q, 2, k->format, -1, SQLITE_STATIC);
+    if (rc == SQLITE_OK) rc = sqlite3_bind_text(*q, 3, k->uri, -1, SQLITE_STATIC);
+    if (rc == SQLITE_OK && other) rc = sqlite3_bind_text(*q, 4, other, -1, SQLITE_STATIC);
+    if (rc != SQLITE_OK) { sqlite3_finalize(*q); *q = NULL; }
+    OMXC_POST((rc == SQLITE_OK) == (*q != NULL));
+    return rc;
+}
+
+/* the entry under ?4 brought under ?1, one statement after the other in one transaction */
+#define IS(sha) "sha256 = " sha " AND format = ?2 AND uri = ?3"
+#define EDITED(sha) "EXISTS (SELECT 1 FROM plugin p JOIN description d USING (plugin_id) WHERE p.sha256 = " sha " AND p.format = ?2 AND p.uri = ?3 AND d.edited = 1)"
+static const char *const CARRY[] = {
+    "DELETE FROM plugin WHERE " IS("?1") " AND " EDITED("?4") " AND NOT " EDITED("?1"),
+    "UPDATE plugin SET sha256 = ?1 WHERE " IS("?4") " AND " EDITED("?4") " AND NOT EXISTS (SELECT 1 FROM plugin WHERE " IS("?1") ")",
+    "DELETE FROM plugin WHERE " IS("?4") " AND ?1 <> ?4",
+};
+enum { CARRY_TAKES_THE_KEY = 1, NCARRY = sizeof CARRY / sizeof CARRY[0] };
+
+int omx_panel_store__carry(const char *path, int layer, const char *contract_dir, const omx_panel_store_key *k,
+                           int (*file_digest)(void *ctx, char hex_out[65]), void *ctx, int *carried, omx_panel_store_error *err) {
+    OMXC_PRE(path && k && k->sha256 && k->format && k->uri && file_digest && carried);
+    *carried = 0;
+    if (access(path, F_OK) != 0) return 0;
+    /* most openings find nothing to do: one question, and no writer, no contract file and no second digest */
+    sqlite3 *db = NULL;
+    sqlite3_stmt *q = NULL;
+    char plain[65] = "";
+    int others = 0, rc = open_db(path, SQLITE_OPEN_READONLY, "mode=ro", WRITER_BUSY_MS, &db);
+    if (rc == SQLITE_OK) rc = over_key(db, "SELECT 1 FROM plugin WHERE sha256 <> ?1 AND format = ?2 AND uri = ?3", k, NULL, &q);
+    if (rc == SQLITE_OK && (rc = sqlite3_step(q)) == SQLITE_ROW) { others = 1; rc = SQLITE_DONE; }
+    /* no such table: the file is no store, which the command that reads it next says in its own words */
+    int st = rc == SQLITE_DONE || rc == SQLITE_ERROR ? 0 : refuse(NULL, err, from_sqlite(rc), "%s: %s", path, db ? sqlite3_errmsg(db) : sqlite3_errstr(rc));
+    sqlite3_finalize(q);
+    sqlite3_close(db);
+    if (st || !others || file_digest(ctx, plain) || !strcmp(plain, k->sha256)) return st;
+
+    omx_panel_store *w;
+    if ((st = omx_panel_store_writer_open_at(path, layer, contract_dir, &w, err))) return st;
+    rc = exec(w->w, "BEGIN IMMEDIATE");
+    for (int i = 0; i < NCARRY && rc == SQLITE_OK; i++) {
+        rc = over_key(w->w, CARRY[i], k, plain, &q);
+        if (rc == SQLITE_OK) rc = step_done(q);
+        if (rc == SQLITE_OK && i == CARRY_TAKES_THE_KEY) *carried = sqlite3_changes(w->w);
+    }
+    if (rc == SQLITE_OK) rc = exec(w->w, "COMMIT");
+    if (rc != SQLITE_OK) {
+        st = refuse(NULL, err, from_sqlite(rc), "%s: %s", path, sqlite3_errmsg(w->w));
+        *carried = 0;
+        sqlite3_step(w->rollback); sqlite3_reset(w->rollback);     /* it refuses when SQLite has rolled back by itself */
+    }
+    OMXC_POST(sqlite3_get_autocommit(w->w) && (*carried == 0 || *carried == 1));
+    omx_panel_store_close(w);
     return st;
 }
 

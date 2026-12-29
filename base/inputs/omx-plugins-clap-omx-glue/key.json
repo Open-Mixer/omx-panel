@@ -1,5 +1,7 @@
 {
-  "sha256": "863e2b6f5c069b3b79e1db1b533c7ec8b148b82adbb2f3406678663647678619",
+  "sha256": [
+    "258399c4b8e8856a19b10fba6f02eafd798f52aa693a712158d9a9e8d1e3c5f2"
+  ],
   "format": "clap",
   "uri": "org.openmixer.glue"
 }

@@ -7,7 +7,7 @@
     "uri": "urn:openmixer:tremolo",
     "name": "omx tremolo",
     "vendor": "openmixer",
-    "version": "0.21.0",
+    "version": "0.22.7",
     "doc": "The console's tremolo and auto-pan: one oscillator turned into a level change on both legs, or into a left-right pan.",
     "features": [
       "audio-effect"
@@ -35,7 +35,7 @@
       "source": {
         "from": {
           "link": "data/kernels/tremolo.json#TREMOLO_RATE_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -60,7 +60,7 @@
       "source": {
         "from": {
           "link": "data/kernels/tremolo.json#TREMOLO_DEPTH_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -85,7 +85,7 @@
       "source": {
         "from": {
           "link": "data/kernels/tremolo.json#TREMOLO_MIX_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -115,7 +115,7 @@
       "source": {
         "from": {
           "link": "data/kernels/tremolo.json#TREMOLO_MODES",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     }
@@ -149,6 +149,10 @@
   },
   "latency": {
     "reports": true
+  },
+  "integrity": {
+    "version": "0.22.7",
+    "commit": "2edef52fe4b608e83cd5ebb9ab63d980ff02a386"
   },
   "extensions": {
     "clap": {

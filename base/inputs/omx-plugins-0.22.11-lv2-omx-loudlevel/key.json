@@ -1,0 +1,10 @@
+{
+  "sha256": [
+    "4206d0065f315657d049deda8214ed6e5099116ee2aa7651c1b853bed5ff6f25",
+    "618ee4d849ceb54e0e7b11635b2ddd3a9390be5a9845f68b5d8918f1459fc88e",
+    "d97b5bb17605b3ec6100d12f7efbedb9fefdfda7e4ebd323ddb9971c2593ea3a",
+    "ff0d0716a08d6919cfb364ca72aa231e4ffe650b0c0b9954f91172ab5c61d2f3"
+  ],
+  "format": "lv2",
+  "uri": "urn:openmixer:loudlevel"
+}

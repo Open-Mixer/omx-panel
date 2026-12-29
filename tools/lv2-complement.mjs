@@ -25,6 +25,9 @@
  *   node tools/lv2-complement.mjs --out <dir> [--lv2-path <a:b:...>] [--state <dir>] [--only <bundle.lv2>]...
  *                                 [--remove] [--dry-run | --check] [--verbose] [--log-prefix <name>]
  *
+ * --only does the work for that bundle alone: its name (foo.lv2, looked for in each folder of the search list) or its
+ * path. No other bundle is planned, written or removed.
+ *
  * One line per bundle written, replaced, removed, refused or skipped (and with --verbose one per plugin, its verdict),
  * and a summary; exit 0 when the run finished (whatever it refused), 1 when it could not start, 2 on usage. A bundle of
  * ours (named omx-complement-*, holding the marker) that is no longer wanted is removed, with the reason; nothing
@@ -650,12 +653,48 @@ export function installedBundles(lv2Path) {
 }
 
 /**
+ * The bundle directories `only` names: a path is itself, a bare name (`foo.lv2`, as plugin-hostd gives it) is that name
+ * in each folder of the search list, there or not, so a complement left by a removed bundle is still found by it.
+ * PRE: `only` is a list of non-empty strings, or a TypeError.
+ * POST: absolute paths, each once.
+ */
+function namedBundles(only, lv2Path) {
+  if (!Array.isArray(only) || only.some((o) => typeof o !== 'string' || o === '')) throw new TypeError('namedBundles: PRE: only is a list of bundle names or paths');
+  const roots = lv2Path.split(':').filter(Boolean);
+  const named = new Set(only.flatMap((o) => (o.includes('/') ? [resolve(o)] : roots.map((r) => resolve(r, o)))));
+  if ([...named].some((d) => !d.startsWith('/'))) throw new Error('namedBundles: POST: absolute paths');
+  return named;
+}
+
+/**
+ * Whether the manifest of the bundle at `dir` can declare one of `uris`: its text holds the last word of one of them
+ * (`gain` of `urn:x:gain`), which it does however the URI is written, whole or with a prefix that ends in / # or :.
+ * It spares a run over one bundle the parsing of every other manifest.
+ * PRE: `uris` is a set, or a TypeError.
+ * POST: false when the manifest cannot be read, and for no URI at all.
+ */
+function mayDeclare(dir, uris) {
+  if (!(uris instanceof Set)) throw new TypeError('mayDeclare: PRE: uris is a set');
+  let text;
+  try {
+    text = readFileSync(join(dir, 'manifest.ttl'), 'utf8').replaceAll('\\', '');
+  } catch {
+    return false;
+  }
+  const may = [...uris].some((uri) => text.includes(uri.split(/[/#:]/).filter(Boolean).pop() ?? ''));
+  if (may && uris.size === 0) throw new Error('mayDeclare: POST: false for no URI at all');
+  return may;
+}
+
+/**
  * Plan (and, unless `dryRun` or `check`, write) a complement for every installed bundle on `lv2Path` that needs one,
  * into `outDir`, and remove every bundle of ours that is no longer wanted. Ours is a directory `omx-complement-*.lv2`
  * holding the marker; nothing else in `outDir` is ever removed or written. A bundle of ours is kept only when this run
  * finds it up to date or writes it again; any other is stale and removed, the log naming it and why: its installed
  * bundle is gone (or no longer on the search list), changed and is now refused, needs no groups now, or is refused on
  * the current rules. `check` writes and removes nothing and names each bundle of ours that is stale or out of date.
+ * With `only` (bundle names or paths) the run is over those bundles alone: no other is planned, written or removed, and
+ * what it leaves for them is what a run over all of them leaves.
  * `remove` reads no installed bundle and writes none: every bundle of ours is no longer wanted.
  * PRE: `lv2Path` and `outDir` are strings, or a TypeError.
  * POST: `counts.refused` is the sum of `refusals`, one count per reason; with `remove` nothing was written.
@@ -678,13 +717,22 @@ export function sync({ lv2Path, outDir, stateDir, dryRun = false, check = false,
   // declared in several. It is what lilv reads from the manifests, so a bundle whose data files the whole read below
   // refuses still declares its plugins here; a manifest the reader cannot parse declares nothing.
   const dirs = remove ? [] : installedBundles(lv2Path);
+  const onlySet = namedBundles(only, lv2Path);
+  const isNamed = (dir) => only.length === 0 || onlySet.has(dir);
   const declaredIn = new Map();
-  for (const dir of dirs) {
+  const declare = (dir) => {
     try {
       for (const uri of readManifest(dir)?.plugins ?? []) declaredIn.set(uri, [...(declaredIn.get(uri) ?? []), dir]);
     } catch (e) {
       if (!(e instanceof Refusal)) throw e;
     }
+  };
+  dirs.filter(isNamed).forEach(declare);
+  // with `only`: of the other manifests, those alone that can declare a plugin of the bundles named
+  if (only.length > 0) {
+    const uris = new Set(declaredIn.keys());
+    dirs.filter((dir) => !isNamed(dir) && mayDeclare(dir, uris)).forEach(declare);
+    if (!dirs.some(isNamed)) log(`no bundle ${only.join(', ')} on the LV2 search list`);
   }
   // Two installed bundles whose complements would take one name (the same basename in two roots, or names that
   // differ only in what outName replaces) each get a name derived from their path, so both are written and neither
@@ -693,7 +741,6 @@ export function sync({ lv2Path, outDir, stateDir, dryRun = false, check = false,
   for (const dir of dirs) plain.set(outName(dir), (plain.get(outName(dir)) ?? 0) + 1);
   const nameOf = new Map();
   for (const dir of dirs) nameOf.set(dir, outName(dir, plain.get(outName(dir)) > 1));
-  const onlySet = new Set(only.map((d) => resolve(d)));
   // the bundles of ours this run leaves in effect: up to date, or written (in a dry run, would be written)
   const kept = new Set();
   // Pass two, one bundle at a time: read whole, planned, written, and let go. What the removal loop needs of it, its
@@ -702,7 +749,7 @@ export function sync({ lv2Path, outDir, stateDir, dryRun = false, check = false,
   /** @type {Map<string, { hash: string } | Refusal>} */
   const read = new Map();
   for (const dir of dirs) {
-    if (onlySet.size > 0 && !onlySet.has(dir)) continue;
+    if (!isNamed(dir)) continue;
     let b;
     try {
       b = readInstalledBundle(dir);
@@ -789,7 +836,7 @@ export function sync({ lv2Path, outDir, stateDir, dryRun = false, check = false,
       if (!name.startsWith(PREFIX) || !name.endsWith('.lv2') || !isOurs(b) || kept.has(b)) continue;
       const marker = readFileSync(join(b, MARKER), 'utf8').split('\n');
       const source = marker[0];
-      if (onlySet.size > 0 && !onlySet.has(source)) continue;
+      if (!isNamed(source)) continue;
       const installed = read.get(source);
       let reason;
       if (remove) reason = `no replacing bundle is wanted; ${source} loads again`;

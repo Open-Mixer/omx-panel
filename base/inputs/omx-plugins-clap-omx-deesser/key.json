@@ -1,5 +1,7 @@
 {
-  "sha256": "2e5e31686cd86c8efd0130851a5bc7ab043f5100a2ead39eb847889e5b080a1f",
+  "sha256": [
+    "788de0b180d2ebd0871b2074379636dfba2153509ada96f0c36b638aac78c8bf"
+  ],
   "format": "clap",
   "uri": "org.openmixer.deesser"
 }

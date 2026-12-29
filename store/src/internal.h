@@ -18,11 +18,24 @@ int omx_panel_store__places(omx_panel_store_scope scope, char **base, char **sys
 /* The same rule for the writer: the system layer's path as root, the user layer's otherwise. */
 int omx_panel_store__writer_place(char **path, int *layer, omx_panel_store_error *err);
 
-/** Each key of the writer's layer, in (sha256, format, uri) order: `each` is called with the three.
+/** Each key of the writer's layer, in (sha256, format, uri) order: `each` is called with the three and with `edited`, 1
+ *  for an entry a person edited.
  *  PRE: a handle and a function to call.
  *  POST: 0 and it was called for every key; or a status, its reason in w and err. */
-int omx_panel_store__keys(omx_panel_store *w, void (*each)(const char *sha256, const char *format, const char *uri, void *ctx), void *ctx,
+int omx_panel_store__keys(omx_panel_store *w, void (*each)(const char *sha256, const char *format, const char *uri, int edited, void *ctx), void *ctx,
                           omx_panel_store_error *err);
+
+/** The entry an older version of this package stored for `k`'s file, under the plain SHA-256 of that same file, brought
+ *  under `k`: an entry a person edited takes the key `k` whole, in the place of one a machine derived under `k` (one
+ *  edited under `k` stays, and the older edit goes); one a machine derived is removed, to be derived again. `file_digest`
+ *  is asked for that plain digest only when the layer at `path` holds another key of `k`'s format and uri; it answers 0
+ *  and the 64 digits, or not 0 for a file it cannot read, and then nothing is changed. A layer not made yet holds nothing,
+ *  and is not made.
+ *  PRE: the layer's file and its number, a whole key and a function to ask.
+ *  POST: 0, and no entry of `k`'s format and uri is under the plain digest (when it is not `k`'s own); *carried is 1 when
+ *  an edited entry took the key, else 0; or a status, its reason in err, and the layer is as it was. */
+int omx_panel_store__carry(const char *path, int layer, const char *contract_dir, const omx_panel_store_key *k,
+                           int (*file_digest)(void *ctx, char hex_out[65]), void *ctx, int *carried, omx_panel_store_error *err);
 
 /** The base (docs/descriptions-store.md 6): `entries_json`, a JSON array of { sha256, format, uri, entry }, written in key
  *  order into a new file of layer 0 with `built_from`, page size 4096, VACUUMed, user_version last, renamed onto `out`

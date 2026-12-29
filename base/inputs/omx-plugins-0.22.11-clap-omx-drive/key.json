@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "008f7091a7326ce19c63de0507c7c3f35a10be7b5c720534bf7b1ad20454c6c9",
+    "66cda483e21cb0b24bb72398fc52da66c000c1553ba5b5d4db743848f764b34d",
+    "88069b21b5e044d2e65ce637c599386c28ed715a1e91db7a54cdc2e8d259f4ee"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.drive"
+}

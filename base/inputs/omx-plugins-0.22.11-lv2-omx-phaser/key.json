@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "0fb6b1966088738476de603f2c20413f1229f6f59d960b311c30784ef47cfc17",
+    "dea285afd2b2feec0b006e10950aa494062d198f3ff8dc1a0ae983e45a844a61",
+    "e63f3f9abf337e025cc6c06f2c2423a2484ff5f70b833461dd20456f7e0b64c5"
+  ],
+  "format": "lv2",
+  "uri": "urn:openmixer:phaser"
+}

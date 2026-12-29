@@ -3,8 +3,7 @@
   "render": {
     "c": [
       {
-        "header": "omx_plugin_face_ids.h",
-        "guard": "OMX_PLUGIN_FACE_IDS_H",
+        "header": "omx-plugins/face_ids.h",
         "project": "omx-plugins",
         "banner": [
           "Rendered from OMX_PLUGIN_FACE_IDS of contract/plugin-face.json: the ids a plugin face gives its own controls.",

@@ -9,6 +9,11 @@ omx-complement-sync \- give the inferred port groups to every LV2 plugin that la
 .RB [ --verbose ]
 .br
 .B omx-complement-sync
+.RB [ --dry-run ]
+.B --only
+.IR bundle ...
+.br
+.B omx-complement-sync
 .B --remove
 .RB [ --dry-run ]
 .br
@@ -40,7 +45,7 @@ A bundle whose marker file .omx-complement-sync names the same installed bundle,
 .PP
 A bundle of ours no longer wanted is removed, one line naming it and why: its installed bundle is gone (the package was removed) or no longer on the search list, changed into one that is refused or declares no plugin, or none of its plugins comes out grouped on the current rules. lilv then loads the installed bundle again. Only a directory named omx-complement-*.lv2 holding the marker is ever removed; a directory without the marker, of another name, or a symbolic link is left alone.
 .PP
-A bundle the restatement cannot carry is refused, named with its reason, and never fails the run: TTL the reader cannot parse, a version that is not an integer or is at lilv's ceiling, more than one version or binary for a plugin, a plugin declared in more than one installed bundle, a dynamic manifest, a data file outside the bundle, a generated group node whose IRI the bundle already states or that two of its plugins would share (group-iri-collision), two installed bundles whose complements would have the same name, both refused (out-name-collision).
+A bundle the restatement cannot carry is refused, named with its reason, and never fails the run: TTL the reader cannot parse, a version that is not an integer or is at lilv's ceiling, more than one version or binary for a plugin, a plugin declared in more than one installed bundle, a dynamic manifest, a data file outside the bundle, a generated group node whose IRI the bundle already states or that two of its plugins would share (group-iri-collision). Two installed bundles whose complements would have the same name each get one made from their path.
 .SH OPTIONS
 .TP
 .B --dry-run
@@ -51,6 +56,11 @@ write no bundle and remove every one of ours, whatever wrote it; lilv then loads
 .TP
 .B --verbose
 also print each plugin's verdict: grouped (with its groups), nothing to do or no confident grouping (with the reason)
+.TP
+.BI --only " bundle"
+the removal for that installed bundle alone; may be given more than once. A name (foo.lv2) is looked for in every folder of the search list, a path is taken as it is. No other bundle is touched. plugin-hostd starts the command with it for a plugin it has just met and is about to load, and would refuse the plugin in a replacing bundle written at that moment, so none is written.
+.B "omx-panel complement --only"
+writes one bundle by hand
 .TP
 .B --check
 change nothing and report: the LV2 search list and where it came from, whether MODGUI_DIR is on it, whether the LV2_PATH that the mod-host and mod-ui units run with holds MODGUI_DIR, and each bundle of ours that is stale (a sync removes it) or out of date (a sync writes it again); a bundle not written yet is named missing and is not stale

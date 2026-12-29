@@ -1,5 +1,7 @@
 {
-  "sha256": "015006de10272dfea1afec36ed07ac939838d6f8450d82cfb437e5fa2473b4c3",
+  "sha256": [
+    "4907766e5bcba5edb85d528d29f3d56a098ee0ae915ff37f6c4ab40ece5ecafa"
+  ],
   "format": "clap",
   "uri": "org.openmixer.chorus"
 }

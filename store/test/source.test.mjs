@@ -47,6 +47,18 @@ test('a CLAP descriptor: canonical JSON, object keys in byte order and no white 
   assert.notEqual(source('clap', join(d, 'c.json')).stdout.trim(), want);
 });
 
+test('a CLAP descriptor: the scanner that wrote it is no part of the source, every other word is, a `scan` deeper down too', (t) => {
+  const d = tmp(t);
+  const doc = (name, o) => { writeFileSync(join(d, name), JSON.stringify(o)); return source('clap', join(d, name)).stdout.trim(); };
+  const plain = { kind: 'effect', origin: 'scanned', plugin: { id: 'x' }, parameters: [{ id: 1 }] };
+  const want = createHash('sha256').update('{"kind":"effect","origin":"scanned","parameters":[{"id":1}],"plugin":{"id":"x"}}').digest('hex');
+  assert.equal(doc('none.json', plain), want);
+  assert.equal(doc('old.json', { scan: { scanner: 'omx-clap-scan', version: '0.42.3' }, ...plain }), want);
+  assert.equal(doc('new.json', { ...plain, scan: { scanner: 'omx-clap-scan', version: '0.45.0' } }), want);
+  assert.notEqual(doc('deeper.json', { ...plain, plugin: { id: 'x', scan: { version: '0.45.0' } } }), want);
+  assert.notEqual(doc('fixed.json', { ...plain, parameters: [{ id: 1 }, { id: 2 }], scan: { scanner: 'omx-clap-scan', version: '0.45.0' } }), want);
+});
+
 test('a format that is not lv2 or clap, a missing path and a file that is not JSON are refused', (t) => {
   const d = tmp(t);
   writeFileSync(join(d, 'x.json'), 'nope');

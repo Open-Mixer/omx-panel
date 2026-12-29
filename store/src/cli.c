@@ -6,7 +6,10 @@
 #include "internal.h"
 
 #include <cjson/cJSON.h>
+#include <omx-contract/check.h>
+#include <plugin-db/pin.h>
 
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,11 +19,14 @@
     "usage: omx-panel-db get --sha256 H --format F --uri U --source H [--rules N] --json\n" \
     "       omx-panel-db put --sha256 H --format F --uri U       (the entry as JSON on stdin)\n" \
     "       omx-panel-db remove --sha256 H --format F --uri U\n" \
-    "       omx-panel-db list                                    (the keys of the layer of the effective uid)\n" \
+    "       omx-panel-db list                                    (the keys of the layer of the effective uid, and which are edited)\n" \
     "       omx-panel-db build --out F --built-from C [--contract-dir D]   (the base, from [{sha256, format, uri, entry}] on stdin)\n" \
     "       omx-panel-db check\n" \
+    "       omx-panel-db digest FILE...                          (each file's key digest, plugin-db's elf-load/1; - for one that cannot be read)\n" \
+    "       omx-panel-db identify --format F --uri U --binary B --path P [--sha256 H] [--carry]\n" \
+    "                                                            (the key, the source and the rules a plugin is stored with now)\n" \
     "       omx-panel-db source --format lv2|clap --path P\n" \
-    "       omx-panel-db places --production user|system\n" \
+    "       omx-panel-db places [--production user|system]       (the layers' files as read now, or the installed ones)\n" \
     "       omx-panel-db rules                                   (OMX_PANEL_RULES_VERSION: the rules an entry is put with)\n" \
     "  places: [--scope user|system] [--base F] [--system F] [--user F] [--contract-dir D]\n" \
     "          (else OMX_PANEL_STORE_BASE, _SYSTEM, _USER, OMX_CONTRACT_PATH, then the installed places)\n" \
@@ -29,15 +35,21 @@
 static int usage(void) { fputs(USAGE, stderr); return 2; }
 
 typedef struct {
-    const char *sha256, *format, *uri, *source, *path, *scope, *base, *system, *user, *contract, *production, *out, *built_from;
-    int rules, json;
+    const char *sha256, *format, *uri, *source, *path, *scope, *base, *system, *user, *contract, *production, *out, *built_from, *binary;
+    int rules, json, carry;
 } opts_t;
 
+/** The words after the subcommand, into *o.
+ *  PRE: a command line with a subcommand, and a place for the answer.
+ *  POST: 0 and every word is in *o; or -1: a word the command does not know, or one without its value. */
 static int parse(int argc, char **argv, opts_t *o) {
+    OMXC_PRE(argc >= 2 && argv && o);
     memset(o, 0, sizeof *o);
-    for (int i = 2; i < argc; i++) {
+    int i = 2;
+    for (; i < argc; i++) {
         const char *a = argv[i];
         if (!strcmp(a, "--json")) { o->json = 1; continue; }
+        if (!strcmp(a, "--carry")) { o->carry = 1; continue; }
         if (i + 1 >= argc) return -1;
         const char *v = argv[++i];
         if (!strcmp(a, "--sha256")) o->sha256 = v;
@@ -45,6 +57,7 @@ static int parse(int argc, char **argv, opts_t *o) {
         else if (!strcmp(a, "--uri")) o->uri = v;
         else if (!strcmp(a, "--source")) o->source = v;
         else if (!strcmp(a, "--path")) o->path = v;
+        else if (!strcmp(a, "--binary")) o->binary = v;
         else if (!strcmp(a, "--scope")) o->scope = v;
         else if (!strcmp(a, "--base")) o->base = v;
         else if (!strcmp(a, "--system")) o->system = v;
@@ -56,6 +69,7 @@ static int parse(int argc, char **argv, opts_t *o) {
         else if (!strcmp(a, "--rules")) o->rules = atoi(v);
         else return -1;
     }
+    OMXC_POST(i == argc);
     return 0;
 }
 
@@ -130,9 +144,13 @@ static void print_entry(const omx_panel_store_entry *e) {
     cJSON_Delete(o);
 }
 
-static void print_key(const char *sha256, const char *format, const char *uri, void *ctx) {
+/** One line of `list`: the key, and whether a person edited its entry, a tab between two.
+ *  PRE: the three texts of the key.
+ *  POST: none: the line is on stdout. */
+static void print_key(const char *sha256, const char *format, const char *uri, int edited, void *ctx) {
+    OMXC_PRE(sha256 && format && uri);
     (void)ctx;
-    printf("%s\t%s\t%s\n", sha256, format, uri);
+    printf("%s\t%s\t%s\t%s\n", sha256, format, uri, edited ? "edited" : "derived");
 }
 static char *slurp_stdin(void) {
     size_t cap = 1 << 16, n = 0, r;
@@ -142,9 +160,120 @@ static char *slurp_stdin(void) {
     return b;
 }
 
-int main(int argc, char **argv) {
+/** The files of the layers, as JSON on stdout: with --production the installed ones of that scope, else the ones every
+ *  other command would read now (the flags, the variables, the installed places). A caller that watches the store for a
+ *  change asks here, so the rule stays in one place.
+ *  PRE: the options read.
+ *  POST: 0 with the object on stdout, 1 with a code on stderr, 2 on usage. */
+static int print_places(const opts_t *o) {
+    OMXC_PRE(o);
+    char *base = NULL, *system = NULL, *user = NULL;
+    const char *contract;
+    omx_panel_store_scope scope;
+    omx_panel_store_error err = { 0 };
+    int rc;
+    if (o->production) {
+        if (strcmp(o->production, "user") && strcmp(o->production, "system")) return usage();
+        scope = strcmp(o->production, "user") ? OMX_PANEL_STORE_SCOPE_SYSTEM : OMX_PANEL_STORE_SCOPE_USER;
+        rc = omx_panel_store__places(scope, &base, &system, &user, &err);
+        if (rc) return fail(rc, &err);
+    } else {
+        rc = resolve(o, 0, &base, &system, &user, &contract, &scope);
+        if (rc) return rc < 0 ? usage() : 1;
+    }
+    OMXC_POST(base && system);
+    cJSON *j = cJSON_CreateObject();
+    cJSON_AddStringToObject(j, "base", base);
+    cJSON_AddStringToObject(j, "system", system);
+    cJSON_AddItemToObject(j, "user", str_or_null(user));
+    char *t = cJSON_PrintUnformatted(j);
+    puts(t);
+    free(t); cJSON_Delete(j); free(base); free(system); free(user);
+    return 0;
+}
+
+/** A file's digest by one of plugin-db's functions of an open file (<plugin-db/pin.h>, the one owner of the calculation).
+ *  PRE: a path, and phd_pin_fd_digest or phd_pin_fd_digest_file.
+ *  POST: 0 and 64 digits; or -1 and an empty text: the file cannot be read, or says ELF and is not whole. */
+static int digest_of(const char *path, int (*digest)(int fd, char hex[PHD_SHA256_HEX_LEN + 1]), char hex[65]) {
+    OMXC_PRE(path && digest);
+    hex[0] = 0;
+    const int fd = open(path, O_RDONLY | O_CLOEXEC);
+    const int rc = fd < 0 ? -1 : digest(fd, hex);
+    if (fd >= 0) close(fd);
+    if (rc) hex[0] = 0;
+    OMXC_POST(strlen(hex) == (rc ? 0 : 64));
+    return rc;
+}
+
+/** The digest an entry was keyed by before the key became plugin-db's: the plain SHA-256 of the whole file.
+ *  PRE: `ctx` is the file's path.
+ *  POST: as digest_of. */
+static int plain_digest(void *ctx, char hex[65]) {
+    OMXC_PRE(ctx);
+    const int rc = digest_of(ctx, phd_pin_fd_digest_file, hex);
+    OMXC_POST(rc || hex[0]);
+    return rc;
+}
+
+/** The key digest of each file on stdout, one line a file in the order given, `-` for one that has none.
+ *  PRE: `files` holds `n` paths.
+ *  POST: 0 with `n` lines, 2 on usage: no file. */
+static int print_digests(int n, char **files) {
+    OMXC_PRE(n >= 0 && files);
+    if (n == 0) return usage();
+    for (int i = 0; i < n; i++) {
+        char hex[65];
+        puts(digest_of(files[i], phd_pin_fd_digest, hex) ? "-" : hex);
+    }
+    OMXC_POST(n > 0);
+    return 0;
+}
+
+/** What a plugin is stored under now, as JSON on stdout: `sha256`, the key digest of its binary (the one given, else
+ *  made), `source`, the hash of what its entry is derived from, and `rules`. With --carry, an entry an older version
+ *  stored for the same file in the layer of the effective uid is brought under that key first (omx_panel_store__carry),
+ *  and `carried` says whether a person's edit was.
+ *  PRE: the options read.
+ *  POST: 0 with the object on stdout, 1 with a code on stderr, 2 on usage. */
+static int identify(const opts_t *o) {
+    OMXC_PRE(o);
+    omx_panel_store_error err = { 0 };
+    char key[65], source[65];
+    int carried = 0, rc = 0;
+    if (!o->format || !o->uri || !o->binary || !o->path) return usage();
+    if (o->sha256) {
+        if (strlen(o->sha256) != 64 || strspn(o->sha256, "0123456789abcdef") != 64) return usage();
+        memcpy(key, o->sha256, 65);
+    } else if (digest_of(o->binary, phd_pin_fd_digest, key)) {
+        fprintf(stderr, "panel-store.unreadable %s: no key can be made of it: it cannot be read, or it is no whole binary\n", o->binary);
+        return 1;
+    }
+    if (omx_panel_store_source(o->format, o->path, source)) { fprintf(stderr, "panel-store.unreadable %s: no source can be made of it as %s\n", o->path, o->format); return 1; }
+    if (o->carry) {
+        char *base, *system, *user;
+        const char *contract;
+        omx_panel_store_scope scope;
+        rc = resolve(o, 1, &base, &system, &user, &contract, &scope);
+        if (rc) return rc < 0 ? usage() : 1;
+        const int root = geteuid() == 0;
+        const omx_panel_store_key k = { key, o->format, o->uri };
+        rc = omx_panel_store__carry(root ? system : user, root ? 1 : 2, contract, &k, plain_digest, (void *)o->binary, &carried, &err);
+        free(base); free(system); free(user);
+        if (rc) return fail(rc, &err);
+    }
+    OMXC_POST(strlen(key) == 64 && strlen(source) == 64);
+    printf("{\"sha256\":\"%s\",\"source\":\"%s\",\"rules\":%d,\"carried\":%s}\n", key, source, OMX_PANEL_RULES_VERSION, carried ? "true" : "false");
+    return 0;
+}
+
+/** One command: `argv[1]` with its flags.
+ *  PRE: none: a command that is not one, or a flag missing, is a usage error.
+ *  POST: none: the exit status, which main holds to its three values. */
+static int command(int argc, char **argv) {
     if (argc < 2) return usage();
     const char *cmd = argv[1];
+    if (!strcmp(cmd, "digest")) return print_digests(argc - 2, argv + 2);
     opts_t o;
     if (parse(argc, argv, &o)) return usage();
     omx_panel_store_error err = { 0 };
@@ -172,19 +301,8 @@ int main(int argc, char **argv) {
         free(in);
         return rc ? fail(rc, &err) : 0;
     }
-    if (!strcmp(cmd, "places")) {
-        if (!o.production || (strcmp(o.production, "user") && strcmp(o.production, "system"))) return usage();
-        char *b, *s, *u;
-        if (omx_panel_store__places(strcmp(o.production, "user") ? OMX_PANEL_STORE_SCOPE_SYSTEM : OMX_PANEL_STORE_SCOPE_USER, &b, &s, &u, &err)) return fail(1, &err);
-        cJSON *j = cJSON_CreateObject();
-        cJSON_AddStringToObject(j, "base", b);
-        cJSON_AddStringToObject(j, "system", s);
-        cJSON_AddItemToObject(j, "user", str_or_null(u));
-        char *t = cJSON_PrintUnformatted(j);
-        puts(t);
-        free(t); cJSON_Delete(j); free(b); free(s); free(u);
-        return 0;
-    }
+    if (!strcmp(cmd, "places")) return print_places(&o);
+    if (!strcmp(cmd, "identify")) return identify(&o);
     int writer = !strcmp(cmd, "put") || !strcmp(cmd, "remove") || !strcmp(cmd, "list");
     if (strcmp(cmd, "get") && strcmp(cmd, "check") && !writer) return usage();
     char *base, *system, *user;
@@ -239,4 +357,13 @@ int main(int argc, char **argv) {
     else { char *in = slurp_stdin(); rc = omx_panel_store_put(w, &key, in, &err); free(in); }
     omx_panel_store_close(w);
     return rc ? fail(rc, &err) : 0;
+}
+
+/** PRE: `argv` holds `argc` arguments.
+ *  POST: 0, 1 with a code on stderr, or 2 on usage. */
+int main(int argc, char **argv) {
+    OMXC_PRE(argc >= 0 && argv);
+    const int st = command(argc, argv);
+    OMXC_POST(st >= 0 && st <= 2);
+    return st;
 }

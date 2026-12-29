@@ -1,0 +1,457 @@
+{
+  "$schema": "https://openmixer.org/schema/omx-contract/v0/omx-contract.schema.json",
+  "origin": "authored",
+  "plugin": {
+    "id": "org.openmixer.delay-flanger",
+    "format": "clap",
+    "uri": "urn:openmixer:delay-flanger",
+    "name": "omx delay-flanger",
+    "vendor": "openmixer",
+    "version": "0.1.0",
+    "doc": "A stereo delay into a stereo flanger in one slot, the X32/M32 Delay + Flanger: the repeats free or in time with the host's tempo, then the flanger over the whole, each with its own mix and switch.",
+    "features": [
+      "audio-effect"
+    ]
+  },
+  "controls": [
+    {
+      "id": 0,
+      "symbol": "delayOn",
+      "name": "Delay",
+      "kind": "toggle",
+      "default": true,
+      "group": [
+        "Delay"
+      ],
+      "meaning": "enabled",
+      "automatable": true,
+      "source": {
+        "impl": "plugins/omx-delay-flanger/omx_delay_flanger_clap.c#clap_entry"
+      }
+    },
+    {
+      "id": 1,
+      "symbol": "delayTime",
+      "name": "Delay Time",
+      "kind": "travel",
+      "travel": {
+        "min": 0,
+        "max": 2000,
+        "step": 1,
+        "unit": "ms",
+        "default": 300,
+        "scale": "stepped"
+      },
+      "group": [
+        "Delay"
+      ],
+      "meaning": "delay",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/delay.json#FX_DELAY_TIME_RANGE",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "symbol": "delayFeedback",
+      "name": "Delay Feedback",
+      "kind": "travel",
+      "travel": {
+        "min": 0,
+        "max": 0.99,
+        "step": 0,
+        "unit": "none",
+        "default": 0.3,
+        "scale": "linear"
+      },
+      "group": [
+        "Delay"
+      ],
+      "meaning": "feedback",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/delay.json#FX_DELAY_FEEDBACK_RANGE",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "symbol": "delayTone",
+      "name": "Delay Tone",
+      "kind": "travel",
+      "travel": {
+        "min": 0,
+        "max": 1,
+        "step": 0,
+        "unit": "none",
+        "default": 0.3,
+        "scale": "linear"
+      },
+      "group": [
+        "Delay"
+      ],
+      "meaning": "tone",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/delay.json#DELAY_TONE_RANGE",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "symbol": "delayMix",
+      "name": "Delay Mix",
+      "kind": "travel",
+      "travel": {
+        "min": 0,
+        "max": 1,
+        "step": 0,
+        "unit": "none",
+        "default": 0.3,
+        "scale": "linear"
+      },
+      "group": [
+        "Delay"
+      ],
+      "meaning": "wetDryRatio",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/delay.json#DELAY_MIX_RANGE",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "symbol": "delayPingpong",
+      "name": "Ping-pong",
+      "kind": "toggle",
+      "default": false,
+      "group": [
+        "Delay"
+      ],
+      "meaning": "pingpong",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/delay.json#DELAY_PINGPONGS",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "symbol": "delaySync",
+      "name": "Sync",
+      "kind": "choice",
+      "ids": [
+        "0",
+        "1"
+      ],
+      "labels": [
+        "Free",
+        "Tempo"
+      ],
+      "values": [
+        0,
+        1
+      ],
+      "default": "0",
+      "group": [
+        "Tempo"
+      ],
+      "meaning": "sync",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/delay.json#DELAY_SYNCS",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "symbol": "delayDivision",
+      "name": "Division",
+      "kind": "choice",
+      "ids": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17"
+      ],
+      "labels": [
+        "1/1",
+        "1/1 dotted",
+        "1/1 triplet",
+        "1/2",
+        "1/2 dotted",
+        "1/2 triplet",
+        "1/4",
+        "1/4 dotted",
+        "1/4 triplet",
+        "1/8",
+        "1/8 dotted",
+        "1/8 triplet",
+        "1/16",
+        "1/16 dotted",
+        "1/16 triplet",
+        "1/32",
+        "1/32 dotted",
+        "1/32 triplet"
+      ],
+      "values": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "default": "6",
+      "group": [
+        "Tempo"
+      ],
+      "meaning": "division",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/delay.json#DELAY_DIVISIONS",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "symbol": "delayMode",
+      "name": "Mode",
+      "kind": "choice",
+      "ids": [
+        "0",
+        "1",
+        "2"
+      ],
+      "labels": [
+        "Digital",
+        "Tape",
+        "Analog"
+      ],
+      "values": [
+        0,
+        1,
+        2
+      ],
+      "default": "0",
+      "group": [
+        "Delay"
+      ],
+      "meaning": "model",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/delay.json#DELAY_MODES",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "symbol": "flangerOn",
+      "name": "Flanger",
+      "kind": "toggle",
+      "default": true,
+      "group": [
+        "Flanger"
+      ],
+      "meaning": "enabled",
+      "automatable": true,
+      "source": {
+        "impl": "plugins/omx-delay-flanger/omx_delay_flanger_clap.c#clap_entry"
+      }
+    },
+    {
+      "id": 10,
+      "symbol": "flangerRate",
+      "name": "Flanger Rate",
+      "kind": "travel",
+      "travel": {
+        "min": 0.05,
+        "max": 5,
+        "step": 0,
+        "unit": "Hz",
+        "default": 0.25,
+        "scale": "log"
+      },
+      "group": [
+        "Flanger"
+      ],
+      "meaning": "rate",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/flanger.json#FLANGER_RATE_RANGE",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "symbol": "flangerDepth",
+      "name": "Flanger Depth",
+      "kind": "travel",
+      "travel": {
+        "min": 0,
+        "max": 5,
+        "step": 0,
+        "unit": "ms",
+        "default": 2,
+        "scale": "linear"
+      },
+      "group": [
+        "Flanger"
+      ],
+      "meaning": "depth",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/flanger.json#FLANGER_DEPTH_RANGE",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "symbol": "flangerFeedback",
+      "name": "Flanger Feedback",
+      "kind": "travel",
+      "travel": {
+        "min": -0.95,
+        "max": 0.95,
+        "step": 0,
+        "unit": "none",
+        "default": 0.6,
+        "scale": "linear"
+      },
+      "group": [
+        "Flanger"
+      ],
+      "meaning": "feedback",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/flanger.json#FLANGER_FEEDBACK_RANGE",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "symbol": "flangerMix",
+      "name": "Flanger Mix",
+      "kind": "travel",
+      "travel": {
+        "min": 0,
+        "max": 100,
+        "step": 0,
+        "unit": "percent",
+        "default": 50,
+        "scale": "linear"
+      },
+      "group": [
+        "Flanger"
+      ],
+      "meaning": "wetDryRatio",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/flanger.json#FLANGER_MIX_RANGE",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    }
+  ],
+  "ports": [
+    {
+      "id": 0,
+      "name": "in",
+      "kind": "audio",
+      "direction": "in",
+      "role": "main",
+      "channels": 2,
+      "layout": "stereo"
+    },
+    {
+      "id": 0,
+      "name": "out",
+      "kind": "audio",
+      "direction": "out",
+      "role": "main",
+      "channels": 2,
+      "layout": "stereo"
+    }
+  ],
+  "needs": {
+    "tempo": true,
+    "extensions": {
+      "optional": [
+        "urid:map",
+        "lv2:hardRTCapable"
+      ]
+    }
+  },
+  "latency": {
+    "reports": true
+  },
+  "integrity": {
+    "version": "0.1.0",
+    "commit": "2edef52fe4b608e83cd5ebb9ab63d980ff02a386"
+  },
+  "extensions": {
+    "clap": {
+      "clap_plugin_descriptor.features": "CLAP_PLUGIN_FEATURE_STEREO"
+    },
+    "lv2": {
+      "rdf:type": [
+        "lv2:Plugin",
+        "lv2:DelayPlugin"
+      ]
+    }
+  },
+  "source": {
+    "impl": "plugins/omx-delay-flanger/omx_delay_flanger_clap.c#clap_entry"
+  }
+}

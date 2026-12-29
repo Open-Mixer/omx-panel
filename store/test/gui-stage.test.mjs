@@ -3,8 +3,9 @@
 /*
  * gui-stage.test.mjs — `omx-panel gui-stage --set <file> --descriptors <dir> --package <name> --out <dir>` (docs/descriptions-store.md
  * 6, owner decision 2026-11-19): the generated GUI files of a KNOWN plugin set are staged, KEY-GATED, for a host to activate.
- * Per plugin of the set (one installed bundle path per line) it writes <out>/<package>/<sha256 of the binary>/modgui/ and one
- * <out>/<package>/keys.json naming, per plugin, the binary's sha256, its format and uri and the hash of every staged file.
+ * Per plugin of the set (one installed bundle path per line) it writes <out>/<package>/<digest of the binary>/modgui/ and one
+ * <out>/<package>/keys.json naming, per plugin, the binary's digest (`sha256`, the store's key: omx-panel-db digest; for a
+ * file that is no ELF, as here, all its bytes: plugin-key.test.mjs holds an ELF one), its format and uri and the hash of every staged file.
  * The bytes are deterministic: two builds give the same tree. A path of the set that is no installed bundle is a named error.
  * Held by value, each rule with an arm that breaks its input and reads the result change.
  */
@@ -14,11 +15,10 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { delimiter, dirname, join, relative } from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { CMD, ROOT } from './helpers.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PANEL = join(ROOT, 'dist/bin/omx-panel.mjs');
 const example = (name) => createRequire(import.meta.url).resolve(`@openmixer/omx-contract/examples/descriptors/${name}`);
 const sha = (b) => createHash('sha256').update(b).digest('hex');
@@ -60,7 +60,7 @@ function rig(binary = Buffer.from('fake plugin binary one')) {
   descriptor(r.desc, 'urn:test:gain', 'Test Gain');
   r.set = join(dir, 'set.txt');
   writeFileSync(r.set, `# the known set\n${r.bundle}\n\n`);
-  r.stage = (out, extra = []) => spawnSync(process.execPath, [PANEL, 'gui-stage', '--set', r.set, '--descriptors', r.desc, '--package', 'testpkg', '--out', out, ...extra], { encoding: 'utf8' });
+  r.stage = (out, extra = []) => spawnSync(process.execPath, [PANEL, 'gui-stage', '--set', r.set, '--descriptors', r.desc, '--package', 'testpkg', '--out', out, ...extra], { encoding: 'utf8', env: { ...process.env, PATH: `${dirname(CMD)}${delimiter}${process.env.PATH}` } });
   return r;
 }
 
@@ -133,6 +133,16 @@ test('a path of the set that is no installed bundle is a named error and stages 
   const run = r.stage(out);
   assert.notEqual(run.status, 0);
   assert.match(run.stderr, /nowhere\.lv2/);
+  assert.equal(existsSync(join(out, 'testpkg')), false, 'nothing is staged when the set is refused');
+});
+
+test('a binary no key can be made of is a named error and stages nothing', () => {
+  const r = rig();
+  writeFileSync(join(r.bundle, 'testgain.so'), '\x7fELF and no more');
+  const out = join(r.dir, 'out');
+  const run = r.stage(out);
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /testgain\.so cannot be read, or is no whole binary/);
   assert.equal(existsSync(join(out, 'testpkg')), false, 'nothing is staged when the set is refused');
 });
 

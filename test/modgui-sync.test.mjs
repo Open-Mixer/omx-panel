@@ -3,11 +3,11 @@
 // omx-modgui-sync over a real lilv world: a tiny LV2 bundle, a scanned descriptor in DESCRIPTOR_DIRS, the installed
 // omx-panel. A plugin gets a bundle (its brand the plugin name when the descriptor states no vendor), a second run finds
 // it fresh, a plugin with nothing to draw is counted and fails nothing, a bundle that is not ours is left alone, and one
-// of ours goes with its plugin.
+// of ours goes with its plugin; with --only, one bundle's plugins are done and nothing else is.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
@@ -58,11 +58,11 @@ function rig() {
   const r = { dir, lv2: join(dir, 'lv2'), out: join(dir, 'modgui'), state: join(dir, 'state'), desc: join(dir, 'desc'), bin: join(dir, 'bin') };
   for (const d of [r.lv2, r.out, r.desc, r.bin]) mkdirSync(d, { recursive: true });
   symlinkSync(join(ROOT, 'dist/bin/omx-panel.mjs'), join(r.bin, 'omx-panel'));
-  // wrap: a command the sync runs under (its arguments, then the sync's path and its own)
-  r.run = (args = ['--no-scan'], lv2path = `${r.lv2}:${r.out}`, extra = {}, wrap = []) => {
+  // wrap: a command the sync runs under (its arguments, then the sync's path, or the name it is started by, and its own)
+  r.run = (args = ['--no-scan'], lv2path = `${r.lv2}:${r.out}`, extra = {}, wrap = [], sync = SYNC) => {
     const env = { ...process.env, PATH: `${r.bin}:${process.env.PATH}`, LV2_PATH: lv2path, MODGUI_DIR: r.out, STATE_DIR: r.state, DESCRIPTOR_DIRS: r.desc, ...extra };
     if (lv2path === null) delete env.LV2_PATH; // null: the variable is not set
-    return wrap.length ? spawnSync(wrap[0], [...wrap.slice(1), SYNC, ...args], { encoding: 'utf8', env })
+    return wrap.length ? spawnSync(wrap[0], [...wrap.slice(1), sync, ...args], { encoding: 'utf8', env })
       : spawnSync(SYNC, args, { encoding: 'utf8', env });
   };
   r.bundles = () => readdirSync(r.out).filter((n) => n.endsWith('.lv2'));
@@ -88,6 +88,26 @@ test('a plugin that ships no MOD GUI gets a bundle, its brand the plugin name wh
   const again = r.run();
   assert.equal(again.status, 0, again.stderr);
   assert.match(again.stdout, /0 written, 1 up to date/);
+});
+
+test('a bundle is fresh by the content of its descriptor: the same bytes written again draw nothing, other bytes do', { skip }, () => {
+  const r = gainRig();
+  assert.match(r.run().stdout, /1 written, 0 up to date/);
+  const file = join(r.desc, readdirSync(r.desc)[0]);
+  const bytes = readFileSync(file);
+  const at = (when, content) => { writeFileSync(file, content); utimesSync(file, when, when); };
+  at(new Date(Date.now() + 60000), bytes);
+  assert.match(r.run().stdout, /0 written, 1 up to date/, 'a scan that wrote the same descriptor again, newer than the bundle');
+  // older than the bundle, as a package's file is, and another descriptor all the same
+  at(new Date(0), JSON.stringify({ ...JSON.parse(bytes), origin: 'declared' }));
+  assert.match(r.run().stdout, /1 written, 0 up to date/, 'other content is drawn, whatever its date');
+
+  // a bundle written before the marker named the content: kept when it is newer than its descriptor, and named now
+  const marker = join(r.out, r.bundles()[0], '.omx-modgui-sync');
+  const lines = readFileSync(marker, 'utf8');
+  writeFileSync(marker, lines.split('\n').slice(0, 2).join('\n') + '\n');
+  assert.match(r.run().stdout, /0 written, 1 up to date/);
+  assert.equal(readFileSync(marker, 'utf8'), lines, 'the marker names the content');
 });
 
 test('a plugin with nothing to draw is counted and fails nothing: exit 0, no bundle', { skip }, () => {
@@ -155,6 +175,121 @@ test('a bundle without our marker is left alone, and one of ours goes with its p
   const gone = r.run();
   assert.match(gone.stdout, /removed .*: urn:test:gain ships its own MOD GUI now or is gone/);
   assert.deepEqual(r.bundles(), []);
+});
+
+/** The GUI bundles of ours in a rig's folder: each one's name by its plugin. */
+const oursBy = (r) => Object.fromEntries(r.bundles().filter((n) => existsSync(join(r.out, n, '.omx-modgui-sync')))
+  .map((n) => [readFileSync(join(r.out, n, '.omx-modgui-sync'), 'utf8').split('\n')[0], n]));
+
+test('--only <bundle>, as plugin-hostd starts it for a plugin it has just met: its plugins are done, and no other is read, drawn or removed', { skip }, () => {
+  const r = gainRig();
+  bundle(r.lv2, 'other', 'urn:test:other', 'Other');
+  bundle(r.lv2, 'gone', 'urn:test:gone', 'Gone');
+  for (const n of ['other', 'gone']) writeFileSync(join(r.desc, `${n}.json`), readFileSync(join(r.desc, 'testgain.json'), 'utf8').replaceAll('urn:test:gain', `urn:test:${n}`));
+  symlinkSync(SYNC, join(r.bin, 'omx-modgui-sync'));
+  // plugin-hostd's words (src/descriptions.c ask_plan): the script by its name, --only, the bundle's folder name
+  const asHostd = (name) => r.run(['--only', name], undefined, {}, ['env', '-C', '/', 'timeout', '60'], 'omx-modgui-sync');
+  assert.equal(r.run(['--no-scan', '--only', 'gone.lv2']).status, 0);
+  assert.deepEqual(Object.keys(oursBy(r)), ['urn:test:gone']);
+  rmSync(join(r.lv2, 'gone.lv2'), { recursive: true });
+
+  // the other bundle's data file is a pipe nobody writes to: a run that opens it never ends
+  const file = join(r.lv2, 'other.lv2', 'other.ttl');
+  const text = readFileSync(file);
+  rmSync(file);
+  assert.equal(spawnSync('mkfifo', [file]).status, 0);
+  // and a manifest lilv complains of: only a run that loads that bundle says so
+  mkdirSync(join(r.lv2, 'torn.lv2'));
+  writeFileSync(join(r.lv2, 'torn.lv2', 'manifest.ttl'), 'no turtle\n');
+  const one = asHostd('testgain.lv2');
+  assert.equal(one.status, 0, one.stdout + one.stderr);
+  assert.doesNotMatch(one.stderr, /torn\.lv2/);
+  assert.match(one.stdout, /1 written, 0 up to date, 0 ship their own, .* 0 removed, 0 could not be drawn/);
+  assert.deepEqual(Object.keys(oursBy(r)).sort(), ['urn:test:gain', 'urn:test:gone'], 'the GUI of a plugin that is gone waits for a run over all of them');
+  assert.match(asHostd('testgain.lv2').stdout, /0 written, 1 up to date/);
+  assert.ok(!existsSync(join(r.state, 'view')), 'the folder a pass beside it reads is not touched');
+
+  rmSync(file);
+  writeFileSync(file, text);
+  const all = r.run();
+  assert.match(all.stdout, /1 written, 1 up to date, 0 ship their own, .* 1 removed/, 'a run over all of them finds it done');
+  assert.match(all.stderr, /torn\.lv2/);
+  assert.deepEqual(Object.keys(oursBy(r)).sort(), ['urn:test:gain', 'urn:test:other']);
+
+  // the plugin ships a GUI of its own now: ours goes, in the run for its bundle
+  writeFileSync(join(r.lv2, 'testgain.lv2', 'manifest.ttl'), `${readFileSync(join(r.lv2, 'testgain.lv2', 'manifest.ttl'), 'utf8')}
+<urn:test:gain> <http://moddevices.com/ns/modgui#gui> [ ] .
+`);
+  assert.match(asHostd('testgain.lv2').stdout, /removed .*testgain\.lv2: urn:test:gain ships its own MOD GUI now or is gone/);
+  assert.deepEqual(Object.keys(oursBy(r)), ['urn:test:other']);
+
+  const none = asHostd('nowhere.lv2');
+  assert.equal(none.status, 0, none.stderr);
+  assert.match(none.stderr, /^omx-modgui-sync: no bundle nowhere\.lv2 on the LV2 search list$/m);
+  assert.match(none.stdout, /0 written, 0 up to date, .* 0 removed/);
+});
+
+test('--only gives a plugin what a run over all the bundles gives it, where another bundle has a say in it', { skip }, () => {
+  const world = () => {
+    const r = rig();
+    // one name for two plugins: the second by its URI gets another one
+    const uris = { 'a+b': 'urn:test:a:gain', a_b: 'urn:test:b:gain', replaced: 'urn:test:replaced', bare: 'urn:test:bare',
+      // the same, and the first one's manifest does not name the second: only the folder's name tells
+      'lim-so_ft': 'urn:test:a:lim', lim: 'urn:test:c:so+ft', half: 'urn:test:a:y_z', 'half-y+z': 'urn:test:c:y+z' };
+    for (const [name, uri] of Object.entries(uris)) {
+      bundle(r.lv2, name, uri, name);
+      descriptor(r.desc, `${name}.json`, uri, 'scanned-lv2-compressor.json', (d) => { d.controls = d.controls.filter((c) => c.id === 'makeup'); });
+    }
+    // a newer bundle of the same plugin, as omx-complement-sync writes it: lilv loads that one
+    bundle(r.out, 'newer', uris.replaced, 'replaced');
+    const manifest = join(r.out, 'newer.lv2', 'manifest.ttl');
+    writeFileSync(manifest, `${readFileSync(manifest, 'utf8')}<${uris.replaced}> lv2:minorVersion 0 ; lv2:microVersion 1 .\n`);
+    // a bundle that only adds a GUI, the URI written with a prefix
+    mkdirSync(join(r.lv2, 'faces.lv2'));
+    writeFileSync(join(r.lv2, 'faces.lv2', 'manifest.ttl'), '@prefix t: <urn:test:> .\nt:bare <http://moddevices.com/ns/modgui#gui> [ ] .\n');
+    return r;
+  };
+  const all = world();
+  assert.match(all.run().stdout, /7 written, 0 up to date, 1 ship their own/);
+  const want = oursBy(all);
+  assert.match(want['urn:test:b:gain'], /^omx-modgui-a_b-gain-[0-9a-f]{8}\.lv2$/);
+  assert.match(want['urn:test:c:so+ft'], /^omx-modgui-lim-so_ft-[0-9a-f]{8}\.lv2$/);
+  assert.match(want['urn:test:c:y+z'], /^omx-modgui-half-y_z-[0-9a-f]{8}\.lv2$/);
+  assert.equal(want['urn:test:replaced'], 'omx-modgui-newer-replaced.lv2');
+
+  const r = world();
+  assert.match(r.run(['--no-scan', '--only', 'a_b.lv2']).stdout, /1 written, 0 up to date, 0 ship their own/);
+  assert.deepEqual(oursBy(r), { 'urn:test:b:gain': want['urn:test:b:gain'] });
+  assert.match(r.run(['--no-scan', '--only', join(r.lv2, 'bare.lv2')]).stdout, /0 written, 0 up to date, 1 ship their own/, 'by its path');
+  assert.match(r.run(['--no-scan', '--only', 'a+b.lv2', '--only', 'replaced.lv2']).stdout, /2 written, 0 up to date, 0 ship their own/, 'two at once');
+  for (const only of ['lim', 'half-y+z', 'lim-so_ft', 'half']) assert.match(r.run(['--no-scan', '--only', `${only}.lv2`]).stdout, /1 written, 0 up to date, 0 ship their own/, only);
+  assert.deepEqual(oursBy(r), want);
+  assert.match(r.run().stdout, /0 written, 7 up to date/);
+});
+
+test('--only without a bundle, or with --check, is a usage error', () => {
+  const r = rig();
+  for (const args of [['--only'], ['--only', ''], ['--check', '--only', 'x.lv2'], ['--only', 'x.lv2', '--check']]) {
+    const u = r.run(args);
+    assert.equal(u.status, 2, args.join(' '));
+    assert.match(u.stderr, /^Usage: omx-modgui-sync .*\[--only <bundle>\]/);
+  }
+});
+
+test('a GUI that another run writes in the same moment is left whole, never written into', { skip }, () => {
+  const r = gainRig();
+  // the other run is as quick as can be: its bundle is there when ours is moved
+  writeFileSync(join(r.bin, 'mv'), `#!/bin/sh
+for to; do :; done
+mkdir -p "$to" && echo theirs > "$to/theirs"
+exec '${spawnSync('sh', ['-c', 'command -v mv'], { encoding: 'utf8' }).stdout.trim()}' "$@"
+`);
+  chmodSync(join(r.bin, 'mv'), 0o755);
+  const run = r.run();
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /written by another run at the same time/);
+  assert.match(run.stdout, /0 written, .* 1 could not be drawn/);
+  assert.deepEqual(readdirSync(join(r.out, r.bundles()[0])), ['theirs']);
 });
 
 test('a bundle directory off LV2_PATH is noted, not refused', { skip }, () => {

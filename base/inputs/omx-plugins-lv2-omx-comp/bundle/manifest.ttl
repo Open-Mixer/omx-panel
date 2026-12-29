@@ -30,6 +30,11 @@
     lv2:appliesTo <urn:openmixer:comp> ;
     rdfs:seeAlso <presets.ttl> .
 
+<urn:openmixer:comp#preset-fair>
+    a pset:Preset ;
+    lv2:appliesTo <urn:openmixer:comp> ;
+    rdfs:seeAlso <presets.ttl> .
+
 <urn:openmixer:comp#preset-fet-20>
     a pset:Preset ;
     lv2:appliesTo <urn:openmixer:comp> ;
@@ -66,6 +71,16 @@
     rdfs:seeAlso <presets.ttl> .
 
 <urn:openmixer:comp#preset-mustard-d>
+    a pset:Preset ;
+    lv2:appliesTo <urn:openmixer:comp> ;
+    rdfs:seeAlso <presets.ttl> .
+
+<urn:openmixer:comp#preset-opto-limit>
+    a pset:Preset ;
+    lv2:appliesTo <urn:openmixer:comp> ;
+    rdfs:seeAlso <presets.ttl> .
+
+<urn:openmixer:comp#preset-opto>
     a pset:Preset ;
     lv2:appliesTo <urn:openmixer:comp> ;
     rdfs:seeAlso <presets.ttl> .

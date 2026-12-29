@@ -4,6 +4,46 @@
 
 ## Unreleased
 
+- 0.22.0: a CLAP plugin whose id holds a `#` (Cardinal's `studio.kx.distrho.cardinal#fx`) no longer ends the pass. The identity
+  codec cannot write an address for it, which threw out of `omx-panel-sync` and left every description unstored (exit 1 on each
+  pass). That plugin is skipped, named with the codec's reason and counted as "skipped with an id that has no address"; the
+  others are stored and the pass exits 0.
+- 0.22.0: a drag counts from the point where the hand crossed the 10 px, not from the first place heard past them. A surface
+  hears a pointer now and then, a browser once in a frame, so a quick hand lost far more than the 10 px: 64 px heard in one
+  move left the value where it was, and a finger that went 52 px down and came back to 16 px moved it 36 px up. The way
+  between two heard places is taken as straight. The JavaScript and the C reference both; the painted bars and the pinch
+  take the finger's place as it is and are the same. The expected values of the five drags in
+  `gestures/scripts.json` are worked again.
+- 0.22.0: the JavaScript gesture reference no longer throws when one finger of a pinch is lifted and the other still moves.
+  The finger left over changes nothing, as in the C reference.
+- 0.22.0: the source of a CLAP plugin's entry leaves out the descriptor's word `scan`, the scanner that wrote the file. A
+  newer scanner that reads the plugin alike makes no entry out of date, a person's edit included; one that reads it
+  otherwise changes another word, and that does. A descriptor without the word keeps the source it has.
+- 0.22.0: the descriptions store reads the contract once in a process (#65). An opening reads a contract file and compares a
+  store file's words only when that file changed since the process last read it; before, every opening read both domains
+  with their six catalogs for each store file, and plugin-hostd opens the store at every plugin it adds. A layer written, a
+  package updated and an unknown word are found at the next opening, as before. The library's calls are the same.
+- 0.22.0: a plugin's key is the one plugin-hostd and the qualification store use (#64): plugin-db's digest of a binary, made
+  by its own function in the store's command, never the file's plain SHA-256. Before, no host found a description omx-panel
+  had stored or shipped. The base is made again with it: omx-plugins 0.24.0, and 0.22.11, which the qualification base for
+  arm64 was measured with, in its Fedora and Debian builds. An entry stored under the plain digest is brought under the
+  key by the next pass: a description a person edited is moved with its values, one a machine made is made again. The pass
+  no longer removes an edited description whose plugin is gone. New: `omx-panel-db digest` and `identify`, a fourth column
+  in `omx-panel-db list` (`edited` or `derived`), `omx-panel base-inputs --build <dir>`. The build needs plugin-db's
+  development package.
+- 0.22.0: `omx-complement-sync` and `omx-modgui-sync` take `--only <bundle>` (#63), the word plugin-hostd starts them with
+  for a plugin it has just met; before, both ended with a usage error and the work was left to the next whole pass.
+  `omx-modgui-sync` does the work for that bundle alone. `omx-complement-sync` writes no replacing bundle then, as the pass
+  writes none (0.21.3 below, #76), and removes ours for that bundle: a write there would take the plugin from the
+  plugin-hostd that has just met it. `omx-panel complement --only` writes one, and takes a bundle's name too, not its path
+  alone; no other bundle is written or removed, and no other bundle's data files are read.
+- 0.22.0: `omx-panel-sync` does nothing when nothing changed (#62). It keeps a record of what its last pass read and compares
+  the files' stamps first; before, every pass read every plugin again and started three programs of the store for each. Over
+  ten plugins the second pass starts 6 programs in place of 93 and takes 0.24 s of processor time in place of 2.18 s. The
+  first pass after this version is a whole one. Its counts now say `described` (derived and written by this pass) and
+  `up to date` (held by a layer) apart. `omx-modgui-sync` compares a descriptor's content, not its time, so a scan that
+  writes the same descriptors again draws nothing anew. `omx-panel-db places` needs no `--production`: without it, it names
+  the files every other command would read.
 - 0.21.3: plugin-hostd loads every plugin again that `omx-panel-sync` had taken from it (#75). The pass wrote bundles that
   replace an installed one, to carry the inferred port groups, and plugin-hostd refused every plugin in them with -509: 403
   of 736 on a PC. Two changes:

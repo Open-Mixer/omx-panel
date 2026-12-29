@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "2e30165a5cb9c1fbaaf5124d6260152c219ed298ed84a7e6a77786e3e2f99482",
+    "5251c7729aac58845d5e249052abdaede93373949e686eb85adfcabeeb4fc1b4",
+    "f64514aeedb8b4c2e7757af39bdf5efd4b5fd4e8f7f43f1379fc7f8a744503ef"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.transient"
+}

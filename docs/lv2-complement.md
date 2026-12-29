@@ -9,8 +9,17 @@ the programs that read plugins through lilv, the Zynthian touchscreen's jalv fir
 
 ```
 omx-panel complement --out <dir> [--lv2-path <a:b:...>] [--state <dir>] [--only <bundle.lv2>]... [--remove] [--dry-run | --check] [--verbose]
-omx-complement-sync [--dry-run] [--verbose] | --remove [--dry-run] | --check
+omx-complement-sync [--dry-run] [--verbose] | [--dry-run] --only <bundle.lv2>... | --remove [--dry-run] | --check
 ```
+
+`omx-panel complement --only` is one bundle's run. A name is looked for in every folder of the search list, a path is taken
+as it is. Of the other bundles it lists the folders, and searches each `manifest.ttl` for the last word of the named
+bundle's plugin URIs, as text: only one that has it can declare the same plugin, which is refused as in a run over all of
+them, and only that one is parsed. What it leaves for the bundle named is what a run over all of them leaves.
+
+`omx-complement-sync --only` writes none. `plugin-hostd` starts `omx-complement-sync --only foo.lv2` (then
+`omx-modgui-sync` with the same words) for a plugin it has just met and is about to load, and would refuse it in a
+replacing bundle written at that moment. So it removes ours for that bundle, if there is one, and ends well.
 
 ## Why a replacing bundle
 

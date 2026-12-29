@@ -7,8 +7,8 @@
     "uri": "urn:openmixer:dyneq",
     "name": "omx dyneq",
     "vendor": "openmixer",
-    "version": "0.21.0",
-    "doc": "A six-band dynamic EQ: each band is an EQ bell or shelf whose gain also moves with the level of its own band, cutting above a threshold (down) or lifting below it (up), held to a range, so a harsh or boomy band is tamed only while it is too loud.",
+    "version": "0.22.7",
+    "doc": "A six-band dynamic EQ: each band is an EQ peaking band or shelf whose gain also moves with the level of its own band, cutting above a threshold (down) or lifting below it (up), held to a range, so a harsh or boomy band is tamed only while it is too loud.",
     "features": [
       "audio-effect"
     ]
@@ -28,7 +28,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_BAND_ONS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -46,7 +46,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_BAND_ONS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -64,7 +64,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_BAND_ONS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -82,7 +82,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_BAND_ONS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -100,7 +100,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_BAND_ONS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -118,7 +118,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_BAND_ONS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -133,7 +133,7 @@
         "2"
       ],
       "labels": [
-        "Bell",
+        "Peaking",
         "Low Shelf",
         "High Shelf"
       ],
@@ -151,7 +151,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_BAND_TYPES",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -166,7 +166,7 @@
         "2"
       ],
       "labels": [
-        "Bell",
+        "Peaking",
         "Low Shelf",
         "High Shelf"
       ],
@@ -184,7 +184,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_BAND_TYPES",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -199,7 +199,7 @@
         "2"
       ],
       "labels": [
-        "Bell",
+        "Peaking",
         "Low Shelf",
         "High Shelf"
       ],
@@ -217,7 +217,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_BAND_TYPES",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -232,7 +232,7 @@
         "2"
       ],
       "labels": [
-        "Bell",
+        "Peaking",
         "Low Shelf",
         "High Shelf"
       ],
@@ -250,7 +250,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_BAND_TYPES",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -265,7 +265,7 @@
         "2"
       ],
       "labels": [
-        "Bell",
+        "Peaking",
         "Low Shelf",
         "High Shelf"
       ],
@@ -283,7 +283,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_BAND_TYPES",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -298,7 +298,7 @@
         "2"
       ],
       "labels": [
-        "Bell",
+        "Peaking",
         "Low Shelf",
         "High Shelf"
       ],
@@ -316,7 +316,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_BAND_TYPES",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -341,7 +341,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_FREQ_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -366,7 +366,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_FREQ_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -391,7 +391,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_FREQ_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -416,7 +416,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_FREQ_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -441,7 +441,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_FREQ_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -466,7 +466,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_FREQ_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -491,7 +491,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_GAIN_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -516,7 +516,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_GAIN_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -541,7 +541,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_GAIN_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -566,7 +566,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_GAIN_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -591,7 +591,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_GAIN_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -616,7 +616,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_GAIN_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -641,7 +641,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_Q_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -666,7 +666,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_Q_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -691,7 +691,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_Q_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -716,7 +716,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_Q_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -741,7 +741,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_Q_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -766,7 +766,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_Q_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -799,7 +799,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_DYN_MODES",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -832,7 +832,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_DYN_MODES",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -865,7 +865,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_DYN_MODES",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -898,7 +898,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_DYN_MODES",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -931,7 +931,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_DYN_MODES",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -964,7 +964,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_DYN_MODES",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -989,7 +989,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_THRESHOLD_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1014,7 +1014,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_THRESHOLD_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1039,7 +1039,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_THRESHOLD_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1064,7 +1064,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_THRESHOLD_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1089,7 +1089,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_THRESHOLD_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1114,7 +1114,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_THRESHOLD_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1139,7 +1139,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_RATIO_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1164,7 +1164,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_RATIO_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1189,7 +1189,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_RATIO_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1214,7 +1214,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_RATIO_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1239,7 +1239,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_RATIO_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1264,7 +1264,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_RATIO_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1289,7 +1289,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_RANGE_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1314,7 +1314,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_RANGE_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1339,7 +1339,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_RANGE_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1364,7 +1364,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_RANGE_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1389,7 +1389,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_RANGE_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1414,7 +1414,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_RANGE_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1439,7 +1439,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_ATTACK_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1464,7 +1464,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_ATTACK_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1489,7 +1489,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_ATTACK_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1514,7 +1514,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_ATTACK_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1539,7 +1539,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_ATTACK_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1564,7 +1564,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_ATTACK_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1589,7 +1589,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_RELEASE_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1614,7 +1614,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_RELEASE_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1639,7 +1639,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_RELEASE_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1664,7 +1664,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_RELEASE_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1689,7 +1689,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_RELEASE_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1714,7 +1714,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_RELEASE_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1732,7 +1732,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_LISTENS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1750,7 +1750,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_LISTENS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1768,7 +1768,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_LISTENS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1786,7 +1786,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_LISTENS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1804,7 +1804,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_LISTENS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1822,7 +1822,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_LISTENS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1847,7 +1847,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#DYNEQ_MIX_PCT_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     }
@@ -1899,7 +1899,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#readouts[band1GainDb]",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1919,7 +1919,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#readouts[band2GainDb]",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1939,7 +1939,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#readouts[band3GainDb]",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1959,7 +1959,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#readouts[band4GainDb]",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1979,7 +1979,7 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#readouts[band5GainDb]",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -1999,11 +1999,15 @@
       "source": {
         "from": {
           "link": "data/kernels/dyneq.json#readouts[band6GainDb]",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     }
   ],
+  "integrity": {
+    "version": "0.22.7",
+    "commit": "2edef52fe4b608e83cd5ebb9ab63d980ff02a386"
+  },
   "extensions": {
     "clap": {
       "clap_plugin_descriptor.features": [

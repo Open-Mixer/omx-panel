@@ -23,16 +23,19 @@ const knob = { widget: 'knob', min: 0, max: 100, def: 50, value: 20, travelPx: 2
 /** One case of `n` wheel notches 700 ms apart, each its own gesture, alternating up and down so the value stays inside the travel. */
 const wheels = (n) => [{ settings: '{}', control: JSON.stringify(knob), events: JSON.stringify(Array.from({ length: n }, (_x, i) => ({ t: 700 * i, type: 'wheel', n: i % 2 ? -1 : 1 }))) }];
 
-/** The fastest of `runs` runs of the driver over `file`, in seconds, and the last answer. */
-function timed(file, runs) {
-  let best = Infinity;
-  let answer;
+/** The fastest of `runs` runs of the driver over each of `files`, in seconds, and the last answer of each. The files take turns,
+ * so a box that is busy for a while slows them all and not one of them. */
+function timed(files, runs) {
+  const best = files.map(() => ({ seconds: Infinity, answer: null }));
   for (let r = 0; r < runs; r++) {
-    const t0 = process.hrtime.bigint();
-    answer = execFileSync(DRIVER, [DECLARATION, file], { encoding: 'utf8', maxBuffer: 1 << 28 });
-    best = Math.min(best, Number(process.hrtime.bigint() - t0) / 1e9);
+    files.forEach((file, i) => {
+      const t0 = process.hrtime.bigint();
+      const answer = execFileSync(DRIVER, [DECLARATION, file], { encoding: 'utf8', maxBuffer: 1 << 28 });
+      best[i].seconds = Math.min(best[i].seconds, Number(process.hrtime.bigint() - t0) / 1e9);
+      best[i].answer = answer;
+    });
   }
-  return { seconds: best, answer: JSON.parse(answer)[0] };
+  return best.map((b) => ({ seconds: b.seconds, answer: JSON.parse(b.answer)[0] }));
 }
 
 test(`omx_gesture_run: ${LONG} events cost at most ${BOUND} times ${SHORT} (linear is 8)`, () => {
@@ -40,8 +43,7 @@ test(`omx_gesture_run: ${LONG} events cost at most ${BOUND} times ${SHORT} (line
   try {
     writeFileSync(join(dir, 'short.json'), JSON.stringify(wheels(SHORT)));
     writeFileSync(join(dir, 'long.json'), JSON.stringify(wheels(LONG)));
-    const short = timed(join(dir, 'short.json'), 5);
-    const long = timed(join(dir, 'long.json'), 2);
+    const [short, long] = timed([join(dir, 'short.json'), join(dir, 'long.json')], 5);
     // the runs did the work: every notch is a gesture of its own, so a driver that answered early cannot look fast
     assert.equal(short.answer.gestures.length, SHORT);
     assert.equal(long.answer.gestures.length, LONG);

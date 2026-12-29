@@ -189,9 +189,36 @@ const startOf = (m) => m.value ?? m.def ?? m.min;
 const POINTER = new Set(['down', 'move', 'up']);
 
 /**
+ * Where the straight way between two heard places leaves the circle of the dead travel round the press. A surface hears a pointer now
+ * and then, a browser once in a frame, so the first place heard past the circle can be far past it; the hand's way is taken as straight.
+ * The C unit's `crossing` (renderer/src/gesture.c) is the same arithmetic in the same order, so both answer the same bits.
+ * PRE: `a` is inside the circle or on it, `b` outside it. Checked: a RangeError otherwise.
+ * POST: a point of the way from `a` to `b`, `r` from the press, to rounding. Checked: a RangeError otherwise.
+ * @param {number} x0 the press
+ * @param {number} y0 the press
+ * @param {number} r the dead travel, px
+ * @param {{x: number, y: number}} a the place heard before
+ * @param {{x: number, y: number}} b the place heard now
+ * @returns {{x: number, y: number}}
+ */
+function crossing(x0, y0, r, a, b) {
+  if (!(Math.hypot(a.x - x0, a.y - y0) <= r && Math.hypot(b.x - x0, b.y - y0) > r)) throw new RangeError('the way does not leave the dead travel');
+  const ux = a.x - x0, uy = a.y - y0, dx = b.x - a.x, dy = b.y - a.y;
+  // e is the way's direction, its longer side 1, so no square overflows; |u + s e| = r at the s that leaves the circle
+  const m = Math.max(Math.abs(dx), Math.abs(dy)), ex = dx / m, ey = dy / m;
+  const ee = ex * ex + ey * ey, ue = ux * ex + uy * ey, uu = ux * ux + uy * uy;
+  const s = (Math.sqrt(Math.max(0, ue * ue + ee * (r * r - uu))) - ue) / ee;
+  const at = { x: a.x + s * ex, y: a.y + s * ey };
+  if (!(Math.abs(Math.hypot(at.x - x0, at.y - y0) - r) <= 1e-6 * (r + Math.abs(x0) + Math.abs(y0)))) throw new RangeError('the crossing is not on the dead travel');
+  return at;
+}
+
+/**
  * Run a script of events against one control. Scripts are in time order (a stable sort by `t` is applied). Returns the
  * value in the control's own unit (a number; `{ freq, gain, q }` for a handle; `{ [symbol]: value }` for a bar group),
  * every gesture with its id, word, begin, end and changes, the ids of the undo entries, and what was refused.
+ * PRE: `control` and `events` are what `validateInput` reads. Checked: a GestureError otherwise.
+ * POST: none: a gesture the table does not give is an answer, in `refused`.
  */
 export function runGesture(control, events, settings = {}) {
   const T = timingsOf(settings.timings);
@@ -279,9 +306,11 @@ export function runGesture(control, events, settings = {}) {
   const onMove = (e) => {
     const p = ptr.get(e.id);
     if (!p || !owner?.ids.includes(e.id)) return;
+    const heard = { x: p.x, y: p.y };
     p.x = e.x; p.y = e.y;
     if (owner.pinch) {
       const a = ptr.get(owner.pinch.a), b = ptr.get(owner.pinch.b);
+      if (!a || !b) return; // the finger left over from a pinch changes nothing
       const q = members.q;
       const scaled = Math.min(q.max, Math.max(q.min, owner.pinch.q0 * (Math.hypot(a.x - b.x, a.y - b.y) / owner.pinch.d0)));
       set(owner.pinch.g, 'q', scaled);
@@ -296,8 +325,9 @@ export function runGesture(control, events, settings = {}) {
       p.fired = true;
       p.acc = Object.fromEntries(Object.keys(members).map((k) => [k, normOf(members[k], vals[k])]));
       p.g = open(e.fine ? 'fine' : 'drag', e.fine ? 'dragFine' : 'drag', p.t0, true);
-      // the drag threshold is dead travel: the value moves from here
-      p.px = e.x; p.py = e.y;
+      // the drag threshold is dead travel: the value moves from the point the way crossed it, not from this event's
+      const from = crossing(p.x0, p.y0, G.dragStartPx, heard, e);
+      p.px = from.x; p.py = from.y;
     }
     if (bars && !p.painting && col !== p.col && paintWith(p.ptype)) {
       // a drag that leaves the pressed bar's column paints; the pressed bar keeps the height it had in its column

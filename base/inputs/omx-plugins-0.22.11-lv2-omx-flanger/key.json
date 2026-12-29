@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "45f18fdb270f43284b0400803683d1e7d9ce64a077f3b2e60b5e9aee06a6cbeb",
+    "513de2bbaf6c9d18e934d755864c1c18b8b88e6d5ddccd7cc85e8aa6ef4c76d2",
+    "8a223d70ce3b01eedbdce755cc38fe9897359713e3e0722de996adfedf144535"
+  ],
+  "format": "lv2",
+  "uri": "urn:openmixer:flanger"
+}

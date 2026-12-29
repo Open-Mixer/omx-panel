@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "299b3208ed940c6c128406e407363534e9a5d659968a728743fde9cbd54de787",
+    "3dc7dad24e8f225527b8bbf211352321c98f9548108418a710ca63d4ee40912d",
+    "bb124a86acd39d10f78570c978309d8ce34d00d2b179bbe9dfdd7ca53bb960c5"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.flanger"
+}

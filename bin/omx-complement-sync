@@ -7,12 +7,17 @@
 # per section instead of screens of four in port order.
 #
 #   omx-complement-sync [--dry-run] [--verbose]
+#   omx-complement-sync [--dry-run] --only <bundle>...
 #   omx-complement-sync --remove [--dry-run]
 #   omx-complement-sync --check
 #
 # --remove writes no bundle and removes every one of ours, so lilv loads the installed bundles again. It is what the one
 # pass, omx-panel-sync, runs: plugin-hostd holds a plugin to the files of the bundle it was pinned and qualified in, and
 # refuses it in a bundle that replaces that one (docs/lv2-complement.md, "The one pass writes none").
+#
+# --only is that removal for one installed bundle: its name (foo.lv2, as plugin-hostd gives it for a plugin it has just
+# met) or its path. It writes none either, for the same reason; no other bundle is read or removed. One bundle is written
+# by hand with `omx-panel complement --only`.
 #
 # --check writes nothing: it reports the search list, whether MODGUI_DIR is on it, and each bundle of ours that is
 # stale (a sync removes it) or out of date (a sync writes it again); exit 3 when there is one.
@@ -67,15 +72,22 @@ dry_run=
 remove=
 verbose=
 check=0
-for arg in "$@"; do
-	case "$arg" in
+only=()
+usage() { echo "Usage: omx-complement-sync [--dry-run] [--verbose] | [--dry-run] --only <bundle>... | --remove [--dry-run] | --check" >&2; exit 2; }
+while [ $# -gt 0 ]; do
+	case "$1" in
 		--dry-run) dry_run=--dry-run ;;
 		--remove) remove=--remove ;;
 		--verbose) verbose=--verbose ;;
 		--check) check=1 ;;
-		*) echo "Usage: omx-complement-sync [--dry-run] [--verbose] | --remove [--dry-run] | --check" >&2; exit 2 ;;
+		--only) [ -n "$2" ] || usage; only+=(--only "$2"); shift ;;
+		*) usage ;;
 	esac
+	shift
 done
+[ "$check" = 0 ] || [ "${#only[@]}" = 0 ] || usage
+# plugin-hostd asks with --only for a plugin it is about to load, and would refuse it in a bundle written now (#76)
+[ "${#only[@]}" = 0 ] || remove=--remove
 
 # What this run would read and write, and whether the programs that load the bundles read the folder too
 if [ "$check" = 1 ]; then
@@ -123,7 +135,7 @@ fi
 
 # shellcheck disable=SC2086 # the flags are one word each, or none
 omx-panel complement --out "$MODGUI_DIR" --state "$STATE_DIR" --lv2-path "$LV2_PATH" \
-	--log-prefix omx-complement-sync $remove $dry_run $verbose
+	--log-prefix omx-complement-sync $remove $dry_run $verbose "${only[@]}"
 status=$?
 [ "$status" = 0 ] || exit 1
 exit 0

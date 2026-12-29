@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "10fbe28c320ed25865ab13ac7be3bec7f892c9865a27904b6159ed41afc323fa",
+    "430e4b0485a688848ee1e321b3894f33b0784c0227b7ac8439134f72e6513318",
+    "c9c9bab8dfe06c52b7369fa8c151283e8367ebad50313ae1ef1a2375d85595a1"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.clipper"
+}

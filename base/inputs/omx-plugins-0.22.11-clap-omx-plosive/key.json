@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "15cf3c4f413641666b54ef1129db7b347fddd47a4b67fc46e36d440d00fc0989",
+    "45e655e637d636487e90c09b5b69f545a9071d97301ad776f5f70be2061c8d7f",
+    "bc9a65084043d0ce86fe8bb590a9d995e637190a11b94a3f62232fa9e1295092"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.plosive"
+}

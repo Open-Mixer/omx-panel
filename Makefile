@@ -165,7 +165,7 @@ test-host-reads: build renderer
 	python3 test/host_reads.py
 
 # The descriptions store's reader and writer, C (docs/descriptions-store.md): its own Makefile (needs sqlite-devel 3.38 or above,
-# cjson-devel and omx-contract's libomx-contract-domain-devel and omx-contract-devel). store-check builds it, runs its tests and the
+# cjson-devel, omx-contract's libomx-contract-domain-devel and omx-contract-devel, and plugin-db-devel for the command). store-check builds it, runs its tests and the
 # Python door's over the built tree: the tests build their fixtures with node 22's SQLite, and the golden of the rules version
 # reads the built dist/.
 store:

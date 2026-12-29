@@ -29,7 +29,9 @@ test('the installed identity ratchet is there, and refuses each planted rule', (
 test('a hand-built address in a copy of panel-sync is refused (sabotage on a real file)', () => {
   const work = mkdtempSync(join(tmpdir(), 'identity-ratchet-'));
   try {
-    const plant = readFileSync(join(ROOT, 'tools', 'panel-sync.mjs'), 'utf8').replace('describeOne(clapAddress(path, id),', 'describeOne(`cl' + 'ap:${path}#${id}`,');
+    const source = readFileSync(join(ROOT, 'tools', 'panel-sync.mjs'), 'utf8');
+    const plant = source.replace('{ target: clapAddress(path, id) }', '{ target: `cl' + 'ap:${path}#${id}` }');
+    assert.notEqual(plant, source, 'panel-sync still builds its address on the line this test changes');
     writeFileSync(join(work, 'panel-sync.mjs'), plant);
     const r = spawnSync('python3', [RATCHET, work], { encoding: 'utf8' });
     assert.equal(r.status, 1, r.stdout);

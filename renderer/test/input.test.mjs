@@ -179,14 +179,15 @@ const geometry = (fx) => renderer(fx, { ...hostOf(fx), events: [] }).geometry;
 test('a fader drag moves the value by the drag over its travel, from where the threshold was crossed', () => {
   const fx = FIXTURE.comp, g = geometry(fx).threshold, [x, y, w, h] = g.rect, cx = x + w / 2, cy = y + h / 2;
   const m = memberFor(fx, 'threshold');
-  // 11 px crosses the threshold (dead travel); then half the travel up
+  // half the travel and 11 px up in two moves: 10 of the 11 px are dead travel, one moves the value
   const half = g.travelPx / 2;
   const run = renderer(fx, { ...hostOf(fx, { threshold: -40 }), events: [D(0, 'p', cx, cy), M(10, 'p', cx, cy - 11), M(20, 'p', cx, cy - 11 - half), U(30, 'p', cx, cy - 11 - half)] });
-  const want = -40 + 0.5 * (m.max - m.min);
+  const share = (1 + half) / g.travelPx;
+  const want = -40 + share * (m.max - m.min);
   assert.ok(withinStep(m, run.controls.threshold.value, want), `${run.controls.threshold.value} against ${want}`);
   assert.deepEqual([run.gestures[0].word, run.gestures[0].begin, run.gestures[0].end], ['drag', 0, 30]);
   const fine = renderer(fx, { ...hostOf(fx, { threshold: -40 }), events: [D(0, 'p', cx, cy), M(10, 'p', cx, cy - 11, 'touch', true), M(20, 'p', cx, cy - 11 - half, 'touch', true), U(30, 'p', cx, cy - 11 - half)] });
-  const wantFine = -40 + GESTURES.thresholds.fineRatio * 0.5 * (m.max - m.min);
+  const wantFine = -40 + GESTURES.thresholds.fineRatio * share * (m.max - m.min);
   assert.ok(withinStep(m, fine.controls.threshold.value, wantFine), `${fine.controls.threshold.value} against ${wantFine}`);
   assert.equal(fine.gestures[0].word, 'fine');
 });

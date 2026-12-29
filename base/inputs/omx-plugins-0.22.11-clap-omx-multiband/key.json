@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "42f01b96ebeacf36b8e2b46a3b3aff3b8f902aec842a0a5d49b9991f33427eca",
+    "6bf148b9c7da7f13ddf8b60016b9c6b16c8cd3a267d6dbfe3e5db17fe1a539a1",
+    "eaa2a65bd9da576e0278a59bf4d63e37193866ea560d13b63facab21b40ba028"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.multiband"
+}

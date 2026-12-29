@@ -20,11 +20,21 @@ omx-panel-db \- read and write the descriptions store of panel descriptions
 .br
 .B omx-panel-db check
 .br
+.B omx-panel-db digest
+.IR file ...
+.br
+.B omx-panel-db identify
+.BI --format " F" " --uri " U " --binary " B " --path " P
+.RB [ --sha256
+.IR H ]
+.RB [ --carry ]
+.br
 .B omx-panel-db source
 .BI --format " lv2|clap" " --path " P
 .br
 .B omx-panel-db places
-.BI --production " user|system"
+.RB [ --production
+.IR user|system ]
 .br
 .B omx-panel-db rules
 .SH DESCRIPTION
@@ -44,13 +54,40 @@ writes the entry read as JSON on standard input, and
 .B remove
 removes it.
 .B list
-prints the keys of the layer of the effective uid, its SHA-256, format and URI tab-separated, one per line.
+prints the keys of the layer of the effective uid: the digest, the format, the URI, and
+.I edited
+for an entry a person edited or
+.I derived
+for one a machine made, tab-separated, one key per line.
 .B check
 opens every layer and prints ok or the refusal's code.
+.B digest
+prints the digest each file is keyed by, one per line in the order given, or a dash for a file that has none (it cannot
+be read, or it is an ELF file cut short). It is plugin-db's digest of a binary, the one the qualification store and
+plugin-hostd use, and for an ELF file it is not what
+.BR sha256sum (1)
+prints.
+.B identify
+prints what an installed plugin is stored under now, as JSON: that digest of its binary
+.I B
+(or the one given with
+.BR --sha256 ),
+the source hash over
+.I P
+and the rules version. With
+.BR --carry ,
+an entry an older omx-panel stored for the same file under its plain SHA-256, in the layer of the effective uid, is
+brought under the new digest first: a person's edit is moved, whole, and an entry a machine made is removed, to be made
+again;
+.I carried
+says whether an edit was moved.
 .B source
 prints the source hash of an installed plugin, and
 .B places
-the files of a scope.
+the files of the three layers as every other command reads them now, as JSON (null for a user layer the scope has not);
+with
+.B --production
+the installed ones of that scope, whatever the flags and the variables say.
 .B rules
 prints OMX_PANEL_RULES_VERSION, the rules version a derived entry is put with and the reader holds current.
 .PP

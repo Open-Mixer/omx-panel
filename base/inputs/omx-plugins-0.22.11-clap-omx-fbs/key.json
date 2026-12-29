@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "0ad42a0fea95d078a3b8ee91c0a76b90dcc594d2fc59f194aa1f4b00adafd5af",
+    "70915e2421b78a89e26b592cb28b0c5972817a54267b01f30a7476e19546c398",
+    "c2cc1e35bf4b8e5fec7b40b3d04810ebec0373b8ad38e579872b5ae3baf37afc"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.fbs"
+}

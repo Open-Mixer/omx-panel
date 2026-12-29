@@ -1,5 +1,7 @@
 {
-  "sha256": "208d9fd2cfe048f4b18aa0c34e065dd8ef9b65acd379b77bea9b0d95f567e739",
+  "sha256": [
+    "f348f25aeedf19d0c7c775431a11ccfbe558f90c4a7084aae0eede44c53dbfa6"
+  ],
   "format": "lv2",
   "uri": "urn:openmixer:reverb"
 }

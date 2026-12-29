@@ -27,6 +27,12 @@ written. With no omx-clap-scan on PATH no CLAP plugin is described and no CLAP e
 .BR omx-modgui-sync (1)
 runs as it runs alone, reading the store that step filled.
 .PP
+The pass keeps a record of what it read, pass.json in STATE_DIR: the installed plugins, the scanned descriptors, the
+contract files, the programs of the pass, the store and the bundles written. While none of them changed, the next pass
+prints one line and does nothing: no plugin is read, no other program is started and nothing is written. Any change is
+followed by a whole pass, which says what changed. A new version of omx-panel is a change. A pass that left something undone is tried
+again by the next two, and then every twelve hours. Delete pass.json to have the next pass run whole.
+.PP
 It never runs systemctl: run by hand it does the whole work, and the unit is a batch convenience over it.
 .SH ENVIRONMENT
 LV2_PATH, MODGUI_DIR, STATE_DIR and DESCRIPTOR_DIRS, as
@@ -34,6 +40,9 @@ LV2_PATH, MODGUI_DIR, STATE_DIR and DESCRIPTOR_DIRS, as
 reads them; LV2_PATH unset is MODGUI_DIR first, then the declared default (plugin-hostd-protocol's domain search-paths; \fBomx-panel search-path lv2\fR prints it). CLAP_PATH, the
 CLAP search list; unset, the declared CLAP list (\fBomx-panel search-path clap\fR), as omx-clap-scan reads it.
 .SH FILES
+.TP
+.I STATE_DIR/pass.json
+the record of the last pass
 .TP
 .I /etc/omx/modgui-sync.conf
 KEY=value lines for the variables above, read by the unit
@@ -53,10 +62,10 @@ caught up; enabled by default.
 .SH EXIT STATUS
 .TP
 .B 0
-every step finished
+every step finished, or nothing changed since a pass in which every step did
 .TP
 .B 1
-a step did not; each one is named on standard error
+a step did not, now or in the last pass when nothing changed since; each one is named
 .TP
 .B 2
 usage error

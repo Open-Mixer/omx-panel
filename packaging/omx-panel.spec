@@ -8,7 +8,7 @@
 %{!?python3_sitelib:%global python3_sitelib %(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')}
 
 Name: omx-panel
-Version: 0.21.3
+Version: 0.22.0
 Release: %{?omx_build}%{!?omx_build:1}%{?dist}
 License: GPL-3.0-or-later
 Summary: Panels for LV2 and CLAP plugins, generated from what each plugin declares
@@ -68,6 +68,8 @@ BuildRequires: libomx-contract-domain-devel
 BuildRequires: pkgconfig(omx-dsp)
 # the descriptions store (store/Makefile): SQLite at its floor (STRICT, json_valid), cJSON and libomx-contract-domain above
 BuildRequires: sqlite-devel >= 3.38.0
+# the store's command makes a plugin's key digest with plugin-db's <plugin-db/pin.h> (functions of the header, over libcrypto)
+BuildRequires: plugin-db-devel
 
 Requires: nodejs >= 18
 # the layout reads omx-contract's meanings and standard units (its param domain) from the contract directory it installs
@@ -153,8 +155,8 @@ BuildArch: noarch
 %description -n omx-panel-db-base
 The base of the descriptions store, /usr/share/omx/panel/panel.sqlite: each
 reference plugin's panel description and port groups, derived once, keyed by
-its binary's SHA-256, read below the system and user layers. One file serves
-every architecture.
+its binary's digest as the qualification store keys it, read below the system
+and user layers. One file serves every architecture.
 
 %package -n omx-panel-db-devel
 Summary: Header, link, pkg-config file and schema of the descriptions store
@@ -380,6 +382,18 @@ English source sentence.
 # END langpacks
 
 %changelog
+* Mon Dec 28 2026 Pau Aliagas <linuxnow@gmail.com> - 0.22.0-1
+- omx-panel-sync skips a CLAP plugin whose id holds a # (Cardinal), names
+  it, and stores the others; before, no description was stored
+- a stored description has the key plugin-hostd and the qualification store
+  use (#64); the next pass moves the old ones and keeps a person's edits
+- omx-panel-sync does nothing when nothing changed (#62)
+- omx-complement-sync and omx-modgui-sync take --only <bundle> (#63)
+- a newer scanner that reads a plugin alike makes no stored description out
+  of date; the store reads its contract once in a process (#65)
+- a drag counts from the point where the hand crossed the 10 px; the
+  JavaScript gesture reference keeps on when one finger of a pinch is lifted
+
 * Fri Dec 25 2026 Pau Aliagas <linuxnow@gmail.com> - 0.21.3-1
 - omx-panel-sync writes no bundle that replaces an installed one, and removes
   those an earlier version wrote: plugin-hostd refused every plugin in them

@@ -5,6 +5,8 @@
 # copy for the command), its header, its pkg-config file and the command omx-panel-db. Needs a C11 compiler, SQLite 3.38.0
 # or above (STRICT and json_valid; pkg-config sqlite3), cJSON (libcjson), omx-contract's C domain loader (omx-contract-domain:
 # libomx-contract-domain-devel, pkg-config omx-contract-domain) and its contract checks (omx-contract-devel, <omx-contract/check.h>).
+# The command alone needs plugin-db's digest of a binary (plugin-db-devel, <plugin-db/pin.h>: functions of the header, which
+# call libcrypto); the library takes digests as text.
 # The schema version and the DDL are compiled in from ../schema/panel.sql, and the panel domain's version from
 # ../contract.d/panel/panel.json, so each is held once.
 #
@@ -39,6 +41,8 @@ OMX_CONTRACT_INC ?=
 CFLAGS ?= -O2 -g
 CFLAGS += -std=c11 -fPIC -fvisibility=hidden -Wall -Wextra -Werror -Iinclude -Isrc -I$(B) $(if $(OMX_CONTRACT_INC),-I$(OMX_CONTRACT_INC)) $(shell $(PKG_CONFIG) --cflags $(DEPS))
 LDLIBS += $(shell $(PKG_CONFIG) --libs $(DEPS))
+CLI_CFLAGS = $(shell $(PKG_CONFIG) --cflags plugin-db)
+CLI_LDLIBS = $(shell $(PKG_CONFIG) --libs libcrypto)
 SOVERSION := 0
 SONAME := libomx-panel-db.so.$(SOVERSION)
 
@@ -53,8 +57,9 @@ $(B)/sqlite-version: FORCE | $(B)
 	  { echo "the store needs SQLite >= $(SQLITE_FLOOR) (pkg-config sqlite3: $$($(PKG_CONFIG) --modversion sqlite3 2>&1))" >&2; exit 1; }
 	@$(PKG_CONFIG) --modversion sqlite3 | cmp -s - $@ || $(PKG_CONFIG) --modversion sqlite3 > $@
 
-# the DDL and its version, and the two domains' versions, each from the file that holds it
-$(B)/schema_gen.h: ../schema/panel.sql ../contract.d/panel/panel.json $(PLUGIN_DB_DOMAIN) | $(B)
+# the DDL and its version, and the two domains' versions, each from the file that holds it; and the directory the loader
+# itself reads, which the library looks at to see whether a contract file changed
+$(B)/schema_gen.h: Makefile ../schema/panel.sql ../contract.d/panel/panel.json $(PLUGIN_DB_DOMAIN) | $(B)
 	@test -n "$(PLUGIN_DB_DOMAIN)" || { \
 	  if [ -z "$(OMX_CONTRACT_PATH)$(CONTRACTDIR)" ]; then echo "store: no contract directory: OMX_CONTRACT_PATH is unset and '$(PKG_CONFIG) --variable=contractdir omx-contract-domain' names none (install libomx-contract-domain-devel)" >&2; \
 	  else echo "store: no plugin-db domain (plugin-db/plugin-db.json) in $(or $(OMX_CONTRACT_PATH),$(CONTRACTDIR)): install plugin-db-contract" >&2; fi; exit 1; }
@@ -62,6 +67,7 @@ $(B)/schema_gen.h: ../schema/panel.sql ../contract.d/panel/panel.json $(PLUGIN_D
 	  echo "#define OMX_PANEL_STORE_SCHEMA_VERSION $$(sed -n 's/^PRAGMA user_version = \([0-9][0-9]*\);$$/\1/p' ../schema/panel.sql)"; \
 	  echo '#define OMX_PANEL_STORE_PANEL_VERSION "'"$$(sed -n 's/^    "version": "\(.*\)",$$/\1/p' ../contract.d/panel/panel.json | head -n 1)"'"'; \
 	  echo '#define OMX_PANEL_STORE_PLUGIN_DB_VERSION "'"$$(sed -n 's/^    "version": "\(.*\)",$$/\1/p' $(PLUGIN_DB_DOMAIN) | head -n 1)"'"'; \
+	  echo '#define OMX_PANEL_STORE_CONTRACTDIR "$(shell $(PKG_CONFIG) --variable=contractdir omx-contract-domain)"'; \
 	  echo 'static const char OMX_PANEL_STORE_DDL[] ='; \
 	  grep -v '^PRAGMA user_version' ../schema/panel.sql | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/^/  "/' -e 's/$$/\\n"/'; \
 	  echo '  ;'; } > $@.tmp
@@ -71,7 +77,7 @@ $(B)/schema_gen.h: ../schema/panel.sql ../contract.d/panel/panel.json $(PLUGIN_D
 $(B)/store.o: src/store.c src/internal.h include/omx-panel/db.h $(B)/schema_gen.h $(B)/sqlite-version | $(B)
 	$(CC) $(CFLAGS) -c -o $@ $<
 $(B)/cli.o: src/cli.c src/internal.h include/omx-panel/db.h | $(B)
-	$(CC) $(CFLAGS) -c -o $@ $<
+	$(CC) $(CFLAGS) $(CLI_CFLAGS) -c -o $@ $<
 $(B)/libomx-panel-db.a: $(B)/store.o
 	$(AR) rcs $@ $^
 $(B)/$(SONAME): $(B)/store.o src/exports.map
@@ -79,7 +85,7 @@ $(B)/$(SONAME): $(B)/store.o src/exports.map
 	ln -sf $(SONAME) $(B)/libomx-panel-db.so
 # the command links the static copy: it reaches the places and the writer's rule the shared library does not export
 $(B)/omx-panel-db: $(B)/cli.o $(B)/libomx-panel-db.a
-	$(CC) $(LDFLAGS) -o $@ $(B)/cli.o $(B)/libomx-panel-db.a $(LDLIBS)
+	$(CC) $(LDFLAGS) -o $@ $(B)/cli.o $(B)/libomx-panel-db.a $(LDLIBS) $(CLI_LDLIBS)
 $(B)/omx-panel-db.pc: omx-panel-db.pc.in | $(B)
 	sed -e 's|@PREFIX@|$(PREFIX)|' -e 's|@LIBDIR@|$(LIBDIR)|' -e 's|@INCLUDEDIR@|$(INCLUDEDIR)|' -e 's|@VERSION@|$(VERSION)|' $< > $@
 

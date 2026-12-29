@@ -214,9 +214,9 @@ jobs:
     container:
       image: fedora:45
     steps:
-      - name: Install the compiler, SQLite, cJSON, node and python
+      - name: Install the compiler, SQLite, cJSON, node, python and runuser
         run: |
-          dnf install -y --setopt=install_weak_deps=False git make gcc pkgconf-pkg-config sqlite-devel cjson-devel nodejs npm python3 binutils dnf5-plugins
+          dnf install -y --setopt=install_weak_deps=False git make gcc pkgconf-pkg-config sqlite-devel cjson-devel nodejs npm python3 binutils util-linux dnf5-plugins
       - name: Add the OpenMixer repository
         uses: Open-Mixer/.github/.github/actions/add-openmixer@openmixer-v1
         with:
@@ -228,13 +228,21 @@ jobs:
           dnf install -y --setopt=install_weak_deps=False libomx-contract-domain-devel omx-contract-devel omx-contract-data
           # the twins the tree links in place of the registry's copies (make link-packaged): omx-dsp's curve and omx-contract
           dnf install -y --setopt=install_weak_deps=False omx-dsp-wasm omx-contract nodejs-plugin-hostd-protocol plugin-hostd-protocol-devel
-          # plugin-db's lv2 domain: the layout reads a unit's LV2 term from its LV2_UNIT_IDS (tools/vocabulary.mjs lv2UnitTerms)
-          dnf install -y --setopt=install_weak_deps=False plugin-db-contract
+          # plugin-db's lv2 domain: the layout reads a unit's LV2 term from its LV2_UNIT_IDS (tools/vocabulary.mjs lv2UnitTerms);
+          # and its pin.h, with which the store's command makes a plugin's key digest
+          dnf install -y --setopt=install_weak_deps=False plugin-db-contract plugin-db-devel
       - uses: actions/checkout@v4
       - name: The tree the golden of the rules version reads
         run: npm ci && make link-packaged PREFIX=/usr DATADIR=/usr/share && make
       - name: The store, its tests, its sabotage arms and the Python door
         run: make store-check
+      # root writes the system layer and has no user layer: the tests of the user layer, omx-panel-sync's among them, skip
+      # themselves above. In a copy, so that the runner still owns the tree it removes.
+      - name: The store's tests as an ordinary user, who writes the user layer
+        run: |
+          useradd -m panel
+          cp -a . /home/panel/tree && chown -R panel: /home/panel/tree
+          cd /home/panel/tree/store && runuser -u panel -- env HOME=/home/panel make check
 
   # One recorded meter stream drawn by the renderer, by the MOD GUI's template in Chromium (playwright-core, the twin of omx-dsp's
   # view law) and on a Tk canvas (a Python copy read against omx-dsp's vectors), measured from the pixels: every bar end, marker and

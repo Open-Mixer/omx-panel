@@ -1,7 +1,10 @@
 {
   "set": "omx-plugins",
   "versions": [
-    "0.21.0"
+    "0.1.0",
+    "0.22.5",
+    "0.22.7",
+    "0.22.9"
   ],
   "plugins": [
     {
@@ -28,6 +31,16 @@
       "name": "omx-deesser",
       "lv2": "urn:openmixer:deesser",
       "clap": "org.openmixer.deesser"
+    },
+    {
+      "name": "omx-delay-chorus",
+      "lv2": "urn:openmixer:delay-chorus",
+      "clap": "org.openmixer.delay-chorus"
+    },
+    {
+      "name": "omx-delay-flanger",
+      "lv2": "urn:openmixer:delay-flanger",
+      "clap": "org.openmixer.delay-flanger"
     },
     {
       "name": "omx-delay",
@@ -70,6 +83,11 @@
       "clap": "org.openmixer.eq8"
     },
     {
+      "name": "omx-fbs",
+      "lv2": "urn:openmixer:fbs",
+      "clap": "org.openmixer.fbs"
+    },
+    {
       "name": "omx-flanger",
       "lv2": "urn:openmixer:flanger",
       "clap": "org.openmixer.flanger"
@@ -85,9 +103,19 @@
       "clap": "org.openmixer.glue"
     },
     {
+      "name": "omx-hrp",
+      "lv2": "urn:openmixer:hrp",
+      "clap": "org.openmixer.hrp"
+    },
+    {
       "name": "omx-keyed-gate",
       "lv2": "urn:openmixer:keyed-gate",
       "clap": "org.openmixer.keyed-gate"
+    },
+    {
+      "name": "omx-leveler",
+      "lv2": "urn:openmixer:leveler",
+      "clap": "org.openmixer.leveler"
     },
     {
       "name": "omx-limiter",

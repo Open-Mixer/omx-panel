@@ -4,8 +4,9 @@
  * describe-plugin.mjs — `omx-panel describe --plugin <target> [--descriptor <file>] [--sha256 <hex>] --store`
  * (docs/descriptions-store.md section 6, lane 3): one plugin, inferred once, the layer by uid.
  *
- * The store first: the key (the binary's SHA-256, the format, the URI or CLAP id) and the plugin's source as installed
- * are asked of `omx-panel-db get`; an entry any layer holds is printed and nothing is written. Else the descriptor (the
+ * The store first: `omx-panel-db identify` says the key (the digest of the binary, plugin-db's `elf-load/1`; the format;
+ * the URI or CLAP id) and the plugin's source as installed, and brings an entry an older version kept for the same file
+ * under that key; `omx-panel-db get` is asked for the entry, and one any layer holds is printed and nothing is written. Else the descriptor (the
  * one given, else omx-modgui-sync's order: the installed declaration, the newest in DESCRIPTOR_DIRS,
  * `plugin-hostd-probe describe`), the LV2 groups the complement infers (`verdictOf`), the description derived over them,
  * the entry `put` into the layer of the effective uid, and the key read back and printed. One plugin, never a scan. Node
@@ -13,7 +14,6 @@
  */
 import { spawnSync } from 'node:child_process';
 import { clapAddressParts } from '@openmixer/plugin-hostd-protocol/identity';
-import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { runError } from './child-run.mjs';
 import { readPluginPorts } from './group-infer.mjs';
 import { describeStored } from './describe.mjs';
-import { defaultPathList } from './search-paths.mjs';
+import { defaultPathList, descriptorDirs } from './search-paths.mjs';
 import { binaryOf, installedBundles, pluginTriples, readInstalledBundle, Refusal, verdictOf } from './lv2-complement.mjs';
 import { entryOf, RULE_OF_WORD, withStoredGroups } from './store-entry.mjs';
 import { addressFormats, installedDescriptorFiles } from './vocabulary.mjs';
@@ -42,9 +42,16 @@ const PROBE_TIMEOUT_MS = 30000;
 
 /** A failure the command reports and exits 1 on; `reason` is `no-descriptor` when nothing could be derived from. */
 export class PluginRefusal extends Error {
+  /**
+   * PRE: `message` is what the command prints. Checked: a TypeError otherwise.
+   * POST: none (`reason` as given, no digest known).
+   */
   constructor(message, reason = 'store') {
+    if (typeof message !== 'string' || message === '') throw new TypeError('PluginRefusal: message is what the command prints');
     super(message);
     this.reason = reason;
+    /** @type {string | undefined} the digest of the plugin's binary, when it was known before the failure */
+    this.sha256 = undefined;
   }
 }
 
@@ -78,14 +85,6 @@ export function parseTarget(target) {
   return t;
 }
 
-const sha256Of = (file) => {
-  try {
-    return createHash('sha256').update(readFileSync(file)).digest('hex');
-  } catch (e) {
-    throw new PluginRefusal(`the binary ${file} cannot be read to make its key: ${e.code ?? e.message}`);
-  }
-};
-
 /**
  * The store command, run once; its stdout, or a refusal carrying its own code and text.
  * PRE: `args` is the command's argument list, its first the subcommand; `omx-panel-db` is on PATH, else a PluginRefusal.
@@ -100,6 +99,24 @@ export function storeCommand(args, { input, env } = {}) {
   if (error) throw new PluginRefusal(`omx-panel-db ${args[0]}: ${error.message}`);
   if (r.status !== 0) throw new PluginRefusal(r.stderr.trim() || `omx-panel-db ${args[0]} exited ${r.status}`);
   return r.stdout;
+}
+
+/**
+ * The digest each binary is keyed by, in the store as in plugin-qualification-db and plugin-hostd: plugin-db's own
+ * calculation (`elf-load/1`), reached through `omx-panel-db digest`, one start for all the files.
+ * PRE: `files` is an array of paths. Checked: a TypeError otherwise.
+ * POST: one digest a file, in their order: 64 lowercase hex digits, or null for a file that cannot be read or is no whole
+ * binary. Checked.
+ * @param {string[]} files
+ * @param {{ env?: NodeJS.ProcessEnv }} [o]
+ * @returns {(string | null)[]}
+ */
+export function binaryDigests(files, { env = process.env } = {}) {
+  if (!Array.isArray(files) || !files.every((f) => typeof f === 'string' && f !== '')) throw new TypeError('binaryDigests: files is an array of paths');
+  if (files.length === 0) return [];
+  const out = storeCommand(['digest', ...files], { env }).split('\n').slice(0, -1).map((line) => (line === '-' ? null : line));
+  if (out.length !== files.length || !out.every((d) => d === null || /^[0-9a-f]{64}$/.test(d))) throw new Error(`binaryDigests: omx-panel-db digest answered no digest for each of ${files.length} files`);
+  return out;
 }
 
 /** The installed bundle declaring `uri`, the first on the search list. */
@@ -140,13 +157,6 @@ const names = (d, t, { declaration = false } = {}) => {
   if (typeof match !== 'boolean') throw new Error('describe-plugin names: the answer is yes or no');
   return match;
 };
-
-/** The scanned descriptor directories: DESCRIPTOR_DIRS, else omx-modgui-sync's place for the effective uid. */
-function descriptorDirs(env) {
-  if (env.DESCRIPTOR_DIRS) return env.DESCRIPTOR_DIRS.split(':').filter(Boolean);
-  if (process.geteuid?.() === 0) return ['/var/lib/omx/descriptors'];
-  return [join(env.XDG_DATA_HOME || join(env.HOME ?? '', '.local', 'share'), 'omx', 'descriptors')];
-}
 
 /**
  * The plugin's descriptor and the file it was read from: the one given, else the installed declaration, else the newest
@@ -201,20 +211,23 @@ export function deriveEntry({ descriptor, where, bundle, uri, source, rules, mad
 }
 
 /**
- * The call. Returns the `get` answer's text, as the store printed it: the entry any layer held, or the one this call
- * derived and wrote. Throws a PluginRefusal for what the command reports.
+ * One plugin's entry, and whether this call made it: `answer`, the `get` answer's text as the store printed it;
+ * `derived`, false for an entry a layer held and true for one this call derived and wrote; `sha256`, the digest it is
+ * keyed by; and `carried`, true when this call brought a person's edit from the key an older version gave the same file.
+ * Throws a PluginRefusal for what the command reports, with the digest in its `sha256` when it was known.
  * `bundle` is the installed bundle of an LV2 target when the caller has read it (the complement), else it is found;
- * `derive` false only reads (a PluginRefusal `no-entry` when no layer holds the key): a dry run writes no entry.
+ * `derive` false only reads (a PluginRefusal `no-entry` when no layer holds the key): a dry run writes no entry, and
+ * brings none under another key.
  * PRE: `target` is a plugin target (`lv2:<uri>` or `clap:<path>#<id>`); `sha256`, when given, is 64 lowercase hex digits.
  * Checked: a PluginRefusal naming the argument otherwise.
- * POST: the `get` answer's text; or a PluginRefusal for what the command reports.
- * @param {{ target: string, descriptor?: string, sha256?: string, madeBy?: string, env?: NodeJS.ProcessEnv, bundle?: any }} o
+ * POST: `{ answer, derived, sha256, carried }`; or a PluginRefusal for what the command reports.
+ * @param {{ target: string, descriptor?: string, sha256?: string, madeBy?: string, env?: NodeJS.ProcessEnv, bundle?: any, derive?: boolean }} o
  */
-export function describePlugin({ target, descriptor: given, sha256, madeBy: made = madeBy(), env = process.env, bundle: read, derive = true }) {
+export function entryFor({ target, descriptor: given, sha256, madeBy: made = madeBy(), env = process.env, bundle: read, derive = true }) {
   const t = parseTarget(target);
   if (!t) throw new PluginRefusal(`${target} is no plugin target: lv2:<uri> or clap:<path>#<id>`);
   if (sha256 !== undefined && !/^[0-9a-f]{64}$/.test(sha256)) throw new PluginRefusal(`--sha256 ${sha256} is not 64 lowercase hex digits`);
-  let bundle, found;
+  let bundle, found, digest;
   const scratch = [];
   try {
     if (t.format === 'lv2') {
@@ -228,21 +241,38 @@ export function describePlugin({ target, descriptor: given, sha256, madeBy: made
       t.binary = t.path;
       t.input = found.file;
     }
-    const key = ['--sha256', sha256 ?? sha256Of(t.binary), '--format', t.format, '--uri', t.uri];
-    const source = storeCommand(['source', '--format', t.format, '--path', t.input], { env }).trim();
+    const { sha256: stated, source, rules, carried } = JSON.parse(storeCommand(['identify', '--format', t.format, '--uri', t.uri, '--binary', t.binary, '--path', t.input,
+      ...(sha256 === undefined ? [] : ['--sha256', sha256]), ...(derive ? ['--carry'] : [])], { env }));
+    digest = stated;
+    const key = ['--sha256', digest, '--format', t.format, '--uri', t.uri];
     const get = () => storeCommand(['get', ...key, '--source', source, '--json'], { env });
     const held = get();
-    if (held.trim() !== 'null') return held;
+    if (held.trim() !== 'null') return { answer: held, derived: false, sha256: digest, carried };
     if (!derive) throw new PluginRefusal(`${target}: no layer holds an entry`, 'no-entry');
 
     found ??= findDescriptor(t, target, given, env);
     if (found.scratch && !scratch.includes(found.scratch)) scratch.push(found.scratch);
-    const entry = deriveEntry({ descriptor: found.descriptor, where: found.file, bundle, uri: t.uri, source, rules: Number(storeCommand(['rules'], { env }).trim()), madeBy: made });
+    const entry = deriveEntry({ descriptor: found.descriptor, where: found.file, bundle, uri: t.uri, source, rules, madeBy: made });
     storeCommand(['put', ...key], { input: JSON.stringify(entry), env });
-    return get();
+    return { answer: get(), derived: true, sha256: digest, carried };
+  } catch (e) {
+    if (e instanceof PluginRefusal) e.sha256 = digest;
+    throw e;
   } finally {
     for (const d of scratch) rmSync(d, { recursive: true, force: true });
   }
+}
+
+/**
+ * The call `omx-panel describe --plugin` makes: entryFor's answer alone.
+ * PRE: none of its own: entryFor checks the call.
+ * POST: the `get` answer's text; or a PluginRefusal for what the command reports. Checked.
+ * @param {Parameters<typeof entryFor>[0]} o
+ */
+export function describePlugin(o) {
+  const { answer } = entryFor(o);
+  if (typeof answer !== 'string') throw new Error(`describePlugin: ${o.target}: POST: the answer is no text`);
+  return answer;
 }
 
 /**

@@ -11,24 +11,14 @@
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { readPluginPorts } from '../../dist/tools/group-infer.mjs';
 import { pluginTriples, readInstalledBundle } from '../../dist/tools/lv2-complement.mjs';
-import { pass } from '../../dist/tools/panel-sync.mjs';
-import { CMD, DatabaseSync, entry, hex, mkStore, panelVersion, ROOT, run, snapshot } from './helpers.mjs';
-import { clapFile, DELAY, fakeClapScan, FIXTURES, keysOf, sha256, sourceOf, storeEnv, TRIPLE, world } from './plugin-world.mjs';
-
-/** A CLAP id no installed declaration names, so its descriptor is the scan's in DESCRIPTOR_DIRS. */
-const CLAP_ID = 'org.example.fixture-comp';
-
-/** The world's CLAP plugin: a file on its CLAP search list, and the descriptor a scan wrote for it. */
-function withClap(w) {
-  const d = JSON.parse(readFileSync(join(FIXTURES, 'descriptors', 'scanned-clap-omx-comp.json'), 'utf8'));
-  writeFileSync(join(w.scans, 'fixture-comp.json'), JSON.stringify({ ...d, plugin: { ...d.plugin, id: CLAP_ID } }));
-  return clapFile(join(w.d, 'clap'), 'fixture-comp', CLAP_ID);
-}
+import { installedClap, pass } from '../../dist/tools/panel-sync.mjs';
+import { CMD, DatabaseSync, entry, hex, mkStore, panelVersion, run, snapshot } from './helpers.mjs';
+import { CLAP_ID, clapFile, DELAY, fakeClapScan, keysOf, passEnv as env, sha256, sourceOf, storeEnv, TRIPLE, withClap, world } from './plugin-world.mjs';
 
 /** The number of controls the layer at `path` stores for a key. */
 function controlsOf(path, { sha256: sha, format, uri }) {
@@ -50,37 +40,6 @@ const HALVES = {
     { symbol: 'highs', name: 'Highs', display_priority: 1, rule: 'name', declared: 0, ports: ['gain_2', 'fc_2', 'bw_2', 'gain_3', 'fc_3', 'bw_3', 'gain_H', 'fc_H', 'bw_H'] },
   ],
 };
-
-/** A bin directory: the commands the pass runs, a systemctl that records any call and fails, a recording omx-modgui-sync. */
-function bin(w) {
-  const dir = join(w.d, 'bin');
-  mkdirSync(dir, { recursive: true });
-  const script = (name, text) => { writeFileSync(join(dir, name), text); chmodSync(join(dir, name), 0o755); };
-  script('omx-panel', `#!/bin/sh\nexec '${process.execPath}' '${join(ROOT, 'dist', 'bin', 'omx-panel.mjs')}' "$@"\n`);
-  symlinkSync(CMD, join(dir, 'omx-panel-db'));
-  symlinkSync(join(ROOT, 'bin', 'omx-complement-sync'), join(dir, 'omx-complement-sync'));
-  symlinkSync(join(ROOT, 'bin', 'omx-panel-sync'), join(dir, 'omx-panel-sync'));
-  script('systemctl', `#!/bin/sh\necho "systemctl $*" >> '${join(w.d, 'systemctl.log')}'\nexit 99\n`);
-  script('omx-modgui-sync', `#!/bin/sh\necho "omx-modgui-sync $*" >> '${join(w.d, 'modgui.log')}'\n`);
-  fakeClapScan(dir);
-  return dir;
-}
-
-/** The environment of a generator or the pass: the world's places, our folder first on the search list, the bin first on PATH. */
-function env(w, { store = true } = {}) {
-  const modgui = join(w.d, 'modgui');
-  const path = [bin(w), '/usr/bin', '/bin'].join(':');
-  const e = storeEnv(w, { PATH: path, MODGUI_DIR: modgui, STATE_DIR: join(w.d, 'state'), LV2_PATH: `${modgui}:${w.lv2}`, CLAP_PATH: join(w.d, 'clap') });
-  if (!store) e.PATH = path.split(':').map((d, i) => (i === 0 ? noStore(d) : d)).join(':');
-  return e;
-}
-/** The same bin directory less omx-panel-db: no store installed. */
-function noStore(dir) {
-  const other = `${dir}-nostore`;
-  mkdirSync(other, { recursive: true });
-  for (const f of readdirSync(dir)) if (f !== 'omx-panel-db') symlinkSync(join(dir, f), join(other, f));
-  return other;
-}
 
 /** The groups the complement wrote for `uri`: each port symbol to its group's lv2:symbol, from the bundle lilv loads. */
 function writtenGroups(w, uri) {
@@ -130,12 +89,12 @@ test('no store installed: the complement infers as before, and says so', OPTS, (
   assert.equal(existsSync(w.places.user), false, 'nothing was stored');
 });
 
-test('omx-panel-db list prints the keys of the layer of the effective uid, one per line', OPTS, (t) => {
+test('omx-panel-db list prints the keys of the layer of the effective uid, one per line, and whether a person edited the entry', OPTS, (t) => {
   const w = world(t);
-  mkStore(w.places.user, { layer: 2, panel: panelVersion(w.places.contract), entries: [entry({ uri: 'urn:a' }), entry({ uri: 'urn:b', format: 'clap', sha: hex('b') })] });
+  mkStore(w.places.user, { layer: 2, panel: panelVersion(w.places.contract), entries: [entry({ uri: 'urn:a' }), entry({ uri: 'urn:b', format: 'clap', sha: hex('b'), edited: 1 })] });
   const r = run(['list', '--base', w.places.base, '--system', w.places.system, '--user', w.places.user, '--contract-dir', w.places.contract]);
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stdout, `${hex('a')}\tlv2\turn:a\n${hex('b')}\tclap\turn:b\n`);
+  assert.equal(r.stdout, `${hex('a')}\tlv2\turn:a\tderived\n${hex('b')}\tclap\turn:b\tedited\n`);
 });
 
 test('omx-panel-sync: one pass, each installed plugin derived once, stale entries pruned from its own layer only, no systemctl', OPTS, (t) => {
@@ -167,7 +126,7 @@ test('omx-panel-sync: one pass, each installed plugin derived once, stale entrie
   assert.ok(controlsOf(w.places.user, clapKey) > 0, 'the CLAP entry is a description with controls');
   assert.deepEqual(snapshot(w.places.system), system, 'the system layer is not touched');
   assert.deepEqual(snapshot(w.places.base), base, 'the base is not touched');
-  assert.equal(readFileSync(join(w.d, 'modgui.log'), 'utf8'), 'omx-modgui-sync \n', 'the MOD GUI generator ran once');
+  assert.deepEqual(w.calls().filter((c) => c.startsWith('omx-modgui-sync')), ['omx-modgui-sync'], 'the MOD GUI generator ran once');
   assert.deepEqual(readdirSync(join(w.d, 'modgui')), [], 'the pass removed the bundle and wrote none: the installed one loads (Open-Mixer/omx-panel#75)');
 });
 
@@ -186,6 +145,23 @@ test('the pass with no omx-clap-scan: no CLAP plugin described and no CLAP key p
   assert.equal(keysOf(w.places.user).filter((k) => k.format === 'lv2').length, 2, 'the LV2 plugins are still stored');
 });
 
+test('installedClap: each plugin by its id, from the first directory that holds it, with the digest of that file', OPTS, (t) => {
+  const w = world(t);
+  const e = env(w);
+  const [first, second] = ['one', 'two'].map((d) => join(w.d, d));
+  const a = clapFile(first, 'a', 'org.example.a');
+  const again = clapFile(second, 'a-again', 'org.example.a');
+  const b = clapFile(second, 'b', 'org.example.b');
+  const found = installedClap([first, second].join(':'), { env: e });
+  assert.deepEqual([...found].sort(), [['org.example.a', { path: a.path, sha: sha256(a.path) }], ['org.example.b', { path: b.path, sha: sha256(b.path) }]]);
+  assert.equal(installedClap([second, first].join(':'), { env: e }).get('org.example.a').path, again.path);
+  assert.equal(installedClap(join(w.d, 'nowhere'), { env: e }).size, 0, 'no directory is no plugin installed');
+  const said = [];
+  assert.equal(installedClap(first, { env: { PATH: join(w.d, 'nowhere') }, log: (l) => said.push(l) }), null, 'no scanner: nothing can be said');
+  assert.match(said.join(), /no omx-clap-scan on PATH/);
+  assert.throws(() => installedClap(undefined, { env: e }), { name: 'AssertionError' });
+});
+
 test('the pass sabotaged: a CLAP plugin the scan lists but no descriptor names is counted, never stored as a description', OPTS, (t) => {
   const w = world(t);
   clapFile(join(w.d, 'clap'), 'nameless', 'org.example.nameless');
@@ -195,6 +171,17 @@ test('the pass sabotaged: a CLAP plugin the scan lists but no descriptor names i
   const r = pass({ lv2Path: w.lv2, clapPath: join(w.d, 'clap'), env: e, log: (l) => lines.push(l) });
   assert.equal(r.noDescriptor, 1, lines.join('\n'));
   assert.equal(keysOf(w.places.user).some((k) => k.uri === 'org.example.nameless'), false);
+});
+
+test('the pass prunes the old binary\'s entry of a plugin it cannot describe, and keeps it where no key can be made of the binary', OPTS, (t) => {
+  const w = world(t, { descriptors: false });
+  writeFileSync(w.delay.binary, '\x7fELF, cut short\n'); // readable, and no whole binary: whether it is another one is not known
+  const old = entry({ uri: DELAY, sha: hex('e') });
+  mkStore(w.places.user, { layer: 2, panel: panelVersion(w.places.contract), entries: [old, entry({ uri: TRIPLE, sha: hex('d') })] });
+  const lines = [];
+  const r = pass({ lv2Path: w.lv2, clapPath: '', env: storeEnv(w), log: (l) => lines.push(l) });
+  assert.deepEqual([r.noDescriptor, r.failed, r.pruned], [1, 1, 1], lines.join('\n'));
+  assert.deepEqual(keysOf(w.places.user), [{ sha256: hex('e'), format: 'lv2', uri: DELAY }]);
 });
 
 test('omx-panel-sync names a step that failed and exits 1', OPTS, (t) => {

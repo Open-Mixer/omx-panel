@@ -20,7 +20,9 @@
         [ lv2:symbol "hold" ; pset:value 300.0 ] ,
         [ lv2:symbol "hysteresis" ; pset:value 4.0 ] ,
         [ lv2:symbol "key_hp" ; pset:value 0.0 ] ,
-        [ lv2:symbol "key_lp" ; pset:value 0.0 ] .
+        [ lv2:symbol "key_lp" ; pset:value 0.0 ] ,
+        [ lv2:symbol "key_listen" ; pset:value 0.0 ] ,
+        [ lv2:symbol "key_tilt" ; pset:value 0.0 ] .
 
 <urn:openmixer:keyed-gate#preset-expander>
     a pset:Preset ;
@@ -37,7 +39,9 @@
         [ lv2:symbol "hold" ; pset:value 10.0 ] ,
         [ lv2:symbol "hysteresis" ; pset:value 3.0 ] ,
         [ lv2:symbol "key_hp" ; pset:value 0.0 ] ,
-        [ lv2:symbol "key_lp" ; pset:value 0.0 ] .
+        [ lv2:symbol "key_lp" ; pset:value 0.0 ] ,
+        [ lv2:symbol "key_listen" ; pset:value 0.0 ] ,
+        [ lv2:symbol "key_tilt" ; pset:value 0.0 ] .
 
 <urn:openmixer:keyed-gate#preset-gentle-expander>
     a pset:Preset ;
@@ -54,7 +58,9 @@
         [ lv2:symbol "hold" ; pset:value 20.0 ] ,
         [ lv2:symbol "hysteresis" ; pset:value 3.0 ] ,
         [ lv2:symbol "key_hp" ; pset:value 0.0 ] ,
-        [ lv2:symbol "key_lp" ; pset:value 0.0 ] .
+        [ lv2:symbol "key_lp" ; pset:value 0.0 ] ,
+        [ lv2:symbol "key_listen" ; pset:value 0.0 ] ,
+        [ lv2:symbol "key_tilt" ; pset:value 0.0 ] .
 
 <urn:openmixer:keyed-gate#preset-hi-hat-spill>
     a pset:Preset ;
@@ -71,7 +77,9 @@
         [ lv2:symbol "hold" ; pset:value 5.0 ] ,
         [ lv2:symbol "hysteresis" ; pset:value 3.0 ] ,
         [ lv2:symbol "key_hp" ; pset:value 0.0 ] ,
-        [ lv2:symbol "key_lp" ; pset:value 0.0 ] .
+        [ lv2:symbol "key_lp" ; pset:value 0.0 ] ,
+        [ lv2:symbol "key_listen" ; pset:value 0.0 ] ,
+        [ lv2:symbol "key_tilt" ; pset:value 0.0 ] .
 
 <urn:openmixer:keyed-gate#preset-kick>
     a pset:Preset ;
@@ -88,7 +96,9 @@
         [ lv2:symbol "hold" ; pset:value 30.0 ] ,
         [ lv2:symbol "hysteresis" ; pset:value 4.0 ] ,
         [ lv2:symbol "key_hp" ; pset:value 0.0 ] ,
-        [ lv2:symbol "key_lp" ; pset:value 0.0 ] .
+        [ lv2:symbol "key_lp" ; pset:value 0.0 ] ,
+        [ lv2:symbol "key_listen" ; pset:value 0.0 ] ,
+        [ lv2:symbol "key_tilt" ; pset:value 0.0 ] .
 
 <urn:openmixer:keyed-gate#preset-snare>
     a pset:Preset ;
@@ -105,7 +115,9 @@
         [ lv2:symbol "hold" ; pset:value 50.0 ] ,
         [ lv2:symbol "hysteresis" ; pset:value 5.0 ] ,
         [ lv2:symbol "key_hp" ; pset:value 0.0 ] ,
-        [ lv2:symbol "key_lp" ; pset:value 0.0 ] .
+        [ lv2:symbol "key_lp" ; pset:value 0.0 ] ,
+        [ lv2:symbol "key_listen" ; pset:value 0.0 ] ,
+        [ lv2:symbol "key_tilt" ; pset:value 0.0 ] .
 
 <urn:openmixer:keyed-gate#preset-toms>
     a pset:Preset ;
@@ -122,7 +134,9 @@
         [ lv2:symbol "hold" ; pset:value 150.0 ] ,
         [ lv2:symbol "hysteresis" ; pset:value 6.0 ] ,
         [ lv2:symbol "key_hp" ; pset:value 0.0 ] ,
-        [ lv2:symbol "key_lp" ; pset:value 0.0 ] .
+        [ lv2:symbol "key_lp" ; pset:value 0.0 ] ,
+        [ lv2:symbol "key_listen" ; pset:value 0.0 ] ,
+        [ lv2:symbol "key_tilt" ; pset:value 0.0 ] .
 
 <urn:openmixer:keyed-gate#preset-vocal-noise>
     a pset:Preset ;
@@ -139,4 +153,6 @@
         [ lv2:symbol "hold" ; pset:value 200.0 ] ,
         [ lv2:symbol "hysteresis" ; pset:value 2.0 ] ,
         [ lv2:symbol "key_hp" ; pset:value 0.0 ] ,
-        [ lv2:symbol "key_lp" ; pset:value 0.0 ] .
+        [ lv2:symbol "key_lp" ; pset:value 0.0 ] ,
+        [ lv2:symbol "key_listen" ; pset:value 0.0 ] ,
+        [ lv2:symbol "key_tilt" ; pset:value 0.0 ] .

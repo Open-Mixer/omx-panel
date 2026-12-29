@@ -1,5 +1,7 @@
 {
-  "sha256": "6154ed667f9184fa115c92e4048d5aef1d56cb6ac86ae09590073e25005f2032",
+  "sha256": [
+    "fcffef99dbbc052874f75400f74cb11271515fdfdb1be9447cee1e79845ee98b"
+  ],
   "format": "lv2",
   "uri": "urn:openmixer:spring"
 }

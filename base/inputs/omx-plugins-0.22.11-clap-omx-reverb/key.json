@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "57515780a90bffa7ea31001a7a1b0275bf97bab71f8c7f509a80c3dfe9e5e4e7",
+    "89cbd5e1d19bfe875e3f55dd3b04a200d9787756f48c473dd75d756ad5a6e014",
+    "b7e2abe3f0fa9dba94b49fa3fd9458ae74da2b1a55d8a535b4addef1f4dba5bd"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.reverb"
+}

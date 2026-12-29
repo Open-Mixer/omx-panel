@@ -35,6 +35,7 @@
 #include <unistd.h>
 
 #define SHA "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+#define NEW_SHA "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 #define SOURCE "1111111111111111111111111111111111111111111111111111111111111111"
 static const omx_panel_store_key KEY = { SHA, "lv2", "urn:test:plugin" };
 
@@ -250,7 +251,12 @@ static int reader_open(void) {
     omx_panel_store_error err = { 0 };
     int st;
     FAULTED(st = omx_panel_store_open_at(base, NULL, user, contract, &s, &err));
-    if (st) { MUST(!s, "refused, and a handle is handed out"); return refused(st, err.message); }
+    if (st) {
+        MUST(!s, "refused, and a handle is handed out");
+        int verdict = refused(st, err.message);
+        file_answers(user, entry_answer, "the store opened again");
+        return verdict;
+    }
     answers(s, entry_answer, "the reader opened");
     omx_panel_store_close(s);
     return whole();
@@ -353,8 +359,9 @@ static int remove_entry(void) {
     return verdict;
 }
 
-static void one_key(const char *sha256, const char *format, const char *uri, void *ctx) {
+static void one_key(const char *sha256, const char *format, const char *uri, int edited, void *ctx) {
     MUST(sha256 && format && uri, "a key is listed with a part missing");
+    MUST(edited == 1, "the entry a person edited is listed as derived");
     MUST(!strcmp(sha256, KEY.sha256) && !strcmp(format, KEY.format) && !strcmp(uri, KEY.uri), "the key %s %s %s is listed", sha256, format, uri);
     ++*(int *)ctx;
 }
@@ -367,6 +374,39 @@ static int keys(void) {
     if (st) return refused(st, err.message);
     MUST(n == 1, "%d keys are listed where there is one", n);
     return whole();
+}
+
+/* the digest the layer's entry was kept under: the plain one of the file at hand */
+static int old_digest(void *ctx, char hex[65]) {
+    ++*(int *)ctx;
+    snprintf(hex, 65, "%s", KEY.sha256);
+    return 0;
+}
+static int carry(void) {
+    omx_panel_store_error err = { 0 };
+    const omx_panel_store_key new_key = { NEW_SHA, KEY.format, KEY.uri };
+    int st, verdict, asked = 0, carried = 0;
+    snprintf(layer, sizeof layer, "%s/panel.sqlite", run_dir);
+    copy(user, layer);
+    FAULTED(st = omx_panel_store__carry(layer, 2, contract, &new_key, old_digest, &asked, &carried, &err));
+    if (st) {
+        verdict = refused(st, err.message);
+        MUST(!carried, "refused, and said to be carried");
+        file_answers(layer, entry_answer, "the layer after a refused carry");
+        st = omx_panel_store__carry(layer, 2, contract, &new_key, old_digest, &asked, &carried, &err);
+        MUST(st == 0, "the entry is not carried after that: %d (%s)", st, err.message);
+    } else verdict = whole();
+    MUST(carried == 1, "the entry a person edited is not said to be carried");
+    file_answers(layer, NULL, "the old key after the carry");
+    omx_panel_store *s;
+    omx_panel_store_entry e;
+    char got[sizeof entry_answer];
+    MUST(!omx_panel_store_open_at(base, NULL, layer, contract, &s, &err), "the layer does not open after the carry: %s", err.message);
+    MUST(omx_panel_store_get(s, &new_key, SOURCE, &e) == 0, "the new key is not held after the carry: %s", omx_panel_store_message(s));
+    as_text(&e, got, sizeof got);
+    MUST(!strcmp(got, entry_answer), "the new key answers\n%swhere the entry is\n%s", got, entry_answer);
+    omx_panel_store_close(s);
+    return verdict;
 }
 
 static int build(void) {
@@ -396,7 +436,7 @@ static int build(void) {
 
 static const struct { const char *name; int (*run)(void); } OPERATIONS[] = {
     { "places", places }, { "open", reader_open }, { "get", get }, { "source-lv2", source_lv2 }, { "source-clap", source_clap },
-    { "writer", writer_open }, { "put", put }, { "remove", remove_entry }, { "keys", keys }, { "build", build },
+    { "writer", writer_open }, { "put", put }, { "remove", remove_entry }, { "keys", keys }, { "carry", carry }, { "build", build },
 };
 
 /* ---------------------------------------------------------------------------------------------------------- the runs */
@@ -422,8 +462,7 @@ static int one_run(size_t op, enum kind kind, long nth, int on) {
     return WRONG;
 }
 
-/* what a store that lacks nothing answers KEY with, once `json` is put into a layer of its own */
-static void reference(const char *json, char *out, size_t cap) {
+static void ask_reference(const char *json, char *out, size_t cap) {
     omx_panel_store *w;
     omx_panel_store_error err = { 0 };
     omx_panel_store_entry e;
@@ -436,6 +475,23 @@ static void reference(const char *json, char *out, size_t cap) {
     if (json == entry && !(e.body && e.repeated_groups && e.group_outcome && e.ngroups > 1 && e.groups[0].nports > 1 && e.ncontrols > 1 && e.controls[0].group_key)) { fprintf(stderr, "the entry is too small a fixture\n"); exit(2); }
     as_text(&e, out, cap);
     omx_panel_store_close(w);
+}
+
+/* what a store that lacks nothing answers KEY with, once `json` is put into a layer of its own: asked in another process, so
+ * that a run is its process's first opening and reads all of it */
+static void reference(const char *json, char *out, size_t cap) {
+    int p[2], st;
+    if (pipe(p)) exit(2);
+    pid_t pid = fork();
+    if (pid == 0) {
+        ask_reference(json, out, cap);
+        exit(write(p[1], out, cap) == (ssize_t)cap ? 0 : 2);
+    }
+    close(p[1]);
+    size_t n = 0;
+    for (ssize_t got; n < cap && (got = read(p[0], out + n, cap - n)) > 0; ) n += (size_t)got;
+    close(p[0]);
+    if (pid < 0 || waitpid(pid, &st, 0) != pid || st || n != cap) { fprintf(stderr, "no answer to compare the runs with\n"); exit(2); }
 }
 
 int main(int argc, char **argv) {

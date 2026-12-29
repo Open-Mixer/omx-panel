@@ -7,7 +7,8 @@
  * is the home of whoever reads the list. The directories are OMX_CONTRACT_PATH's (a ':' list, the first that holds the
  * domain wins) when it is set, else the installed one, as tools/vocabulary.mjs contractDirs() reads them: a set
  * OMX_CONTRACT_PATH is the whole list. A domain that is in none of them is refused by name, never answered with a list
- * of this package's own.
+ * of this package's own. The folders of the scanned descriptors are named here too. This module loads nothing but Node's
+ * own, so a caller that only asks where to look does not load the readers.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -66,4 +67,19 @@ export function defaultPathList(kind, env = process.env) {
   const folders = declaredSearchPath(kind, env).map((f) => (f === '~' || f.startsWith('~/') ? (home ? join(home, f.slice(1)) : null) : f));
   if (folders.includes('')) throw new Error(`domain "search-paths" at ${domainFile(env)}: the ${kind} list holds an empty folder`);
   return folders.filter((f) => f !== null).join(':');
+}
+
+/**
+ * The folders of the scanned descriptors (`plugin-hostd` and `plugin-qualify` write them): DESCRIPTOR_DIRS, else
+ * omx-modgui-sync's place for the effective uid.
+ * PRE: `env` is an environment object. Checked: a TypeError otherwise.
+ * POST: an array of folders, none of them the empty name (they may not exist). Checked.
+ */
+export function descriptorDirs(env = process.env) {
+  if (env === null || typeof env !== 'object') throw new TypeError('search-paths: env is an environment object');
+  const dirs = env.DESCRIPTOR_DIRS ? env.DESCRIPTOR_DIRS.split(':').filter(Boolean)
+    : process.geteuid?.() === 0 ? ['/var/lib/omx/descriptors']
+    : [join(env.XDG_DATA_HOME || join(env.HOME ?? '', '.local', 'share'), 'omx', 'descriptors')];
+  if (dirs.includes('')) throw new Error('search-paths: the descriptor folders hold an empty one');
+  return dirs;
 }

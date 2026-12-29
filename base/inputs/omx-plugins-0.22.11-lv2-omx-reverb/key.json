@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "837c6e170323f332d140396768bb631ff22038687650224319ce1a7422688792",
+    "8b84a8720c4fb3b39a22d5520d64701e5f78a5dd93fbd2da5f8b7a9688ab0be7",
+    "a94ac28d925510bf11f592d3e12145dd4bfcfb81b0eef5c9bce665488f5f2e77"
+  ],
+  "format": "lv2",
+  "uri": "urn:openmixer:reverb"
+}

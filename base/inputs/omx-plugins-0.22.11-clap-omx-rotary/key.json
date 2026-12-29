@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "2d20adc7ee78bfffa4e8965c2ec2be7472ff93091fe8418a91d20d71940aac51",
+    "a0efbd35ef5a005150e3ba8a424afdfdb31936023934e5605d712280555b2327",
+    "f5112386b4f920248eb733eb8374b0a08d27b1d034b1185763639a9d7485a158"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.rotary"
+}

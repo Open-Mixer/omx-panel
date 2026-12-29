@@ -1,5 +1,7 @@
 {
-  "sha256": "ac7f9ef3fcbe04fc447d5ad1c1771edfd1d103b28492c948e961ab1972b0f532",
+  "sha256": [
+    "4897967008f663ad86298624363da2c610002b9ef57befe2cbb83427b15e3aab"
+  ],
   "format": "clap",
   "uri": "org.openmixer.tremolo"
 }

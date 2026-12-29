@@ -120,8 +120,66 @@ test('a drag starts past 10 px: ten is a tap, eleven is a drag', () => {
 
 test('a drag measures from where the threshold was crossed, relative to the value, 200 px the whole travel', () => {
   const r = runGesture(knob(), [d(0, 'p', 10, 100), m(10, 'p', 10, 80), m(20, 'p', 10, 0), u(30, 'p', 10, 0)]);
-  assert.equal(r9(r.value), 60, 'up 80 px past the crossing at y 80 is 40% of the 200 px travel');
+  assert.equal(r9(r.value), 65, 'the way up crosses the 10 px at y 90; the 90 px past it are 45% of the 200 px travel, on 20');
   assert.deepEqual([r.begin, r.end], [0, 30], 'begins at the press, ends at the release');
+});
+
+test('a drag heard in one move counts from the crossing too: 64 px up are 54 px of the value\'s way', () => {
+  const up = (...ys) => r9(runGesture(knob(), [d(0, 'p', 10, 100), ...ys.map((y, i) => m(10 * (i + 1), 'p', 10, y)), u(500, 'p', 10, ys.at(-1))]).value);
+  // press at y 100, the crossing at y 90, the end at y 36: 54 px of 200 are 27% of 0..100, on 20
+  assert.equal(up(36), 47, 'one move');
+  assert.equal(up(68, 36), 47, 'two moves');
+  assert.equal(up(95, 36), 47, 'a move inside the 10 px, then one far past them');
+});
+
+test('the crossing is on the way from the last heard place, not on the line from the press', () => {
+  // press (10, 100), heard at (16, 100), then straight up at x 16: that way leaves the circle 8 px above the press (6, 8, 10), at y 92
+  const r = runGesture(knob(), [d(0, 'p', 10, 100), m(10, 'p', 16, 100), m(20, 'p', 16, 0), u(30, 'p', 16, 0)]);
+  assert.equal(r9(r.value), 66, 'the 92 px past it are 46% of the travel, on 20');
+});
+
+test('a finger that comes back part of its way never moves the value the wrong way', () => {
+  // 52 px up, then back to 16 px up: 42 px up from the crossing and 36 px down again leave 6 px up, 3% of the travel
+  const at = (...ys) => r9(runGesture(knob(), [d(0, 'p', 10, 100), ...ys.map((y, i) => m(10 * (i + 1), 'p', 10, y))]).value);
+  assert.equal(at(48), 41);
+  assert.equal(at(48, 84), 23, 'above where it began, as the finger is above the press');
+  // the same down: 6 px down of 200
+  assert.equal(at(152, 116), 17);
+});
+
+/** The 24 directions of the property, the quarters among them. */
+const DIRECTIONS = Array.from({ length: 24 }, (_x, i) => (i * Math.PI) / 12);
+
+test('one move of N px ends where N moves of 1 px end, in every direction: a fader, a horizontal fader, a bar, a handle, and the fine drag', () => {
+  const wide = { x: -500, y: -500, w: 1000, h: 1000 };
+  const controls = [
+    ['fader', knob({ widget: 'fader', value: 50, target: wide })],
+    ['horizontal fader', knob({ widget: 'fader', orientation: 'horizontal', value: 50, target: wide })],
+    ['bar', { widget: 'bar', bars: [{ symbol: 'b0', min: -12, max: 12, def: 0, value: 0, target: wide }] }],
+    ['handle', { ...handle(), target: wide }],
+  ];
+  const numbers = (v) => (typeof v === 'object' ? Object.values(v) : [v]);
+  for (const [name, control] of controls) {
+    for (const fine of [false, true]) {
+      for (const px of [11, 26, 40, 64]) {
+        for (const a of DIRECTIONS) {
+          const at = (k) => [k * Math.cos(a), k * Math.sin(a)];
+          const run = (steps) => runGesture(control, [d(0, 'p', 0, 0), ...steps.map((k, i) => m(i + 1, 'p', ...at(k), 'touch', fine)), u(400, 'p', ...at(px))]);
+          const one = run([px]), many = run(Array.from({ length: px }, (_x, i) => i + 1));
+          assert.equal(one.gesture.word, fine ? 'fine' : 'drag');
+          numbers(one.value).forEach((v, i) => assert.ok(Math.abs(v / numbers(many.value)[i] - 1) < 1e-9 || Math.abs(v - numbers(many.value)[i]) < 1e-9,
+            `${name}${fine ? ', fine' : ''}, ${px} px at ${Math.round((a * 180) / Math.PI)} degrees: ${v} in one move, ${numbers(many.value)[i]} in ${px}`));
+        }
+      }
+    }
+  }
+});
+
+test('the dead travel is a drag\'s alone: a painted bar takes the finger\'s height and a pinch the spread, both absolute', () => {
+  const two = { widget: 'bar', bars: [0, 1].map((i) => ({ symbol: `b${i}`, min: 0, max: 100, def: 0, value: 50, target: { x: 20 * i, y: 0, w: 18, h: 200 } })) };
+  const paint = runGesture(two, [d(0, 'p', 9, 100), m(10, 'p', 29, 40), u(20, 'p', 29, 40)]);
+  assert.deepEqual(r9(paint.value), { b0: 50, b1: 80 }, 'the bar entered in the first move past the 10 px is 160 px of 200 high');
+  assert.equal(r9(pinch(100).value.q), 4, 'the spread doubled');
 });
 
 test('arm: fine is 0.3 of the drag', () => {
@@ -206,6 +264,15 @@ test('a pinch is two pointers of one type, both inside the target, within the pa
   assert.ok(Math.abs(r.value.q - 4) < 1e-9, `the spread doubled: ${r.value.q}`);
   assert.deepEqual([r.value.freq, r.value.gain], [500, 9]);
   assert.deepEqual(r.refused, []);
+});
+
+test('the finger left over from a pinch changes nothing, whichever finger went first', () => {
+  const events = (first, last) => [d(0, 'a', 20, 20), d(100, 'b', 30, 30), m(120, 'b', 40, 40), u(140, first, 40, 40), m(160, last, 60, 10), u(180, last, 60, 10)];
+  for (const [first, last] of [['a', 'b'], ['b', 'a']]) {
+    const r = runGesture(handle(2), events(first, last));
+    assert.ok(Math.abs(r.value.q - 4) < 1e-9, `the spread doubled and stays: ${r.value.q}`);
+    assert.deepEqual([r.value.freq, r.value.gain, r.gestures.length, r.refused.length], [500, 9, 1, 0]);
+  }
 });
 
 test('arm: a second pointer past the palm guard is refused, never a pinch', () => {

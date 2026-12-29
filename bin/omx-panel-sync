@@ -9,12 +9,18 @@
 #
 #   omx-panel-sync
 #
-# 1. omx-complement-sync --remove: the bundles that replaced an installed one
-#    are removed, those of an older release too. plugin-hostd refuses a plugin
-#    in a bundle that replaces the one it was pinned and qualified in, so the
-#    pass writes none (docs/lv2-complement.md, "The one pass writes none").
-#    First, so the next step describes the installed bundles, and a plugin
-#    loads again whatever becomes of that step.
+# 1. omx-complement-sync --remove, when a bundle of ours that replaces an
+#    installed one is there: it is removed, one of an older release too.
+#    plugin-hostd refuses a plugin in a bundle that replaces the one it was
+#    pinned and qualified in, so the pass writes none
+#    (docs/lv2-complement.md, "The one pass writes none"). First, so the next
+#    step describes the installed bundles, and a plugin loads again whatever
+#    becomes of that step.
+#
+# Then it looks at the record it keeps of the files a pass read
+# (STATE_DIR/pass.json). While none of them changed, a pass is one line and no
+# work: no plugin read, no generator started, nothing written. Otherwise:
+#
 # 2. `omx-panel sync`: each LV2 plugin on LV2_PATH and each CLAP plugin
 #    omx-clap-scan finds on CLAP_PATH gets its entry in the descriptions store
 #    (read, else derived and written to the layer of the effective uid: the
@@ -24,7 +30,9 @@
 #
 # It never runs systemctl: a direct call does the whole work, and
 # omx-panel-sync.service is a batch convenience over it. Exit 0 when every step
-# did; 1 naming each step that did not.
+# did, or none had to; 1 naming each step that did not. A pass that left
+# something undone is tried again by the next two, then every 12 hours, and
+# meanwhile a pass with nothing changed names it again and exits 1.
 #
 # Where it looks and writes: the generators' variables (the environment, or the
 # unit's EnvironmentFile=/etc/omx/modgui-sync.conf): LV2_PATH, MODGUI_DIR,
@@ -42,9 +50,12 @@ fi
 if [ "$(id -u)" = 0 ]; then
 	# the folder of root's bundles; a user's are in the home
 	default_modgui=/usr/local/lib/lv2
+	default_state=/var/lib/omx/modgui-sync
 else
 	default_modgui=$HOME/.lv2
+	default_state=${XDG_DATA_HOME:-$HOME/.local/share}/omx/modgui-sync
 fi
+STATE_DIR=${STATE_DIR:-$default_state}
 MODGUI_DIR=${MODGUI_DIR:-$default_modgui}
 if [ -z "$LV2_PATH" ]; then
 	LV2_PATH=$(omx-panel search-path lv2 --first "$MODGUI_DIR") || {
@@ -52,12 +63,40 @@ if [ -z "$LV2_PATH" ]; then
 		exit 1
 	}
 fi
-export MODGUI_DIR LV2_PATH
+export MODGUI_DIR LV2_PATH STATE_DIR
+
+record=$STATE_DIR/pass.json
+pending=$STATE_DIR/pass.$$.json
+record_args=()
+if mkdir -p "$STATE_DIR" && [ -w "$STATE_DIR" ]; then
+	record_args=(--record "$record" --pending "$pending")
+	trap 'rm -f "$pending" "$pending.new"' EXIT
+else
+	echo "omx-panel-sync: $STATE_DIR cannot be written: the next pass does this one's work again" >&2
+fi
 
 failed=()
-omx-complement-sync --remove || failed+=(omx-complement-sync)
-omx-panel sync --lv2-path "$LV2_PATH" || failed+=("omx-panel sync")
+for marker in "$MODGUI_DIR"/omx-complement-*.lv2/.omx-complement-sync; do
+	[ -f "$marker" ] || continue
+	omx-complement-sync --remove || failed+=(omx-complement-sync)
+	break
+done
+status=0
+omx-panel sync --lv2-path "$LV2_PATH" "${record_args[@]}" || status=$?
+case $status in
+	0) ;;
+	3 | 4) # nothing changed since the last pass; 4 when that one left something undone, named on the line above
+		[ "${#failed[@]}" = 0 ] || { echo "omx-panel-sync: failed: ${failed[*]}" >&2; exit 1; }
+		exit $((status == 3 ? 0 : 1)) ;;
+	*) failed+=("omx-panel sync") ;;
+esac
 omx-modgui-sync || failed+=(omx-modgui-sync)
+
+if [ -f "$pending" ]; then
+	undone=$(IFS=';'; echo "${failed[*]}")
+	omx-panel sync --settle "$pending" --record "$record" --failed "$undone" ||
+		echo "omx-panel-sync: no record of this pass: the next one does its work again" >&2
+fi
 
 if [ "${#failed[@]}" -gt 0 ]; then
 	echo "omx-panel-sync: failed: ${failed[*]}" >&2

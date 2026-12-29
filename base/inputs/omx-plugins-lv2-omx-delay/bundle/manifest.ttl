@@ -10,6 +10,11 @@
     lv2:binary <omx-delay.so> ;
     rdfs:seeAlso <omx-delay.ttl> .
 
+<urn:openmixer:delay#preset-dotted-eighth>
+    a pset:Preset ;
+    lv2:appliesTo <urn:openmixer:delay> ;
+    rdfs:seeAlso <presets.ttl> .
+
 <urn:openmixer:delay#preset-dub-echo>
     a pset:Preset ;
     lv2:appliesTo <urn:openmixer:delay> ;
@@ -20,12 +25,22 @@
     lv2:appliesTo <urn:openmixer:delay> ;
     rdfs:seeAlso <presets.ttl> .
 
+<urn:openmixer:delay#preset-quarter>
+    a pset:Preset ;
+    lv2:appliesTo <urn:openmixer:delay> ;
+    rdfs:seeAlso <presets.ttl> .
+
 <urn:openmixer:delay#preset-slapback>
     a pset:Preset ;
     lv2:appliesTo <urn:openmixer:delay> ;
     rdfs:seeAlso <presets.ttl> .
 
 <urn:openmixer:delay#preset-stereo-delay>
+    a pset:Preset ;
+    lv2:appliesTo <urn:openmixer:delay> ;
+    rdfs:seeAlso <presets.ttl> .
+
+<urn:openmixer:delay#preset-tape>
     a pset:Preset ;
     lv2:appliesTo <urn:openmixer:delay> ;
     rdfs:seeAlso <presets.ttl> .

@@ -1,5 +1,7 @@
 {
-  "sha256": "3ea575df6e03aa8925d94bf54ddb73beefe4bd8bc51a512b1c4ab9a30dc27c3f",
+  "sha256": [
+    "de6c22b5f3ac2c20c3f17fd76c353a5bc34bac168e829cd7b5a8b4aa69f0b82d"
+  ],
   "format": "lv2",
   "uri": "urn:openmixer:ducker"
 }

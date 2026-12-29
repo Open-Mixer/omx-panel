@@ -7,7 +7,7 @@
     "uri": "urn:openmixer:keyed-gate",
     "name": "omx keyed-gate",
     "vendor": "openmixer",
-    "version": "0.21.0",
+    "version": "0.22.7",
     "doc": "The OpenMixer console's channel gate with an external key: the stereo signal is gated while the detector listens to the sidechain input the host routes to it, or to the signal itself with the key unconnected or set to Self. One gain drives both legs. An attack under 0.5 ms engages 4x detector oversampling, which adds 72 frames of latency, reported to the host. The DSP is omx-dsp's <omx-dsp/fx/gate_instance.h>, the console's own gate.",
     "features": [
       "audio-effect"
@@ -40,7 +40,7 @@
       "source": {
         "from": {
           "link": "data/kernels/gate.json#GATE_KEY_SOURCES",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.35.1"
         }
       }
     },
@@ -65,7 +65,7 @@
       "source": {
         "from": {
           "link": "data/primitives/gate-continuous-travels.json#GATE_CONTINUOUS_TRAVELS.thresholdDb",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.35.1"
         }
       }
     },
@@ -90,7 +90,7 @@
       "source": {
         "from": {
           "link": "data/primitives/gate-continuous-travels.json#GATE_CONTINUOUS_TRAVELS.ratio",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.35.1"
         }
       }
     },
@@ -115,7 +115,7 @@
       "source": {
         "from": {
           "link": "data/primitives/gate-continuous-travels.json#GATE_CONTINUOUS_TRAVELS.rangeDb",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.35.1"
         }
       }
     },
@@ -140,7 +140,7 @@
       "source": {
         "from": {
           "link": "data/kernels/gate.json#GATE_LIMITS.attackMs",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.35.1"
         }
       }
     },
@@ -165,7 +165,7 @@
       "source": {
         "from": {
           "link": "data/primitives/gate-continuous-travels.json#GATE_CONTINUOUS_TRAVELS.releaseMs",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.35.1"
         }
       }
     },
@@ -190,7 +190,7 @@
       "source": {
         "from": {
           "link": "data/kernels/gate.json#GATE_LIMITS.kneeStartDb",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.35.1"
         }
       }
     },
@@ -215,7 +215,7 @@
       "source": {
         "from": {
           "link": "data/kernels/gate.json#GATE_LIMITS.kneeEndDb",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.35.1"
         }
       }
     },
@@ -240,7 +240,7 @@
       "source": {
         "from": {
           "link": "data/kernels/gate.json#GATE_LIMITS.holdMs",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.35.1"
         }
       }
     },
@@ -265,7 +265,7 @@
       "source": {
         "from": {
           "link": "data/kernels/gate.json#GATE_LIMITS.hysteresisDb",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.35.1"
         }
       }
     },
@@ -290,7 +290,7 @@
       "source": {
         "from": {
           "link": "data/kernels/gate.json#GATE_KEY_LIMITS.hpHz",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.35.1"
         }
       }
     },
@@ -315,7 +315,50 @@
       "source": {
         "from": {
           "link": "data/kernels/gate.json#GATE_KEY_LIMITS.lpHz",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.35.1"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "symbol": "key_listen",
+      "name": "Key Listen",
+      "kind": "toggle",
+      "default": false,
+      "group": [
+        "Key"
+      ],
+      "meaning": "listen",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/gate.json#GATE_KEY_LISTENS",
+          "at": "omx-dsp@0.35.1"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "symbol": "key_tilt",
+      "name": "Key Tilt",
+      "kind": "travel",
+      "travel": {
+        "min": -6,
+        "max": 6,
+        "step": 0,
+        "unit": "dBPerOct",
+        "default": 0,
+        "scale": "linear"
+      },
+      "group": [
+        "Key"
+      ],
+      "meaning": "tone",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/gate.json#GATE_KEY_TILT_DB_RANGE",
+          "at": "omx-dsp@0.35.1"
         }
       }
     }
@@ -376,11 +419,15 @@
       "source": {
         "from": {
           "link": "data/kernels/gate.json#readouts[gainReductionDb]",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.35.1"
         }
       }
     }
   ],
+  "integrity": {
+    "version": "0.22.7",
+    "commit": "2edef52fe4b608e83cd5ebb9ab63d980ff02a386"
+  },
   "extensions": {
     "clap": {
       "clap_plugin_descriptor.features": [

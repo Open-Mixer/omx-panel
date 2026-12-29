@@ -45,6 +45,10 @@ const bars = (extra = {}, n = 8) => ({
 export const RULES = [
   { name: 'rule: a drag starts past 10 px (ten is a tap)', control: knob(), events: [D(0, 'p', 10, 10), M(20, 'p', 10, 0), U(40, 'p', 10, 0)] },
   { name: 'rule: a drag past 10 px moves from where the threshold was crossed', control: knob(), events: [D(0, 'p', 10, 20), M(20, 'p', 10, 9), M(40, 'p', 10, -11), U(60, 'p', 10, -11)] },
+  { name: 'rule: a drag heard in one move counts from the crossing', control: knob(), events: [D(0, 'p', 10, 100), M(20, 'p', 10, 36), U(40, 'p', 10, 36)] },
+  { name: 'rule: a drag heard in two moves counts from the crossing', control: knob(), events: [D(0, 'p', 10, 100), M(20, 'p', 10, 68), M(40, 'p', 10, 36), U(60, 'p', 10, 36)] },
+  { name: 'rule: the crossing is on the way from the last heard place, not from the press', control: knob(), events: [D(0, 'p', 10, 100), M(20, 'p', 16, 100), M(40, 'p', 16, 0), U(60, 'p', 16, 0)] },
+  { name: 'rule: a finger that comes back never moves the value the wrong way', control: knob(), events: [D(0, 'p', 10, 100), M(20, 'p', 10, 48), M(40, 'p', 10, 84), U(60, 'p', 10, 84)] },
   { name: 'rule: fine is 0.3 of the drag', control: knob(), events: [D(0, 'p', 10, 100), M(20, 'p', 10, 80, 'touch', true), M(40, 'p', 10, 40, 'touch', true), U(60, 'p', 10, 40)] },
   { name: 'rule: a drag on a log travel', control: knob({ scale: 'log', min: 20, max: 20000, def: 1000, value: 200 }), events: [D(0, 'p', 10, 100), M(20, 'p', 10, 80), M(40, 'p', 10, 30), U(60, 'p', 10, 30)] },
   { name: 'rule: a horizontal fader drags along x', control: knob({ widget: 'fader', orientation: 'horizontal', target: { x: 0, y: 0, w: 220, h: 40 } }), events: [D(0, 'p', 10, 10), M(20, 'p', 30, 10), M(40, 'p', 90, 10), U(60, 'p', 90, 10)] },
@@ -54,7 +58,7 @@ export const RULES = [
   { name: 'rule: steps of one source within the claim are one gesture; another source is owned', control: knob(), events: [wheel(0, 1), wheel(100, 1), detent(200, 1), wheel(900, 1)] },
   { name: 'rule: an integer selector steps by one', control: { widget: 'selector', min: 0, max: 4, def: 0, value: 1, integer: true, target: { x: 0, y: 0, w: 40, h: 40 } }, events: [wheel(0, 1), wheel(400, 1), wheel(800, 9), wheel(1200, -20)] },
   { name: 'rule: a negative integer travel rounds as Math.round does', control: { widget: 'selector', min: -4, max: 4, def: 0, value: -1, integer: true, target: { x: 0, y: 0, w: 40, h: 40 } }, events: [wheel(0, 1), wheel(400, -3), wheel(800, 1)] },
-  { name: 'rule: a drag onto a negative half of an integer travel rounds as Math.round does', control: { widget: 'selector', min: -4, max: 4, def: 0, value: -1, integer: true, travelPx: 200, target: { x: 0, y: 0, w: 40, h: 200 } }, events: [D(0, 'p', 10, 50), M(20, 'p', 10, 63), M(40, 'p', 10, 75.5), U(60, 'p', 10, 75.5)] },
+  { name: 'rule: a drag onto a negative half of an integer travel rounds as Math.round does', control: { widget: 'selector', min: -4, max: 4, def: 0, value: -1, integer: true, travelPx: 200, target: { x: 0, y: 0, w: 40, h: 200 } }, events: [D(0, 'p', 10, 50), M(20, 'p', 10, 70), M(40, 'p', 10, 72.5), U(60, 'p', 10, 72.5)] },
   { name: 'rule: reset is the declared default (double-tap, Backspace)', control: knob(), events: [...TAP(0, 'p', 10, 10), ...TAP(100, 'p', 10, 10), key(700, 'Backspace')] },
   { name: 'rule: no default refuses GESTURE_NO_DEFAULT', control: knob({ def: undefined }), events: [...TAP(0, 'p', 10, 10), ...TAP(100, 'p', 10, 10), key(700, 'Backspace')] },
   { name: 'rule: a double-tap past doubleTapMs is two taps', control: knob(), events: [...TAP(0, 'p', 10, 10), ...TAP(500, 'p', 10, 10)] },
@@ -81,6 +85,7 @@ export const RULES = [
   { name: 'rule: a handle\'s arrows step the gain and the frequency; Shift is the second', control: handle(), events: [key(0, 'ArrowUp'), key(400, 'ArrowRight'), key(800, 'ArrowDown', { shift: true }), key(1200, 'ArrowLeft', { shift: true }), key(1600, 'Backspace')] },
   { name: 'rule: a handle takes the wheel and encoder 3 as its Q', control: handle(), events: [wheel(0, 2), detent(400, -1, { encoder: 3 }), detent(800, 1, { encoder: 3 })] },
   { name: 'rule: a pinch of two touches that began within the palm guard scales Q', control: handle(), events: [D(0, 'a', 20, 30), D(100, 'b', 40, 30), M(150, 'b', 50, 30), M(200, 'b', 70, 30), U(300, 'b', 70, 30), U(350, 'a', 20, 30)] },
+  { name: 'rule: the finger left over from a pinch changes nothing', control: handle(), events: [D(0, 'a', 20, 30), D(100, 'b', 40, 30), M(150, 'b', 60, 30), U(300, 'a', 20, 30), M(320, 'b', 90, 60), U(350, 'b', 90, 60)] },
   { name: 'rule: a pinch whose second finger came after the palm guard is refused', control: handle(), events: [D(0, 'a', 20, 30), D(400, 'b', 40, 30)] },
   { name: 'rule: a pinch of two pointers of different types is refused', control: handle(), events: [D(0, 'a', 20, 30, 'touch'), D(100, 'b', 40, 30, 'mouse')] },
   { name: 'rule: a tap on a handle selects it', control: handle(), events: TAP(0, 'p', 30, 30) },
@@ -240,6 +245,15 @@ export function fuzzCases(seed, n) {
     return { name: `fuzz ${seed}/${i}`, control: c, events: events(c), settings: rnd() < 0.2 ? { paintWithMouse: rnd() < 0.5 } : {} };
   });
 }
+
+/**
+ * Whether a case's control has a logarithmic travel, whose last digits `agree` leaves free.
+ * PRE: none: any case.
+ * POST: none: a yes or no.
+ * @param {{control: object}} c
+ * @returns {boolean}
+ */
+export const tolerant = (c) => JSON.stringify(c.control).includes('"log"');
 
 /**
  * Whether two answers agree: every number identical (-0 and 0 are different), every string equal, except where the control has a

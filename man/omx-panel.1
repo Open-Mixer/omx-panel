@@ -129,7 +129,9 @@ is
 .BI lv2: uri
 or
 .BI clap: path # id\fR.
-The store is asked first, by the binary's SHA-256 (or
+The store is asked first, by the binary's digest as
+.B omx-panel-db digest
+prints it (or
 .BR \-\-sha256 )
 and the plugin's source as installed; an entry any layer holds is printed and nothing is written. Otherwise the
 descriptor (the one given, else the installed declaration, else the newest in DESCRIPTOR_DIRS, else one

@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "1655205e64717936525289336cfe53e9b9b9eee55f6aba86ad715cd327013d5f",
+    "505e1c75a62d4e431867eecce61b31ec6b72b4e093c22b702a4fa33f16ea052c",
+    "8d4f97d032d419029ca285af142afca8cf0cc26c513ed829550660f861e0212e"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.geq"
+}

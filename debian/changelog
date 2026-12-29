@@ -1,3 +1,20 @@
+omx-panel (0.22.0) unstable; urgency=medium
+
+  * omx-panel-sync skips a CLAP plugin whose id holds a # (Cardinal), names
+    it, and stores the others; before, no description was stored
+  * a stored description has the key plugin-hostd and the qualification
+    store use (#64); the next pass moves the old ones and keeps a person's
+    edits
+  * omx-panel-sync does nothing when nothing changed (#62)
+  * omx-complement-sync and omx-modgui-sync take --only <bundle> (#63)
+  * a newer scanner that reads a plugin alike makes no stored description
+    out of date; the store reads its contract once in a process (#65)
+  * a drag counts from the point where the hand crossed the 10 px; the
+    JavaScript gesture reference keeps on when one finger of a pinch is
+    lifted
+
+ -- Pau Aliagas <linuxnow@gmail.com>  Mon, 28 Dec 2026 19:03:29 +0100
+
 omx-panel (0.21.3) unstable; urgency=medium
 
   * omx-panel-sync writes no bundle that replaces an installed one, and removes

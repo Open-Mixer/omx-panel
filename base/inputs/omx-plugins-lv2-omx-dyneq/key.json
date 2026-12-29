@@ -1,5 +1,7 @@
 {
-  "sha256": "c00bdb2565a0c1565560099099fd1e11855f00a3dc099511a71897bd97026915",
+  "sha256": [
+    "19b31889b14b3caeb9bd256268334f5d06a1ee60e07ba19b5baf49f36c51b423"
+  ],
   "format": "lv2",
   "uri": "urn:openmixer:dyneq"
 }

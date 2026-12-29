@@ -7,7 +7,7 @@
  */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { readPluginPorts } from '../../dist/tools/group-infer.mjs';
 import { pluginTriples, readInstalledBundle } from '../../dist/tools/lv2-complement.mjs';
@@ -71,7 +71,14 @@ export function world(t, { descriptors = true } = {}) {
   if (descriptors) for (const b of [triple, delay]) writeFileSync(join(scans, `${b.uri.split('/').at(-1)}.json`), JSON.stringify(descriptorOf(b)));
   const places = { base: join(d, 'share', 'panel.sqlite'), system: join(d, 'var', 'panel.sqlite'), user: join(d, 'home', 'panel.sqlite'), contract: contract(join(d, 'contract.d')) };
   mkStore(places.base, { layer: 0, panel: panelVersion(places.contract) });
-  return { d, lv2, triple, delay, scans, places };
+  const log = join(d, 'calls.log');
+  /** The commands of passBin run since the last call, one line each, in order. */
+  const calls = () => {
+    const lines = existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : [];
+    rmSync(log, { force: true });
+    return lines;
+  };
+  return { d, lv2, triple, delay, scans, places, log, calls };
 }
 
 /** The environment of a producer run in world `w`: the places by the command's variables, the search path, the scans. */
@@ -102,4 +109,51 @@ export function clapFile(dir, name, id) {
   writeFileSync(path, `the ${name} CLAP binary\n`);
   writeFileSync(`${path}.id`, `${id}\n`);
   return { path, id };
+}
+
+/** A CLAP id no installed declaration names, so its descriptor is the scan's in DESCRIPTOR_DIRS. */
+export const CLAP_ID = 'org.example.fixture-comp';
+
+/** The world's CLAP plugin: a file on its CLAP search list, and the descriptor a scan wrote for it. */
+export function withClap(w) {
+  const d = JSON.parse(readFileSync(join(FIXTURES, 'descriptors', 'scanned-clap-omx-comp.json'), 'utf8'));
+  writeFileSync(join(w.scans, 'fixture-comp.json'), JSON.stringify({ ...d, plugin: { ...d.plugin, id: CLAP_ID } }));
+  return clapFile(join(w.d, 'clap'), 'fixture-comp', CLAP_ID);
+}
+
+/**
+ * A bin directory with the commands a pass runs, each writing its name and arguments in the world's log (`w.calls`) and
+ * then being the real one; a systemctl that fails, and an omx-modgui-sync that does nothing else.
+ */
+export function passBin(w) {
+  const dir = join(w.d, 'bin');
+  mkdirSync(dir, { recursive: true });
+  const script = (name, text) => {
+    writeFileSync(join(dir, name), `#!/bin/sh\necho "${name}\${1:+ $*}" >> '${w.log}'\n${text}\n`);
+    chmodSync(join(dir, name), 0o755);
+  };
+  script('omx-panel', `exec '${process.execPath}' '${OMX_PANEL}' "$@"`);
+  script('omx-panel-db', `exec '${CMD}' "$@"`);
+  script('omx-complement-sync', `exec '${join(ROOT, 'bin', 'omx-complement-sync')}' "$@"`);
+  script('omx-panel-sync', `exec '${join(ROOT, 'bin', 'omx-panel-sync')}' "$@"`);
+  script('systemctl', `echo "systemctl $*" >> '${join(w.d, 'systemctl.log')}'\nexit 99`);
+  script('omx-modgui-sync', 'exit 0');
+  fakeClapScan(dir);
+  return dir;
+}
+
+/** The environment of a generator or the pass: the world's places, our folder first on the search list, the bin first on PATH. */
+export function passEnv(w, { store = true } = {}) {
+  const modgui = join(w.d, 'modgui');
+  const path = [passBin(w), '/usr/bin', '/bin'].join(':');
+  const e = storeEnv(w, { PATH: path, MODGUI_DIR: modgui, STATE_DIR: join(w.d, 'state'), LV2_PATH: `${modgui}:${w.lv2}`, CLAP_PATH: join(w.d, 'clap') });
+  if (!store) e.PATH = path.split(':').map((d, i) => (i === 0 ? noStore(d) : d)).join(':');
+  return e;
+}
+/** The same bin directory less omx-panel-db: no store installed. */
+function noStore(dir) {
+  const other = `${dir}-nostore`;
+  mkdirSync(other, { recursive: true });
+  for (const f of readdirSync(dir)) if (f !== 'omx-panel-db') symlinkSync(join(dir, f), join(other, f));
+  return other;
 }

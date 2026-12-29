@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "820ccdfa9844f0bcc5c816b573031191a730b4b5805384b7b46b86ed83daf1a4",
+    "a1aca327f5920423b288a6a730d1d0f8ccd3e485fb5187cad74fdc91517cfaee",
+    "d4a3758b39a5a6b8f4d6b2f6bced214848381bc14dc195f2f87fbdffd92add69"
+  ],
+  "format": "lv2",
+  "uri": "urn:openmixer:multiband"
+}

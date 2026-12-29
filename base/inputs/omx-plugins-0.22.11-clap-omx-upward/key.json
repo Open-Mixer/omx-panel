@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "167bd7608d4f36b5eab113ec5e94ea929957c23aba6be8d6013c37d9de24cb50",
+    "239fc923f6692fa509b62f623a0f6c0d5dbc794bdc1d3c87718d45f0baa65cfd",
+    "c23b025974446f1be19fd38c0c2769a5a64850e07ef72f93fc0db792e342393f"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.upward"
+}

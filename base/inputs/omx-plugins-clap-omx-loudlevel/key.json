@@ -1,5 +1,7 @@
 {
-  "sha256": "70844323f75f32c9c3c47c2687455f781372e0d5e27e574ab8eb6a9c3f04a83b",
+  "sha256": [
+    "ca0d6718ed055866a6bd79006a1b149c295eb51bad3983102648b0c1e0d81f4b"
+  ],
   "format": "clap",
   "uri": "org.openmixer.loudlevel"
 }

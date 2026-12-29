@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "2caa379cf17bf0b45d12ff1bd10bc7dd975f1fe80e54ef7564b93e0ab4c1c29b",
+    "73d9614db34945ce11de3e7d90e551434e4870c58c603c8594eeec3d97c9670c",
+    "865ad6f2f7548a1fa4a21e8670fb6da213ebaef2bceae1cc0f376bd34630efea"
+  ],
+  "format": "lv2",
+  "uri": "urn:openmixer:keyed-gate"
+}

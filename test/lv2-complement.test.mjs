@@ -114,6 +114,15 @@ function run(lv2, out, extra = {}) {
   return { ...r, lines };
 }
 
+/** A bundle of ours for `dir`, as an earlier run would have left it: the marker naming it, its content hash, a file. */
+function leftBehind(out, dir, { hash = readInstalledBundle(dir)?.hash ?? 'gone' } = {}) {
+  const b = join(out, outName(dir));
+  mkdirSync(b, { recursive: true });
+  writeFileSync(join(b, 'manifest.ttl'), '# an earlier complement\n');
+  writeFileSync(join(b, MARKER), `${dir}\nwriter an earlier writer\nsource-sha256 ${hash}\n`);
+  return b;
+}
+
 it('python3-lilv imports (OMX_PANEL_LILV=required)', { skip: noLilv }, () => {
   assert.ok(lilv, `python3 -I -c 'import lilv': ${lilvProbe.stderr || lilvProbe.error?.message}`);
 });
@@ -455,15 +464,6 @@ describe('the marker, and a second run', () => {
 });
 
 describe('a bundle of ours no longer wanted is removed, and only ours', () => {
-  /** A bundle of ours for `dir`, as an earlier run would have left it: the marker naming it, its content hash, a file. */
-  const leftBehind = (out, dir, { hash = readInstalledBundle(dir)?.hash ?? 'gone' } = {}) => {
-    const b = join(out, outName(dir));
-    mkdirSync(b, { recursive: true });
-    writeFileSync(join(b, 'manifest.ttl'), '# an earlier complement\n');
-    writeFileSync(join(b, MARKER), `${dir}\nwriter an earlier writer\nsource-sha256 ${hash}\n`);
-    return b;
-  };
-
   it('its installed bundle is gone (the package removed): removed, the line naming it and why', () => {
     const root = scratch();
     const lv2 = join(root, 'lv2');
@@ -624,6 +624,14 @@ describe('the degenerate cases are refused with a reason and never written', () 
     assert.equal(r.refusals['plugin-in-several-bundles'], 2);
     assert.equal(r.counts.written, 0);
     empty(join(root, 'out'));
+    // a run over one of the two refuses it as well, however the other's manifest writes the URI
+    writeFileSync(join(root, 'lv2', 'triple_para-copy.lv2', 'manifest.ttl'), `@prefix lv2: <${LV2}> .
+@prefix swh: <http://plugin.org.uk/swh-plugins/> .
+swh:triplePara a lv2:Plugin ; lv2:binary <triple_para-copy.so> .
+`);
+    const one = run(join(root, 'lv2'), join(root, 'out'), { only: ['triple_para-swh.lv2'] });
+    assert.deepEqual(one.refusals, { 'plugin-in-several-bundles': 1 }, one.lines.join('\n'));
+    empty(join(root, 'out'));
   });
 
   it('one bundle reached twice is one bundle: a symlinked search root, and a symlinked bundle directory, are not refused (#70)', () => {
@@ -671,6 +679,11 @@ describe('the degenerate cases are refused with a reason and never written', () 
     assert.equal(readFileSync(join(out, outName(b.dir, true), MARKER), 'utf8').split('\n')[0], b.dir);
     const second = go();
     assert.deepEqual([second.counts.written, second.counts.fresh, second.counts.removed], [0, 2, 0], second.lines.join('\n'));
+    // a run over one bundle gives it the name a run over all of them does
+    rmSync(join(out, outName(b.dir, true)), { recursive: true });
+    const only = run(`${lv2a}:${lv2b}`, out, { only: [b.dir] });
+    assert.deepEqual([only.counts.written, only.counts.fresh, only.counts.removed], [1, 0, 0], only.lines.join('\n'));
+    assert.ok(existsSync(join(out, outName(b.dir, true))));
     // one of them uninstalled: only its complement goes; the other keeps its derived name, until the sync names it plainly again
     rmSync(b.dir, { recursive: true });
     const third = go();
@@ -827,10 +840,8 @@ describe('omx-complement-sync, the installed-side entry', () => {
     const r = { lv2: join(root, 'lv2'), out: join(root, 'modgui'), state: join(root, 'state'), bin: join(root, 'bin') };
     mkdirSync(r.bin, { recursive: true });
     symlinkSync(join(ROOT, 'dist/bin/omx-panel.mjs'), join(r.bin, 'omx-panel'));
-    r.run = (args = []) => spawnSync(SYNC, args, {
-      encoding: 'utf8',
-      env: { ...process.env, PATH: `${r.bin}:${process.env.PATH}`, LV2_PATH: `${r.lv2}:${r.out}`, MODGUI_DIR: r.out, STATE_DIR: r.state },
-    });
+    r.env = { ...process.env, PATH: `${r.bin}:${process.env.PATH}`, LV2_PATH: `${r.lv2}:${r.out}`, MODGUI_DIR: r.out, STATE_DIR: r.state };
+    r.run = (args = []) => spawnSync(SYNC, args, { encoding: 'utf8', env: r.env });
     return r;
   };
 
@@ -849,6 +860,84 @@ describe('omx-complement-sync, the installed-side entry', () => {
     assert.ok(existsSync(join(r.out, outName(dir), MARKER)));
     const again = r.run();
     assert.match(again.stdout, /^omx-complement-sync: 0 written, 1 up to date, 0 refused/m);
+  });
+
+  it('`omx-panel complement --only <bundle>`: that bundle is written, and no other is read, written or removed', () => {
+    const r = rig();
+    symlinkSync(SYNC, join(r.bin, 'omx-complement-sync'));
+    const only = (name) => spawnSync('omx-panel', ['complement', '--only', name, '--out', r.out, '--state', r.state, '--lv2-path', r.env.LV2_PATH, '--log-prefix', 'omx-complement-sync'],
+      { cwd: '/', encoding: 'utf8', env: r.env, timeout: 60000 });
+    const { dir } = installed(r.lv2, 'triple_para-swh', ['swh-triplepara']);
+    const other = installed(r.lv2, 'omx-comp', ['omx-comp']);
+    const stale = leftBehind(r.out, join(r.lv2, 'uninstalled.lv2'));
+    const before = treeHash(stale);
+    // the other bundle's data files are pipes nobody writes to: a run that opens one never ends
+    const texts = other.files.map((f) => [join(other.dir, f), readFileSync(join(other.dir, f))]);
+    for (const [f] of texts) {
+      rmSync(f);
+      assert.equal(spawnSync('mkfifo', [f]).status, 0);
+    }
+    const one = only('triple_para-swh.lv2');
+    assert.equal(one.status, 0, `${one.signal} ${one.stdout}${one.stderr}`);
+    assert.match(one.stdout, /^omx-complement-sync: 1 written, 0 up to date, 0 refused, 0 not ours, 0 removed; plugins: 1 read/m);
+    assert.deepEqual(readdirSync(r.out).sort(), [outName(dir), outName(join(r.lv2, 'uninstalled.lv2'))].sort());
+    assert.equal(treeHash(stale), before, 'the bundle of ours for another one is as it was, stale or not');
+    assert.match(only('triple_para-swh.lv2').stdout, /^omx-complement-sync: 0 written, 1 up to date/m);
+
+    const made = treeHash(join(r.out, outName(dir)));
+    for (const [f, text] of texts) {
+      rmSync(f);
+      writeFileSync(f, text);
+    }
+    const all = r.run();
+    assert.match(all.stdout, /^omx-complement-sync: \d written, 1 up to date, 0 refused, 0 not ours, 1 removed/m, 'a run over all of them finds it done');
+    assert.equal(treeHash(join(r.out, outName(dir))), made);
+
+    // the named bundle is gone: ours for it goes too, and the run says what it did not find
+    rmSync(dir, { recursive: true });
+    const gone = only('triple_para-swh.lv2');
+    assert.equal(gone.status, 0, gone.stderr);
+    assert.match(gone.stdout, /^omx-complement-sync: no bundle triple_para-swh\.lv2 on the LV2 search list$/m);
+    assert.match(gone.stdout, /^omx-complement-sync: removed .*omx-complement-triple_para-swh\.lv2: its installed bundle .* is gone/m);
+    assert.ok(!existsSync(join(r.out, outName(dir))));
+  });
+
+  it('`omx-complement-sync --only <bundle>`, as plugin-hostd starts it for a plugin it is about to load: ours for it goes, none is written, no other is touched', () => {
+    const r = rig();
+    symlinkSync(SYNC, join(r.bin, 'omx-complement-sync'));
+    // plugin-hostd's words (src/descriptions.c ask_plan): the script by its name, --only, the bundle's folder name; from its own folder
+    const asHostd = (...args) => spawnSync('omx-complement-sync', [...args, '--only', 'triple_para-swh.lv2'], { cwd: '/', encoding: 'utf8', env: r.env, timeout: 60000 });
+    const { dir } = installed(r.lv2, 'triple_para-swh', ['swh-triplepara']);
+    installed(r.lv2, 'omx-comp', ['omx-comp']);
+    const NONE = /^omx-complement-sync: 0 written, 0 up to date, 0 refused, 0 not ours, 0 removed/m;
+    const first = asHostd();
+    assert.equal(first.status, 0, first.stderr);
+    assert.match(first.stdout, NONE, 'the plugin loads from its installed bundle (Open-Mixer/omx-panel#75, #76)');
+    assert.equal(existsSync(r.out), false, 'and no folder is made');
+
+    // both bundles of ours are there, written by hand: only the one for the plugin met goes
+    assert.equal(r.run().status, 0);
+    const names = readdirSync(r.out);
+    assert.ok(names.includes(outName(dir)), 'it is there before');
+    const stale = leftBehind(r.out, join(r.lv2, 'uninstalled.lv2'));
+    const before = treeHash(stale);
+    assert.match(asHostd('--dry-run').stdout, /^omx-complement-sync: would remove .*omx-complement-triple_para-swh\.lv2: no replacing bundle is wanted/m);
+    assert.ok(existsSync(join(r.out, outName(dir))), 'a dry run removes nothing');
+    const again = asHostd();
+    assert.equal(again.status, 0, again.stderr);
+    assert.match(again.stdout, /^omx-complement-sync: 0 written, 0 up to date, 0 refused, 0 not ours, 1 removed/m);
+    assert.deepEqual(readdirSync(r.out).sort(), [...names.filter((n) => n !== outName(dir)), outName(join(r.lv2, 'uninstalled.lv2'))].sort());
+    assert.equal(treeHash(stale), before, 'the bundle of ours for another one is as it was, stale or not');
+    assert.match(asHostd().stdout, NONE);
+  });
+
+  it('--only without a bundle, or with --check, is a usage error', () => {
+    const r = rig();
+    for (const args of [['--only'], ['--only', ''], ['--check', '--only', 'x.lv2'], ['--only', 'x.lv2', '--check']]) {
+      const u = r.run(args);
+      assert.equal(u.status, 2, args.join(' '));
+      assert.match(u.stderr, /^Usage: omx-complement-sync .*--only <bundle>/);
+    }
   });
 
   it('--check exits 3 naming each stale or out-of-date bundle of ours, 0 when there is none; it changes nothing', () => {

@@ -6,9 +6,9 @@
  *
  * `--set` lists the installed bundles of the set, one path per line (an LV2 bundle directory; blank lines and lines starting
  * with # are ignored); a path that is no installed bundle is a named error and nothing is staged. Per plugin it stages, under
- * <out>/<package>/<sha256 of the plugin's binary>/modgui/, the MOD GUI omx-panel makes from the plugin's descriptor (the one
- * of --descriptors that names the plugin's uri), and writes ONE <out>/<package>/keys.json: per plugin its binary's sha256,
- * format, uri and the hash of every staged file, and the look the files were made under. A host activates a staged file only
+ * <out>/<package>/<digest of the plugin's binary>/modgui/, the MOD GUI omx-panel makes from the plugin's descriptor (the one
+ * of --descriptors that names the plugin's uri), and writes ONE <out>/<package>/keys.json: per plugin its binary's digest
+ * (`sha256`: the store's key, binaryDigests), format, uri and the hash of every staged file, and the look the files were made under. A host activates a staged file only
  * when the key matches the installed plugin's binary; otherwise it generates locally. The bytes are deterministic: two builds
  * give the same tree. omx-panel never builds third-party binaries: the caller names the installed bundles of its set.
  * Only the MOD GUI is staged here; the LV2 complement and the LV2 desktop UI are the next formats of the same keys.json.
@@ -20,6 +20,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isMain } from '@openmixer/omx-contract/entry';
+import { binaryDigests } from './describe-plugin.mjs';
 import { LOOK_SETTING } from './modgui-gen.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -27,8 +28,13 @@ const PANEL = join(HERE, '..', 'bin', 'omx-panel.mjs');
 const USAGE = 'usage: omx-panel gui-stage --set <file> --descriptors <dir> --package <name> --out <dir> [--look <vintage|console|3d>]\n';
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-/** The installed LV2 bundle at `dir`: its plugin uri, binary file and binary's sha256. Throws a named error when it is none. */
+/**
+ * The installed LV2 bundle at `dir`: its plugin uri, its binary file and the binary's digest.
+ * PRE: `dir` is a path. Checked: a TypeError otherwise.
+ * POST: `{ dir, uri, binary, sha256 }`, sha256 a digest; or an Error naming what is not there or cannot be read. Checked.
+ */
 function readBundle(dir) {
+  if (typeof dir !== 'string' || dir === '') throw new TypeError('gui-stage readBundle: dir is a path');
   const manifest = join(dir, 'manifest.ttl');
   if (!existsSync(dir) || !statSync(dir).isDirectory() || !existsSync(manifest)) throw new Error(`${dir}: not an installed LV2 bundle (no manifest.ttl)`);
   const ttl = readFileSync(manifest, 'utf8');
@@ -37,7 +43,9 @@ function readBundle(dir) {
   if (!uri || !binary) throw new Error(`${dir}: manifest.ttl names no lv2:Plugin with an lv2:binary`);
   const file = join(dir, binary);
   if (!existsSync(file)) throw new Error(`${dir}: its binary ${binary} is not there`);
-  return { dir, uri, binary: file, sha256: sha256(readFileSync(file)) };
+  const [digest] = binaryDigests([file]);
+  if (digest === null) throw new Error(`${dir}: its binary ${binary} cannot be read, or is no whole binary`);
+  return { dir, uri, binary: file, sha256: digest };
 }
 
 /** The descriptor file of `uri` in `dir`, or null. */

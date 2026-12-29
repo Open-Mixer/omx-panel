@@ -12,6 +12,7 @@
  * as JSON, the answer tools/gestures.mjs's runGesture gives, by replaying the script through a fresh engine.
  */
 #include <cjson/cJSON.h>
+#include <omx-contract/check.h>
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -589,12 +590,36 @@ static void on_down(ge_engine *e, const omx_panel_event_t *ev, int target) {
   p->second = t->tap_on && t->tap_key == key && t->tap_type == (int)ev->type && ev->t_ms - t->tap_t <= d->ms[TM_DOUBLE_TAP];
 }
 
+/**
+ * The point a drag counts from: where the straight way between two heard places leaves the circle of the dead travel round the press.
+ * A surface hears a pointer now and then, a browser once in a frame, so the first place heard past the circle can be far past it; the
+ * hand's way is taken as straight. tools/gestures.mjs's `crossing` is the same arithmetic in the same order, so both answer the same bits.
+ * PRE: `a` (the place heard before) is inside the circle or on it, `b` (the place heard now) outside it. Checked.
+ * POST: `p->px`, `p->py` are on the way from `a` to `b`, `r` px from the press, to rounding. Checked.
+ */
+static void crossing(pointer *p, double r, double ax, double ay, double bx, double by) {
+  OMXC_PRE(hypot(ax - p->x0, ay - p->y0) <= r && hypot(bx - p->x0, by - p->y0) > r);
+  double ux = ax - p->x0, uy = ay - p->y0, dx = bx - ax, dy = by - ay;
+  /* e is the way's direction, its longer side 1, so no square overflows; |u + s e| = r at the s that leaves the circle */
+  double m = fmax(fabs(dx), fabs(dy)), ex = dx / m, ey = dy / m;
+  double ee = ex * ex + ey * ey, ue = ux * ex + uy * ey, uu = ux * ux + uy * uy;
+  double s = (sqrt(fmax(0, ue * ue + ee * (r * r - uu))) - ue) / ee;
+  p->px = ax + s * ex, p->py = ay + s * ey;
+  OMXC_POST(fabs(hypot(p->px - p->x0, p->py - p->y0) - r) <= 1e-6 * (r + fabs(p->x0) + fabs(p->y0)));
+}
+
+/**
+ * A move of a pointer: the pinch's spread, a drag past the dead travel, or the painting of a bar group.
+ * PRE: none: the move of a pointer that owns no target, or one with no finite place, changes nothing.
+ * POST: none: what it did is in the engine's gestures and its members' values.
+ */
 static void on_move(ge_engine *e, const omx_panel_event_t *ev) {
   const decl *d = e->d;
   pointer *p = ptr_of(e, ev->pointer);
   if (!p) return;
   tgt *t = &e->t[p->target];
-  if (!owns(t, p->id)) return;
+  if (!owns(t, p->id) || !isfinite(ev->x) || !isfinite(ev->y)) return;
+  double heard_x = p->x, heard_y = p->y;
   p->x = ev->x, p->y = ev->y;
   if (t->pinch) {
     pointer *a = ptr_of(e, (uint32_t)t->pinch_a), *b = ptr_of(e, (uint32_t)t->pinch_b);
@@ -615,8 +640,8 @@ static void on_move(ge_engine *e, const omx_panel_event_t *ev) {
     if (!p->acc) return;
     for (size_t m = 0; m < t->n; m++) p->acc[m] = ge_norm_of(&t->m[m], t->m[m].value);
     p->g = open_g(e, p->target, ev->fine ? OMX_PANEL_WORD_FINE : OMX_PANEL_WORD_DRAG, ev->fine ? IN_DRAG_FINE : IN_DRAG, p->t0, 1);
-    /* the drag threshold is dead travel: the value moves from here */
-    p->px = ev->x, p->py = ev->y;
+    /* the drag threshold is dead travel: the value moves from the point the way crossed it, not from this event's */
+    crossing(p, d->drag_start_px, heard_x, heard_y, ev->x, ev->y);
   }
   gest *g = gest_at(e, p->g);
   if (!g) return;

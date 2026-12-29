@@ -48,6 +48,9 @@ layered on it there, and none is used.
 - A tap acts on release inside its target. It selects a bar or a handle and never changes a value; a release outside the
   target is nothing.
 - A drag starts past 10 px. The 10 px are dead travel: the value moves from the point the threshold was crossed.
+  A surface hears a pointer now and then (a browser once in a frame), so that point is worked out: it is where the straight
+  way from the last heard place to this one leaves the circle of 10 px round the press. One move of 40 px ends where forty
+  moves of 1 px end. A painted bar and a pinch have no dead travel: they take the finger's height and the spread as they are.
   The travel of a knob or a fader is its drawn length, which the surface gives (200 px when it gives none).
 - A read-only control takes no gesture. The reference refuses with `GESTURE_READ_ONLY` and changes nothing.
 - A reset is the declared default. A control that declares none refuses with `GESTURE_NO_DEFAULT`.

@@ -15,6 +15,11 @@
     lv2:appliesTo <urn:openmixer:chorus> ;
     rdfs:seeAlso <presets.ttl> .
 
+<urn:openmixer:chorus#preset-ensemble>
+    a pset:Preset ;
+    lv2:appliesTo <urn:openmixer:chorus> ;
+    rdfs:seeAlso <presets.ttl> .
+
 <urn:openmixer:chorus#preset-lush-chorus>
     a pset:Preset ;
     lv2:appliesTo <urn:openmixer:chorus> ;
@@ -26,6 +31,11 @@
     rdfs:seeAlso <presets.ttl> .
 
 <urn:openmixer:chorus#preset-stereo-chorus>
+    a pset:Preset ;
+    lv2:appliesTo <urn:openmixer:chorus> ;
+    rdfs:seeAlso <presets.ttl> .
+
+<urn:openmixer:chorus#preset-wide>
     a pset:Preset ;
     lv2:appliesTo <urn:openmixer:chorus> ;
     rdfs:seeAlso <presets.ttl> .

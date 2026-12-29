@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "32ae07c7a9e56216d3a198d29e8de97c1fbc2c0b41fdc6796f51ef17c85903e0",
+    "adadcb41f8d823e59a56b0022a3f3b8c1f4c60a52fe90af2ee9e5396c5052911",
+    "c0ac588f7c9170836e794d4927c471a8c1483e3dc1a71a869e3da24ccb2eb625"
+  ],
+  "format": "lv2",
+  "uri": "urn:openmixer:eq32"
+}

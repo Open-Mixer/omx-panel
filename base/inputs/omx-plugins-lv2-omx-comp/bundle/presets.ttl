@@ -105,6 +105,31 @@
         [ lv2:symbol "rangeDb" ; pset:value -12.0 ] ,
         [ lv2:symbol "releaseMode" ; pset:value 0.0 ] .
 
+<urn:openmixer:comp#preset-fair>
+    a pset:Preset ;
+    lv2:appliesTo <urn:openmixer:comp> ;
+    rdfs:label "Auto Release 2:1" ;
+    lv2:port
+        [ lv2:symbol "thresholdDb" ; pset:value -18.0 ] ,
+        [ lv2:symbol "ratio" ; pset:value 2.0 ] ,
+        [ lv2:symbol "kneeDb" ; pset:value 12.0 ] ,
+        [ lv2:symbol "attackMs" ; pset:value 10.0 ] ,
+        [ lv2:symbol "releaseMs" ; pset:value 200.0 ] ,
+        [ lv2:symbol "makeupDb" ; pset:value 0.0 ] ,
+        [ lv2:symbol "mixPct" ; pset:value 100.0 ] ,
+        [ lv2:symbol "kind" ; pset:value 0.0 ] ,
+        [ lv2:symbol "detectorOversampling" ; pset:value 0.0 ] ,
+        [ lv2:symbol "detectorTopology" ; pset:value 0.0 ] ,
+        [ lv2:symbol "keyHpHz" ; pset:value 0.0 ] ,
+        [ lv2:symbol "keyLpHz" ; pset:value 0.0 ] ,
+        [ lv2:symbol "keyTiltDb" ; pset:value 0.0 ] ,
+        [ lv2:symbol "keyListen" ; pset:value 0.0 ] ,
+        [ lv2:symbol "holdMs" ; pset:value 0.0 ] ,
+        [ lv2:symbol "detectLink" ; pset:value 0.0 ] ,
+        [ lv2:symbol "duck" ; pset:value 0.0 ] ,
+        [ lv2:symbol "rangeDb" ; pset:value -12.0 ] ,
+        [ lv2:symbol "releaseMode" ; pset:value 2.0 ] .
+
 <urn:openmixer:comp#preset-fet-20>
     a pset:Preset ;
     lv2:appliesTo <urn:openmixer:comp> ;
@@ -304,6 +329,56 @@
         [ lv2:symbol "duck" ; pset:value 0.0 ] ,
         [ lv2:symbol "rangeDb" ; pset:value -12.0 ] ,
         [ lv2:symbol "releaseMode" ; pset:value 0.0 ] .
+
+<urn:openmixer:comp#preset-opto-limit>
+    a pset:Preset ;
+    lv2:appliesTo <urn:openmixer:comp> ;
+    rdfs:label "Opto Limit" ;
+    lv2:port
+        [ lv2:symbol "thresholdDb" ; pset:value -18.0 ] ,
+        [ lv2:symbol "ratio" ; pset:value 20.0 ] ,
+        [ lv2:symbol "kneeDb" ; pset:value 12.0 ] ,
+        [ lv2:symbol "attackMs" ; pset:value 10.0 ] ,
+        [ lv2:symbol "releaseMs" ; pset:value 200.0 ] ,
+        [ lv2:symbol "makeupDb" ; pset:value 0.0 ] ,
+        [ lv2:symbol "mixPct" ; pset:value 100.0 ] ,
+        [ lv2:symbol "kind" ; pset:value 0.0 ] ,
+        [ lv2:symbol "detectorOversampling" ; pset:value 0.0 ] ,
+        [ lv2:symbol "detectorTopology" ; pset:value 0.0 ] ,
+        [ lv2:symbol "keyHpHz" ; pset:value 0.0 ] ,
+        [ lv2:symbol "keyLpHz" ; pset:value 0.0 ] ,
+        [ lv2:symbol "keyTiltDb" ; pset:value 0.0 ] ,
+        [ lv2:symbol "keyListen" ; pset:value 0.0 ] ,
+        [ lv2:symbol "holdMs" ; pset:value 0.0 ] ,
+        [ lv2:symbol "detectLink" ; pset:value 0.0 ] ,
+        [ lv2:symbol "duck" ; pset:value 0.0 ] ,
+        [ lv2:symbol "rangeDb" ; pset:value -12.0 ] ,
+        [ lv2:symbol "releaseMode" ; pset:value 1.0 ] .
+
+<urn:openmixer:comp#preset-opto>
+    a pset:Preset ;
+    lv2:appliesTo <urn:openmixer:comp> ;
+    rdfs:label "Opto 3:1" ;
+    lv2:port
+        [ lv2:symbol "thresholdDb" ; pset:value -18.0 ] ,
+        [ lv2:symbol "ratio" ; pset:value 3.0 ] ,
+        [ lv2:symbol "kneeDb" ; pset:value 12.0 ] ,
+        [ lv2:symbol "attackMs" ; pset:value 10.0 ] ,
+        [ lv2:symbol "releaseMs" ; pset:value 200.0 ] ,
+        [ lv2:symbol "makeupDb" ; pset:value 0.0 ] ,
+        [ lv2:symbol "mixPct" ; pset:value 100.0 ] ,
+        [ lv2:symbol "kind" ; pset:value 0.0 ] ,
+        [ lv2:symbol "detectorOversampling" ; pset:value 0.0 ] ,
+        [ lv2:symbol "detectorTopology" ; pset:value 0.0 ] ,
+        [ lv2:symbol "keyHpHz" ; pset:value 0.0 ] ,
+        [ lv2:symbol "keyLpHz" ; pset:value 0.0 ] ,
+        [ lv2:symbol "keyTiltDb" ; pset:value 0.0 ] ,
+        [ lv2:symbol "keyListen" ; pset:value 0.0 ] ,
+        [ lv2:symbol "holdMs" ; pset:value 0.0 ] ,
+        [ lv2:symbol "detectLink" ; pset:value 0.0 ] ,
+        [ lv2:symbol "duck" ; pset:value 0.0 ] ,
+        [ lv2:symbol "rangeDb" ; pset:value -12.0 ] ,
+        [ lv2:symbol "releaseMode" ; pset:value 1.0 ] .
 
 <urn:openmixer:comp#preset-rms-160-crush>
     a pset:Preset ;

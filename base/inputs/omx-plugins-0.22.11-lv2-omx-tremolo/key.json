@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "444a3e9f4ac9521e06c95c721756d34189c723db6e54c029515a396fe9c0516f",
+    "79641b03a1e257b59816957188811bb7c9535c3039a12f510f8c082f88d9d62e",
+    "ef3243b59f3cf3e218aa93658deee3bd00c7e5e8ce7a9d154fa47c2d8ae6a0b6"
+  ],
+  "format": "lv2",
+  "uri": "urn:openmixer:tremolo"
+}

@@ -7,7 +7,7 @@
     "uri": "urn:openmixer:delay",
     "name": "omx delay",
     "vendor": "openmixer",
-    "version": "0.21.0",
+    "version": "0.22.7",
     "doc": "The OpenMixer console's stereo delay: one time, free or synced to the host's tempo, feedback through a tone filter, ping-pong, read taps, a tape or analog colour, a wet/dry mix and a duck under the input.",
     "features": [
       "audio-effect"
@@ -35,7 +35,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#FX_DELAY_TIME_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -60,7 +60,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#FX_DELAY_FEEDBACK_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -85,7 +85,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_TONE_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -110,7 +110,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_MIX_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -128,7 +128,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_PINGPONGS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -153,7 +153,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#FX_DELAY_TAPS_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -178,7 +178,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_TAP_LIMITS.tap0Gain",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -203,7 +203,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_TAP_LIMITS.tap0Pan",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -260,7 +260,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_TAP1_FACTORS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -285,7 +285,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_TAP_LIMITS.tap1Gain",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -310,7 +310,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_TAP_LIMITS.tap1Pan",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -367,7 +367,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_TAP2_FACTORS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -392,7 +392,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_TAP_LIMITS.tap2Gain",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -417,7 +417,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_TAP_LIMITS.tap2Pan",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -474,7 +474,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_TAP3_FACTORS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -499,7 +499,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_TAP_LIMITS.tap3Gain",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -524,7 +524,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_TAP_LIMITS.tap3Pan",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -555,7 +555,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_SYNCS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -633,7 +633,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_DIVISIONS",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -666,7 +666,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_MODES",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -691,7 +691,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_DUCK_DB_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -716,7 +716,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_DUCK_THRESHOLD_DB_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     },
@@ -741,7 +741,7 @@
       "source": {
         "from": {
           "link": "data/kernels/delay.json#DELAY_DUCK_RELEASE_MS_RANGE",
-          "at": "omx-dsp@0.34.2"
+          "at": "omx-dsp@0.34.6"
         }
       }
     }
@@ -777,6 +777,10 @@
   },
   "latency": {
     "reports": true
+  },
+  "integrity": {
+    "version": "0.22.7",
+    "commit": "2edef52fe4b608e83cd5ebb9ab63d980ff02a386"
   },
   "extensions": {
     "clap": {

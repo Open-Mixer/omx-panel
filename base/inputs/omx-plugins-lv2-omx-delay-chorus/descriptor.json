@@ -1,0 +1,482 @@
+{
+  "$schema": "https://openmixer.org/schema/omx-contract/v0/omx-contract.schema.json",
+  "origin": "authored",
+  "plugin": {
+    "id": "org.openmixer.delay-chorus",
+    "format": "clap",
+    "uri": "urn:openmixer:delay-chorus",
+    "name": "omx delay-chorus",
+    "vendor": "openmixer",
+    "version": "0.1.0",
+    "doc": "A stereo delay into a stereo chorus in one slot, the X32/M32 Delay + Chorus: the repeats free or in time with the host's tempo, then the chorus over the whole, each with its own mix and switch.",
+    "features": [
+      "audio-effect"
+    ]
+  },
+  "controls": [
+    {
+      "id": 0,
+      "symbol": "delayOn",
+      "name": "Delay",
+      "kind": "toggle",
+      "default": true,
+      "group": [
+        "Delay"
+      ],
+      "meaning": "enabled",
+      "automatable": true,
+      "source": {
+        "impl": "plugins/omx-delay-chorus/omx_delay_chorus_clap.c#clap_entry"
+      }
+    },
+    {
+      "id": 1,
+      "symbol": "delayTime",
+      "name": "Delay Time",
+      "kind": "travel",
+      "travel": {
+        "min": 0,
+        "max": 2000,
+        "step": 1,
+        "unit": "ms",
+        "default": 300,
+        "scale": "stepped"
+      },
+      "group": [
+        "Delay"
+      ],
+      "meaning": "delay",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/delay.json#FX_DELAY_TIME_RANGE",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "symbol": "delayFeedback",
+      "name": "Delay Feedback",
+      "kind": "travel",
+      "travel": {
+        "min": 0,
+        "max": 0.99,
+        "step": 0,
+        "unit": "none",
+        "default": 0.3,
+        "scale": "linear"
+      },
+      "group": [
+        "Delay"
+      ],
+      "meaning": "feedback",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/delay.json#FX_DELAY_FEEDBACK_RANGE",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "symbol": "delayTone",
+      "name": "Delay Tone",
+      "kind": "travel",
+      "travel": {
+        "min": 0,
+        "max": 1,
+        "step": 0,
+        "unit": "none",
+        "default": 0.3,
+        "scale": "linear"
+      },
+      "group": [
+        "Delay"
+      ],
+      "meaning": "tone",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/delay.json#DELAY_TONE_RANGE",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "symbol": "delayMix",
+      "name": "Delay Mix",
+      "kind": "travel",
+      "travel": {
+        "min": 0,
+        "max": 1,
+        "step": 0,
+        "unit": "none",
+        "default": 0.3,
+        "scale": "linear"
+      },
+      "group": [
+        "Delay"
+      ],
+      "meaning": "wetDryRatio",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/delay.json#DELAY_MIX_RANGE",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "symbol": "delayPingpong",
+      "name": "Ping-pong",
+      "kind": "toggle",
+      "default": false,
+      "group": [
+        "Delay"
+      ],
+      "meaning": "pingpong",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/delay.json#DELAY_PINGPONGS",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "symbol": "delaySync",
+      "name": "Sync",
+      "kind": "choice",
+      "ids": [
+        "0",
+        "1"
+      ],
+      "labels": [
+        "Free",
+        "Tempo"
+      ],
+      "values": [
+        0,
+        1
+      ],
+      "default": "0",
+      "group": [
+        "Tempo"
+      ],
+      "meaning": "sync",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/delay.json#DELAY_SYNCS",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "symbol": "delayDivision",
+      "name": "Division",
+      "kind": "choice",
+      "ids": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17"
+      ],
+      "labels": [
+        "1/1",
+        "1/1 dotted",
+        "1/1 triplet",
+        "1/2",
+        "1/2 dotted",
+        "1/2 triplet",
+        "1/4",
+        "1/4 dotted",
+        "1/4 triplet",
+        "1/8",
+        "1/8 dotted",
+        "1/8 triplet",
+        "1/16",
+        "1/16 dotted",
+        "1/16 triplet",
+        "1/32",
+        "1/32 dotted",
+        "1/32 triplet"
+      ],
+      "values": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "default": "6",
+      "group": [
+        "Tempo"
+      ],
+      "meaning": "division",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/delay.json#DELAY_DIVISIONS",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "symbol": "delayMode",
+      "name": "Mode",
+      "kind": "choice",
+      "ids": [
+        "0",
+        "1",
+        "2"
+      ],
+      "labels": [
+        "Digital",
+        "Tape",
+        "Analog"
+      ],
+      "values": [
+        0,
+        1,
+        2
+      ],
+      "default": "0",
+      "group": [
+        "Delay"
+      ],
+      "meaning": "model",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/delay.json#DELAY_MODES",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "symbol": "chorusOn",
+      "name": "Chorus",
+      "kind": "toggle",
+      "default": true,
+      "group": [
+        "Chorus"
+      ],
+      "meaning": "enabled",
+      "automatable": true,
+      "source": {
+        "impl": "plugins/omx-delay-chorus/omx_delay_chorus_clap.c#clap_entry"
+      }
+    },
+    {
+      "id": 10,
+      "symbol": "chorusRate",
+      "name": "Chorus Rate",
+      "kind": "travel",
+      "travel": {
+        "min": 0.05,
+        "max": 8,
+        "step": 0,
+        "unit": "Hz",
+        "default": 0.6,
+        "scale": "log"
+      },
+      "group": [
+        "Chorus"
+      ],
+      "meaning": "rate",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/chorus.json#CHORUS_RATE_RANGE",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "symbol": "chorusDepth",
+      "name": "Chorus Depth",
+      "kind": "travel",
+      "travel": {
+        "min": 0,
+        "max": 12,
+        "step": 0,
+        "unit": "ms",
+        "default": 4,
+        "scale": "linear"
+      },
+      "group": [
+        "Chorus"
+      ],
+      "meaning": "depth",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/chorus.json#CHORUS_DEPTH_RANGE",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "symbol": "chorusVoices",
+      "name": "Voices",
+      "kind": "travel",
+      "travel": {
+        "min": 1,
+        "max": 4,
+        "step": 1,
+        "unit": "none",
+        "default": 3,
+        "scale": "stepped"
+      },
+      "group": [
+        "Chorus"
+      ],
+      "meaning": "number",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/chorus.json#CHORUS_VOICES_RANGE",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "symbol": "chorusSpread",
+      "name": "Spread",
+      "kind": "travel",
+      "travel": {
+        "min": 0,
+        "max": 0.5,
+        "step": 0,
+        "unit": "none",
+        "default": 0,
+        "scale": "linear"
+      },
+      "group": [
+        "Chorus"
+      ],
+      "meaning": "spread",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/chorus.json#CHORUS_SPREAD_RANGE",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "symbol": "chorusMix",
+      "name": "Chorus Mix",
+      "kind": "travel",
+      "travel": {
+        "min": 0,
+        "max": 100,
+        "step": 0,
+        "unit": "percent",
+        "default": 35,
+        "scale": "linear"
+      },
+      "group": [
+        "Chorus"
+      ],
+      "meaning": "wetDryRatio",
+      "automatable": true,
+      "source": {
+        "from": {
+          "link": "data/kernels/chorus.json#CHORUS_MIX_RANGE",
+          "at": "omx-dsp@0.34.12"
+        }
+      }
+    }
+  ],
+  "ports": [
+    {
+      "id": 0,
+      "name": "in",
+      "kind": "audio",
+      "direction": "in",
+      "role": "main",
+      "channels": 2,
+      "layout": "stereo"
+    },
+    {
+      "id": 0,
+      "name": "out",
+      "kind": "audio",
+      "direction": "out",
+      "role": "main",
+      "channels": 2,
+      "layout": "stereo"
+    }
+  ],
+  "needs": {
+    "tempo": true,
+    "extensions": {
+      "optional": [
+        "urid:map",
+        "lv2:hardRTCapable"
+      ]
+    }
+  },
+  "latency": {
+    "reports": true
+  },
+  "integrity": {
+    "version": "0.1.0",
+    "commit": "2edef52fe4b608e83cd5ebb9ab63d980ff02a386"
+  },
+  "extensions": {
+    "clap": {
+      "clap_plugin_descriptor.features": "CLAP_PLUGIN_FEATURE_STEREO"
+    },
+    "lv2": {
+      "rdf:type": [
+        "lv2:Plugin",
+        "lv2:DelayPlugin"
+      ]
+    }
+  },
+  "source": {
+    "impl": "plugins/omx-delay-chorus/omx_delay_chorus_clap.c#clap_entry"
+  }
+}

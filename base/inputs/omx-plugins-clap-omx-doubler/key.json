@@ -1,5 +1,7 @@
 {
-  "sha256": "061f6fc8d7bbf9a05907dd71d586ecfc4086642f0995f3c3d26a89835a1c2fec",
+  "sha256": [
+    "1ce703200a95d083d5df8cb1a7f4be27b86e5694586198c7461919a6e7e698c0"
+  ],
   "format": "clap",
   "uri": "org.openmixer.doubler"
 }

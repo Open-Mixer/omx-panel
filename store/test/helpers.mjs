@@ -128,7 +128,7 @@ export function get(p, e, { source, scope = 'user', rules } = {}) {
 
 /** A program built from `sources` against the store's headers and libraries, with the flags a test adds: its path. */
 export function compile(out, sources, flags = []) {
-  const pkg = execFileSync('pkg-config', ['--cflags', '--libs', 'sqlite3', 'libcjson', 'omx-contract-domain'], { encoding: 'utf8' }).trim().split(/\s+/);
+  const pkg = execFileSync('pkg-config', ['--cflags', '--libs', 'sqlite3', 'libcjson', 'omx-contract-domain', 'plugin-db', 'libcrypto'], { encoding: 'utf8' }).trim().split(/\s+/);
   execFileSync('cc', ['-std=c11', '-O1', '-Wall', '-Wno-unused-function', ...flags, `-I${join(STORE, 'include')}`, `-I${join(STORE, 'src')}`, `-I${join(STORE, 'build')}`,
     '-o', out, ...sources, ...pkg], { stdio: ['ignore', 'pipe', 'pipe'] });
   return out;

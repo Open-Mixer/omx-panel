@@ -16,9 +16,7 @@ import { SCRIPTS } from '../../test/gesture-scripts.mjs';
 import { readFileSync } from 'node:fs';
 import { GESTURES, GESTURE_CODES } from '../../dist/tools/gestures.mjs';
 import { tapWithNoTapCell, wheelForHiddenControl } from './gesture-c-doors.mjs';
-import { CASES, DRIVER, RULES, SHIPPED, agree, fuzzCases, viaC, viaJs } from './gesture-c.mjs';
-
-const viaJsControl = () => RULES.find((r) => r.name.startsWith('rule: a pinch of two touches')).control;
+import { CASES, DRIVER, RULES, SHIPPED, agree, fuzzCases, tolerant, viaC, viaJs } from './gesture-c.mjs';
 
 const ANSWERS = viaC(CASES);
 
@@ -36,7 +34,9 @@ test('the shipped scripts are all run: twenty, the handle, the fader, both bar g
 
 CASES.forEach((c, i) => {
   test(`C equals the JS reference: ${c.name}`, () => {
-    assert.deepStrictEqual(ANSWERS[i], viaJs(c));
+    const js = viaJs(c);
+    // strict but for the last digits of a logarithmic travel, as `agree` says
+    if (!tolerant(c) || !agree(ANSWERS[i], js, true)) assert.deepStrictEqual(ANSWERS[i], js);
   });
 });
 
@@ -45,7 +45,7 @@ CASES.forEach((c, i) => {
 for (const seed of [1, 2, 3]) {
   test(`C equals the JS reference over 1500 random controls and scripts (seed ${seed})`, () => {
     const cases = fuzzCases(seed, 1500), answers = viaC(cases);
-    const bad = cases.flatMap((c, i) => (agree(answers[i], viaJs(c), JSON.stringify(c.control).includes('"log"')) ? [] : [i]));
+    const bad = cases.flatMap((c, i) => (agree(answers[i], viaJs(c), tolerant(c)) ? [] : [i]));
     assert.deepEqual(bad, [], `cases that differ: ${bad.slice(0, 5).map((i) => JSON.stringify(cases[i]).slice(0, 300)).join('\n')}`);
     assert.ok(answers.filter((a) => a.gestures?.length).length > 300, 'the random scripts do gesture');
   });
@@ -91,12 +91,23 @@ test('rule answers: refusals carry their codes', () => {
 test('rule answers: ten px is a tap and eleven a drag; fine is 0.3; a tap changes nothing', () => {
   assert.equal(rule('a drag starts past 10 px (ten is a tap)').gesture.word, 'select');
   assert.equal(rule('a drag starts past 10 px (ten is a tap)').value, 20);
-  // 11 px crosses the threshold and is dead; the 20 px after it are a tenth of the 200 px travel: 20 + 10
-  assert.ok(Math.abs(rule('a drag past 10 px moves from where the threshold was crossed').value - 30) < 1e-9);
-  // fine: the first move (20 px) crosses the threshold and is dead; the 40 px after it at 0.3 are 12 px of 200: 6% of 100, on 20
+  // 31 px in two moves, the first of 11: the 10 px are dead and the 21 px past them are 10.5% of the 200 px travel, on 20
+  assert.ok(Math.abs(rule('a drag past 10 px moves from where the threshold was crossed').value - 30.5) < 1e-9);
+  // fine: 60 px in two moves; the 50 px past the 10 at 0.3 are 15 px of 200: 7.5% of 100, on 20
   const fine = rule('fine is 0.3 of the drag');
   assert.equal(fine.gesture.word, 'fine');
-  assert.ok(Math.abs(fine.value - 26) < 1e-9, `${fine.value}`);
+  assert.ok(Math.abs(fine.value - 27.5) < 1e-9, `${fine.value}`);
+});
+
+test('rule answers: a drag counts from the point where the way crossed the 10 px, however few moves were heard', () => {
+  const is = (name, want) => assert.ok(Math.abs(rule(name).value - want) < 1e-9, `${name}: ${rule(name).value}, not ${want}`);
+  // 64 px up: the 54 px past the crossing are 27% of the 200 px travel, on 20
+  is('a drag heard in one move counts from the crossing', 47);
+  is('a drag heard in two moves counts from the crossing', 47);
+  // heard 6 px beside the press, then straight up: that way leaves the circle 8 px above the press (6, 8, 10), and 92 px are 46%
+  is('the crossing is on the way from the last heard place, not from the press', 66);
+  // 52 px up and back to 16 px up: 42 px up and 36 px down leave 6 px up, 3%
+  is('a finger that comes back never moves the value the wrong way', 23);
 });
 
 test('rule answers: a sweep is one gesture id and one undo entry across the bars it entered', () => {
@@ -112,19 +123,6 @@ test('rule answers: more and select never change a value', () => {
   assert.equal(more.gestures[0].word, 'more');
   assert.deepEqual(more.undo, []);
   assert.equal(more.value, 20);
-});
-
-test('finding: the JS reference throws on a move of the finger left of a pinch after the other lifted; the C unit ignores it', () => {
-  const handle = viaJsControl();
-  const events = [
-    { t: 0, type: 'down', id: 'a', ptype: 'touch', x: 20, y: 30 }, { t: 100, type: 'down', id: 'b', ptype: 'touch', x: 40, y: 30 },
-    { t: 150, type: 'up', id: 'b', ptype: 'touch', x: 40, y: 30 }, { t: 200, type: 'move', id: 'a', ptype: 'touch', x: 25, y: 30 },
-  ];
-  assert.throws(() => viaJs({ control: handle, events }), TypeError);
-  const [a] = viaC([{ control: handle, events }]);
-  assert.equal(a.error, undefined);
-  assert.equal(a.gestures.length, 1);
-  assert.equal(a.gesture.word, 'second');
 });
 
 test('a bad control or script is answered as an error, never a crash', () => {

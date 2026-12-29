@@ -22,7 +22,7 @@ const ALLOCATES = /\b(?:\w*alloc\w*|\w*dup|v?asprintf|getline|open_memstream|sql
 /** Whose memory each operation needs: the store's own, cJSON's, SQLite's. An operation missing here was never tried. */
 const TRIED = [
   'places own', 'open own', 'open sqlite', 'get own', 'get sqlite', 'source-lv2 own', 'source-clap own', 'source-clap cjson',
-  'writer own', 'writer sqlite', 'put cjson', 'put sqlite', 'remove sqlite', 'keys sqlite', 'build own', 'build cjson', 'build sqlite',
+  'writer own', 'writer sqlite', 'put cjson', 'put sqlite', 'remove sqlite', 'keys sqlite', 'carry own', 'carry sqlite', 'build own', 'build cjson', 'build sqlite',
 ];
 
 const band = (n, ports) => ({ ...grouped().groups[0], symbol: `band${n}`, name: `Band ${n}`, display_priority: n, ports });

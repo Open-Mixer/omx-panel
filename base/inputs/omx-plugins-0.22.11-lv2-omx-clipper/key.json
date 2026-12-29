@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "27b585ef66e229b736a097e81f4d28240ce4ad765ea8bbcb0531ec923efcc88b",
+    "da1dd1a15c81b73fa08cea502ab803bc5bb864dd1549eb225016655fafa300ec",
+    "ed0f4de9d03ee26ccda4d7153e099692215fab80a099f6aaeddd27d7d148d359"
+  ],
+  "format": "lv2",
+  "uri": "urn:openmixer:clipper"
+}

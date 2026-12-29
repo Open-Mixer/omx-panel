@@ -21,9 +21,10 @@
  * the `plugin-hostd-probe` a desk has installed, and failed in CI, which installs none (48 plugins "no descriptor",
  * 2026-12-23). The complement runs on an empty one (no store: the groups inferred from each TTL). `omx-panel sync` needs
  * a store and a descriptor of each plugin, so its folder holds two stand-ins: an `omx-panel-db` that holds no entry and
- * refuses nothing (`get` answers null, `put` takes the entry, `list` is empty), and a `plugin-hostd-probe` that answers
- * `describe` with the descriptor the real one makes of the bundle's TTL. Each plugin is read, described and written; the
- * pass exits 0. The arm with no probe on the PATH holds the folder to being the only one.
+ * refuses nothing (`identify` answers one key and source for every plugin, `get` answers null, `put` takes the entry,
+ * `list` is empty; a command it does not know is a usage error, as with the real one), and a `plugin-hostd-probe` that
+ * answers `describe` with the descriptor the real one makes of the bundle's TTL. Each plugin is read, described and
+ * written; the pass exits 0. The arm with no probe on the PATH holds the folder to being the only one.
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -102,7 +103,15 @@ function pathOf(name, programs) {
   return dir;
 }
 
-const STORE = 'case "$1" in\n  get) echo null ;;\n  source) echo "$3" ;;\n  rules) echo 1 ;;\n  put) /bin/cat >/dev/null ;;\n  *) : ;;\nesac\nexit 0';
+const IDENTITY = JSON.stringify({ sha256: 'a'.repeat(64), source: 'b'.repeat(64), rules: 1, carried: false });
+const STORE = `case "$1" in
+  identify) echo '${IDENTITY}' ;;
+  get) echo null ;;
+  put) /bin/cat >/dev/null ;;
+  check|list) : ;;
+  *) echo "the stand-in store knows no $1" >&2; exit 2 ;;
+esac
+exit 0`;
 const PROBE = `[ "$1" = describe ] && exec /bin/cat '${descriptors}'/"\${2##*:}.json"\nexit 1`;
 const ENV = { ...process.env, PATH: pathOf('bin', { 'omx-panel-db': STORE, 'plugin-hostd-probe': PROBE }), LV2_PATH: lv2, OMX_PANEL_LILV: '' };
 /** The complement without a store (none on PATH): the groups inferred from the TTL, as on a host with no store. */
@@ -156,16 +165,16 @@ test('sabotage: the complement keeping every bundle it read dies under the same 
 test(`omx-panel sync over the corpus reads every plugin and exits 0 in a ${HEAP_MB} MB heap`, () => {
   const r = capped(CLI, ['sync', '--lv2-path', lv2, '--clap-path', '']);
   assert.equal(r.status, 0, `exit 0, not ${r.status}/${r.signal}: ${r.stderr.slice(-600)}`);
-  assert.match(r.stdout, new RegExp(`omx-panel sync: ${BUNDLES} stored or up to date, 0 with no descriptor, 0 pruned, 0 failed`), 'every plugin was read and described into the store');
+  assert.match(r.stdout, new RegExp(`omx-panel sync: ${BUNDLES} described, 0 up to date, 0 with no descriptor, 0 pruned, 0 failed`), 'every plugin was read and described into the store');
 });
 
 test('sabotage: with no probe on the PATH this file made, no plugin of the corpus has a descriptor, whatever the host has installed', () => {
   const r = capped(CLI, ['sync', '--lv2-path', lv2, '--clap-path', ''], NO_PROBE);
-  assert.match(r.stdout, new RegExp(`omx-panel sync: 0 stored or up to date, ${BUNDLES} with no descriptor, 0 pruned, 0 failed`), `the host's probe was not run: ${r.stderr.slice(-300)}`);
+  assert.match(r.stdout, new RegExp(`omx-panel sync: 0 described, 0 up to date, ${BUNDLES} with no descriptor, 0 pruned, 0 failed`), `the host's probe was not run: ${r.stderr.slice(-300)}`);
 });
 
 test('sabotage: the sync keeping every bundle it read dies under the same cap', () => {
-  const r = sabotaged('panel-sync.mjs', 'out.set(uri, { sha });', 'out.set(uri, { sha, bundle: b });',
+  const r = sabotaged('panel-sync.mjs', '{ sha: describe(uri, b) }', '{ sha: describe(uri, b), bundle: b }',
     (copy) => capped('--input-type=module', ['-e', `import { pass } from ${JSON.stringify(copy)}; const r = pass({ lv2Path: process.env.LV2_PATH, clapPath: '' }); process.exit(r.failed ? 1 : 0);`]));
   assert.ok(outOfMemory(r), `the bundles kept run out of heap (status ${r.status}/${r.signal}): ${r.stderr.slice(-300)}`);
 });

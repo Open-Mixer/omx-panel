@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "100c8c1ac9c5b0901078b02b72f38e610392e48a35acdc7a2cd7edc152e81733",
+    "beaf0d43a637ba51d86adcbb072d5450d19cbdc28db84b260fa81c69ee716391",
+    "f9786a6b85652a76ca76661eb2a04c3f08005a7764fd1dc2b8178b0c923e8601"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.keyed-gate"
+}

@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "0bbc48de50233550a9807589fc0761d19e82c17f6a4ce2c2b5421a07bcb08add",
+    "5118a97dd45d49484eb25fceeebe762607479bdfea71772980b50f40363b579f",
+    "b67683335253fbb5089b76673662c6dd4614326093b904e94fd84313d4c9af97"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.trim"
+}

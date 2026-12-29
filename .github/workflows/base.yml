@@ -7,7 +7,10 @@ name: base
 # base/; this workflow is where they are made: it installs the channel's omx-plugins in both formats, writes the set's
 # inputs with `omx-panel base-inputs`, builds the base held to the set (`make base`: every omx-plugin, LV2 and CLAP,
 # with a description with controls), and is red when what it wrote is not what is committed. The inputs it wrote are
-# its artifact: committed, they are the next omx-panel-db-base. It runs the suite nowhere and is dispatched only.
+# its artifact: committed, they are the next omx-panel-db-base. Each build of a version is another binary with another
+# key, so the Debian builds of the installed version are unpacked beside it and their keys written too. A set named with
+# its version (base/sets/omx-plugins-<version>.json) stays as committed: it is what a shipped qualification base was
+# measured with (base/inputs/README.md). It runs the suite nowhere and is dispatched only.
 on:
   workflow_dispatch:
 
@@ -22,7 +25,7 @@ jobs:
     steps:
       - name: Install the compiler, SQLite, cJSON and node
         run: |
-          dnf install -y --setopt=install_weak_deps=False git make gcc pkgconf-pkg-config sqlite-devel cjson-devel nodejs npm dnf5-plugins
+          dnf install -y --setopt=install_weak_deps=False git make gcc pkgconf-pkg-config sqlite-devel cjson-devel nodejs npm dnf5-plugins curl dpkg
       - name: Add the OpenMixer repository
         uses: Open-Mixer/.github/.github/actions/add-openmixer@openmixer-v1
         with:
@@ -31,7 +34,7 @@ jobs:
           devel-base: ${{ ((startsWith(github.event_name, 'pull_request') && github.base_ref == 'devel') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')) && vars.OMX_DEVEL_BASE || '' }}
       - name: Install the vocabulary, and the set as the channel serves it
         run: |
-          dnf install -y --setopt=install_weak_deps=False libomx-contract-domain-devel omx-contract omx-contract-devel omx-contract-data plugin-db-contract plugin-hostd-protocol-contract
+          dnf install -y --setopt=install_weak_deps=False libomx-contract-domain-devel omx-contract omx-contract-devel omx-contract-data plugin-db-contract plugin-db-devel plugin-hostd-protocol-contract
           # the set: its LV2 bundles, its CLAP files and its declarations; omx-clap-scan (omx-clap-host) lists the CLAP ids
           dnf install -y --setopt=install_weak_deps=False omx-plugins-lv2 omx-plugins-clap omx-plugins-contract omx-clap-host
           dnf repoquery --installed --qf '%{name} %{version} %{from_repo}\n' 'omx-plugins*' 'omx-clap-host'
@@ -44,7 +47,10 @@ jobs:
         run: |
           set -euo pipefail
           contractdir=$(pkg-config --variable=contractdir omx-contract)
-          node dist/bin/omx-panel.mjs base-inputs --set omx-plugins --declarations "$contractdir/omx-plugins/plugins" --base base
+          version=$(rpm -q --qf '%{version}' omx-plugins-lv2)
+          builds=$(base/other-builds.sh "$version" "$RUNNER_TEMP/builds")
+          # shellcheck disable=SC2086 # the words the script prints, a flag and a directory for each build
+          node dist/bin/omx-panel.mjs base-inputs --set omx-plugins --declarations "$contractdir/omx-plugins/plugins" --base base $builds
       - name: The base, held to the set
         run: make base
       - uses: actions/upload-artifact@v4

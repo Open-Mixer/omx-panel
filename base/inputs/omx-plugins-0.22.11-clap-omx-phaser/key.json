@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "1601a298d7153e8cfb672b379393a664c3d38fabde0532690d155228529c1acd",
+    "4045c49233173d4f5b29cac75e8b2e530f5dc15de408656c704fc69e65cbc86d",
+    "64b89bcc0339c9b7bb8fe6a32a36c44b07894e09014e756b3dd3a2d4ea1804d5"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.phaser"
+}

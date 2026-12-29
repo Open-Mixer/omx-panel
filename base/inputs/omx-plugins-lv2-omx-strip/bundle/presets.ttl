@@ -201,7 +201,12 @@
         [ lv2:symbol "eq32Freq" ; pset:value 18000.0 ] ,
         [ lv2:symbol "eq32Gain" ; pset:value 0.0 ] ,
         [ lv2:symbol "eq32Q" ; pset:value 1.0 ] ,
-        [ lv2:symbol "eq32On" ; pset:value 0.0 ] .
+        [ lv2:symbol "eq32On" ; pset:value 0.0 ] ,
+        [ lv2:symbol "trimPosition" ; pset:value 0.0 ] ,
+        [ lv2:symbol "filterPosition" ; pset:value 1.0 ] ,
+        [ lv2:symbol "gatePosition" ; pset:value 2.0 ] ,
+        [ lv2:symbol "eqPosition" ; pset:value 3.0 ] ,
+        [ lv2:symbol "compPosition" ; pset:value 4.0 ] .
 
 <urn:openmixer:strip#preset-kick>
     a pset:Preset ;
@@ -399,7 +404,12 @@
         [ lv2:symbol "eq32Freq" ; pset:value 18000.0 ] ,
         [ lv2:symbol "eq32Gain" ; pset:value 0.0 ] ,
         [ lv2:symbol "eq32Q" ; pset:value 1.0 ] ,
-        [ lv2:symbol "eq32On" ; pset:value 0.0 ] .
+        [ lv2:symbol "eq32On" ; pset:value 0.0 ] ,
+        [ lv2:symbol "trimPosition" ; pset:value 0.0 ] ,
+        [ lv2:symbol "filterPosition" ; pset:value 1.0 ] ,
+        [ lv2:symbol "gatePosition" ; pset:value 2.0 ] ,
+        [ lv2:symbol "eqPosition" ; pset:value 3.0 ] ,
+        [ lv2:symbol "compPosition" ; pset:value 4.0 ] .
 
 <urn:openmixer:strip#preset-vocal>
     a pset:Preset ;
@@ -597,4 +607,9 @@
         [ lv2:symbol "eq32Freq" ; pset:value 18000.0 ] ,
         [ lv2:symbol "eq32Gain" ; pset:value 0.0 ] ,
         [ lv2:symbol "eq32Q" ; pset:value 1.0 ] ,
-        [ lv2:symbol "eq32On" ; pset:value 0.0 ] .
+        [ lv2:symbol "eq32On" ; pset:value 0.0 ] ,
+        [ lv2:symbol "trimPosition" ; pset:value 0.0 ] ,
+        [ lv2:symbol "filterPosition" ; pset:value 1.0 ] ,
+        [ lv2:symbol "gatePosition" ; pset:value 2.0 ] ,
+        [ lv2:symbol "eqPosition" ; pset:value 3.0 ] ,
+        [ lv2:symbol "compPosition" ; pset:value 4.0 ] .

@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "05387bfe7005b3b9b8c445f7ae1e81d0c02590767d2d5723e2b32eac5886a0a3",
+    "16298b5d5de7deb99a7c05dc52151a1c98047e4eab0553ad1cfebc300587e2fb",
+    "66a2504f746cd647437122e798a3403d92eb4e16b84f12e86f840a92913be299"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.tone"
+}

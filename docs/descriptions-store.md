@@ -82,11 +82,18 @@ An ENTRY is the description of one plugin binary and its port groups: one `descr
 rows of the same plugin, in one layer. The entry is the unit of the merge (section 4) and of a write: the writer
 replaces a key's whole entry in one transaction.
 
-The PLUGIN KEY is the qualification store's (its section 3.1): `sha256`, the SHA-256 of the plugin's binary as 64
-lowercase hex digits (plugin-hostd computes it at an add, `src/descriptors.c:173-201` `identify`); `format`, a plugin-db
-format word (`clap`, `lv2`); `uri`, the CLAP id or the LV2 URI (for a CLAP plugin the id after the `#` of
-`clap:<path>#<id>`, as plugin-hostd `src/supervisor.c:3793-3799` `record_id` names a record). A different SHA-256 is a
-different plugin.
+The PLUGIN KEY is the qualification store's (its section 3.1): `sha256`, the key digest of the plugin's binary as 64
+lowercase hex digits; `format`, a plugin-db format word (`clap`, `lv2`); `uri`, the CLAP id or the LV2 URI (for a CLAP
+plugin the id after the `#` of `clap:<path>#<id>`, as plugin-hostd's `record_id` names a record). A different digest is
+a different plugin.
+
+The KEY DIGEST is not the file's plain SHA-256, which `sha256sum` prints. It is plugin-db's `elf-load/1` for an ELF
+file, over the segments the loader maps, so a file stripped or signed again keeps its key; and `file/1`, over all the
+bytes, for any other file. Its one owner is `phd_pin_fd_digest` of plugin-db's `pin.h`, which plugin-hostd and
+plugin-qualify call too. `omx-panel-db digest` and `identify` (section 5) call it for everything in this repository that
+makes a key: `describe --plugin --store`, the pass and its prune, `gui-stage` and `base-inputs`. An ELF file that is cut
+short or cannot be read has no key: it is refused by name and never keyed by another digest. The other hashes here
+(`source`, the staged files', the pass's record) are plain SHA-256: they name bytes, not a plugin.
 
 ### 3.2 Values
 
@@ -264,8 +271,10 @@ derives otherwise, would keep serving the old entry from every layer. So each en
   (`<probe> describe`, section 7), its described parameter list. One function
   computes it, `omx_panel_store_source(format, path, hex_out)`, in the reader library, so every caller hashes the same
   bytes the same way. The canonical JSON of a CLAP descriptor is the function the code uses: object keys in byte order,
-  no white space, numbers as cJSON prints them. A change of that form only stales entries, which are then derived again;
-  it is never a refusal.
+  no white space, numbers as cJSON prints them, and the file's `scan` left out (omx-contract docs/descriptors.md: the
+  scanner that wrote it and its version). A newer scanner that reads the plugin alike so stales nothing, no person's edit
+  either; one that reads it otherwise changes another word, and that stales. A change of that form only stales entries,
+  which are then derived again; it is never a refusal.
 - `rules`: `OMX_PANEL_RULES_VERSION`, an integer NEW in omx-panel (lane 1 adds it with the schema and its golden),
   raised by every change that moves `describe`'s or the
   inference's output for the same input (a golden of the derivation tests changes with it, so the raise is not forgotten).
@@ -285,13 +294,22 @@ it again and the writer replaces its own layer's stale entry. A stale entry in a
 until that layer's writer runs (the base: the next base build). Entries of plugins no longer installed are pruned: each scan prunes the system and user layers it may write, each
 release of the base prunes the base (section 14, 3).
 
+**An entry under the plain digest.** Before #64 omx-panel keyed its entries by the binary's plain SHA-256, under which
+no reader looks. In the layer it writes, each plugin that is installed is brought under its key by the next pass, or by
+`describe --plugin --store` for that plugin, once (`omx-panel-db identify --carry`; `store/test/plugin-key.test.mjs`):
+
+- an entry a person EDITED under the plain digest of that same file takes the new key, whole, with the person's values. It
+  takes the place of one derived under the new key; one edited under the new key is the newer edit and stays;
+- a DERIVED one is removed and made again under the new key;
+- an edited entry whose file is not at hand stays as it is, and the prune never removes one: the file may come back.
+
 ### 3.7 Joining the qualification store
 
 The `plugin` tables are the same DDL. A host joins the two on the triple, never on `plugin_id`:
 
 ```sql
 ATTACH 'file:/usr/share/omx/qualification/qualification.sqlite?mode=ro&immutable=1' AS q;
-SELECT d.family, r.outcome
+SELECT d.family, r.probe_outcome
   FROM main.plugin p JOIN main.description d USING (plugin_id)
   JOIN q.plugin qp ON qp.sha256 = p.sha256 AND qp.format = p.format AND qp.uri = p.uri
   JOIN q.record r ON r.plugin_id = qp.plugin_id;
@@ -370,7 +388,13 @@ int  omx_panel_store_remove(omx_panel_store *w, const omx_panel_store_key *k, om
   the rules rule), `omx_panel_store_writer_open_at` (the writer of a file given, as the system or a user layer) and
   `omx_panel_store_message` (the reason of the last refusal of a call on a handle, naming the file) stay in the ABI file
   and the export map, and their header says so. No production binary calls the first two.
-- **Word check at open** and at put, through omx-contract's loader (`omx_domain_open`, `omx_domain_word`), once.
+- **Word check at open** and at put, through omx-contract's loader (`omx_domain_open`, `omx_domain_word`), once: a process
+  that opens the store again reads a contract file again, and compares a store file's words again, only when that file
+  changed. The library keeps both until the process ends, and each opening looks how the files stand: device, file number,
+  size, time of the last change, and of a store file SQLite's count of its writes too, since two writes can fall within
+  one tick of the clock. What changed is found at the next opening, without a restart. A refusal is not kept: the next
+  opening looks again. A contract file is read as the loader reads it, its six catalogs with it, so those are read once
+  too. A program that opens the store once, as the command does, pays the whole check.
 - **Concurrency**, as the qualification store's: the base opened `mode=ro&immutable=1`; a layer opened `mode=ro` with
   `busy_timeout` 250 ms by a reader; the rollback journal (`journal_mode` `DELETE`), not WAL; one entry per transaction.
   Several writers (plugin-hostd's child, a generator, a person) share a layer through SQLite's lock.
@@ -391,9 +415,14 @@ store has:
 
 **The command** `omx-panel-db`: `get --sha256 .. --format .. --uri .. --json` (the entry and its layer), `put
 --sha256 .. --format .. --uri ..` (the entry as JSON on stdin, into the layer of the effective uid), `remove`, `check`
-(opens every layer, prints `ok` or the code), `build --out <file> --built-from <commit>` (the base from the derived
-entries on stdin, section 6), `rules` (prints `OMX_PANEL_RULES_VERSION`, the one place a derivation outside C reads it from, so the `rules` an
-entry is put with is the reader's), and the four place flags of section 2. Exit 0, 1 with the code, 2 on usage. `get` of
+(opens every layer, prints `ok` or the code), `list` (the keys of the layer of the effective uid, section 6), `build --out
+<file> --built-from <commit>` (the base from the derived entries on stdin, section 6), `digest <file>...` (each file's
+key digest, section 3.1, one line a file in the order given, `-` for one that has none), `identify --format .. --uri ..
+--binary <file> --path <path> [--sha256 <hex>] [--carry]` (what an installed plugin is stored under now, in one start: its
+key digest, its `source` over `--path` and the rules; with `--carry` its older entry is brought under that key first,
+section 3.6), `source` (the `source` alone), `rules` (prints `OMX_PANEL_RULES_VERSION`, the one place a derivation outside C reads it from, so the `rules` an
+entry is put with is the reader's), `places` (prints the files of the layers this command reads now, or with
+`--production user|system` the installed ones of that scope, as JSON), and the four place flags of section 2. Exit 0, 1 with the code, 2 on usage. `get` of
 a key no layer holds prints `null` and exits 0.
 
 ## 6. Producers
@@ -423,8 +452,9 @@ omx-panel describe --plugin <target> [--descriptor <file>] [--sha256 <hex>] --st
 store first and prints the entry it finds, writing nothing. Else it takes the descriptor given, or finds one in
 `omx-modgui-sync`'s order (the installed declaration, the descriptor directories, `plugin-hostd-probe describe`,
 `bin/omx-modgui-sync:16-19`), infers the LV2 groups as `tools/lv2-complement.mjs:227-228` does, derives the description
-over them (section 3.4), writes the entry through `omx-panel-db put` and prints it. `--sha256` is the binary's hash
-when the caller has it; else the command hashes the binary by the same rule. One plugin, never a scan.
+over them (section 3.4), writes the entry through `omx-panel-db put` and prints it. `--sha256` is the binary's key
+digest (section 3.1) when the caller has it, as plugin-hostd does; else the store's command makes it. One plugin, never
+a scan.
 
 Ruled with lane 3 (2026-11-24), the call's details:
 
@@ -457,26 +487,40 @@ Ruled with lane 4 (2026-11-24), the generators and the pass:
   complement by name (`store-refused`), never a silent inference.
 - **`omx-modgui-sync`** still draws from the descriptor in this lane: it infers no group. Its toolkit files from the
   stored entry come with `gui-stage` (lanes 14 and 17).
-- **`omx-panel-sync`**, the one pass: `omx-complement-sync --remove` (no replacing bundle until plugin-hostd and
-  plugin-qualification follow a plugin into one, `docs/lv2-complement.md`); each LV2 plugin on `LV2_PATH`, `omx-panel
+- **`omx-panel-sync`**, the one pass: `omx-complement-sync --remove` when a replacing bundle of ours is there (none is
+  wanted until plugin-hostd and plugin-qualification follow a plugin into one, `docs/lv2-complement.md`); each LV2 plugin on `LV2_PATH`, `omx-panel
   describe --plugin lv2:<uri> --store` once; then the prune; then `omx-modgui-sync`, each from `PATH`. Exit 0 when every step
   did, 1 naming each step that did not. It never runs `systemctl`. **A pass holds one bundle at a time, never the
   installed set** (Open-Mixer/omx-panel#325): a plugin is described as its bundle is read and the prune keeps only its
-  SHA-256; the complement reads the manifests first and then each bundle whole, once. Every bundle held was ~10 bytes of
+  key digest; the complement reads the manifests first and then each bundle whole, once. Every bundle held was ~10 bytes of
   heap per TTL byte, ~1.3 GB for a Pi's list against the 524 MB heap the unit's `MemoryMax=1G` gives node (V8 sizes its
   old space from the cgroup's limit, half of it on 64-bit), and every pass on that Pi died `Reached heap limit`
   (`docs/lv2-complement.md`, Measured; `test/sync-memory.test.mjs` holds both commands to it).
-- **The prune.** `omx-panel-db list` prints the keys of the layer of the effective uid (`sha256`, `format`, `uri`,
-  tab-separated, one per line). The pass removes from that layer each key that is not installed now: for `lv2`, no
-  bundle on `LV2_PATH` declares the URI, or its binary's SHA-256 is another; for `clap`, as below. No other layer is
-  opened for writing.
+- **The prune.** `omx-panel-db list` prints the keys of the layer of the effective uid (`sha256`, `format`, `uri`, and
+  `edited` or `derived`, tab-separated, one per line). The pass removes from that layer each derived key that is not
+  installed now: for `lv2`, no bundle on `LV2_PATH` declares the URI, or its binary's key digest is another; for `clap`,
+  as below. An edited entry is never pruned: the pass names it and leaves it. No other layer is opened for writing.
+- **The pass's record.** A pass writes down what it read, `pass.json` in `STATE_DIR` (`tools/pass-record.mjs`), and the
+  next one asks it first. While nothing changed, that pass is one line ("nothing changed since the last pass: nothing
+  described, nothing written") and no work: no plugin read, no command of the store and no generator started, nothing
+  written. The record holds the stamp (size, times, file number) of every file the pass or a generator read: the
+  installed bundles' data files, the CLAP files, the plugin binaries, the contract directories, the look file, the programs a
+  pass runs and omx-panel's own tools; then the settings (the search lists and the variables), the store's layers as the
+  pass left them, and the bundles of ours the generators left. A scanned descriptor is compared by its content: a scan
+  writes each one again, with the same bytes. Any difference is followed by a whole pass, which says what changed. A new
+  version of omx-panel is one: its first pass runs whole, and derives again what section 3.6 calls stale. The stamps are
+  taken before the files are read, and a file that changed under the pass is marked, so the next pass reads it again. The
+  record is written after the generators ended: a pass that was stopped leaves none, and the next one runs whole. A pass
+  that left something undone (a locked store, a full disk) is tried again by the next two and then every twelve hours;
+  in between the one line names what is undone, and the exit is 1. `store/test/pass-record.test.mjs` runs the pass
+  twice over one folder and counts what the second one does, and holds each kind of change to a pass.
 - **CLAP plugins are enumerated too** (owner order 2026-11-27, superseding "CLAP keys are not pruned until the pass
   enumerates CLAP plugins"). After the LV2 plugins, the pass lists the CLAP plugins with `omx-clap-scan --json` over the
   directories of `CLAP_PATH` that exist (unset: `~/.clap`, `/usr/lib64/clap`, `/usr/lib/clap`, the scanner's own list):
-  each plugin id by the first file holding it, keyed by that file's SHA-256. Each gets
+  each plugin id by the first file holding it, keyed by that file's key digest. Each gets
   `omx-panel describe --plugin clap:<path>#<id> --store` once (its descriptor found in the call's order: the installed
   declaration, the descriptor directories, `plugin-hostd-probe describe`); a `clap` key whose id no file holds now, or
-  whose file's SHA-256 is another, is pruned. With no `omx-clap-scan` on `PATH` (or no JSON from it) nothing can be said
+  whose file's key digest is another, is pruned. With no `omx-clap-scan` on `PATH` (or no JSON from it) nothing can be said
   of what is installed: no CLAP plugin is described and no `clap` key is pruned, and the pass says so once.
 - **One unit.** `omx-panel-sync.service` replaces `omx-modgui-sync.service` and `omx-complement-sync.service`, and one
   drop-in `plugin-qualify-sync.service.d/omx-panel-sync.conf` replaces their two (no old name kept: development has
@@ -487,7 +531,8 @@ Ruled with lane 4 (2026-11-24), the generators and the pass:
   whatever plugin-qualify does: `omx-panel-sync.path` (`PathChanged=` on `/usr/lib64/lv2`, `/usr/lib/lv2`,
   `/usr/local/lib/lv2` and the same three `clap` directories: a plugin installed or removed changes its directory) and
   `omx-panel-sync.timer` (daily, `Persistent=true`, for what no directory watch sees: a file replaced inside a bundle, a
-  user's own directories, a pass that failed). Both are enabled by default as the service is (the preset, the RPM's
+  user's own directories, a pass that failed). A start with nothing changed costs the reading of the record and of the
+  files' stamps. Both are enabled by default as the service is (the preset, the RPM's
   scriptlets for all three, the DEB's `dh_installsystemd`), and nothing depends on them.
 
 ### Generated files: shipped key-gated for known sets, generated locally otherwise
@@ -507,12 +552,12 @@ plugin sets only, and a shipped file is only STAGED: a host uses it when its key
   `rdfs:seeAlso <modgui.ttl>`, `tools/gen.mjs:771`). The package build stages the same files generated, with a key.
 
 **Where staged files live.** Under `/usr/share/omx/gui/<package>/`, beside the base's `/usr/share/omx/panel/` (section 2):
-`/usr/share/omx/gui/<package>/<sha256>/` per plugin, `<sha256>` the plugin binary's, holding `modgui/` (the
+`/usr/share/omx/gui/<package>/<sha256>/` per plugin, `<sha256>` the plugin binary's key digest, holding `modgui/` (the
 `modgui.ttl` and its resources), `complement/` (the complement bundle, `omx-zynthian-gui` only) and `lv2ui/` (the
 desktop UI bundle), and `/usr/share/omx/gui/<package>/keys.json`, the key record.
 
-**The key record** `keys.json`, one per package, holds per plugin: `sha256` (the binary's SHA-256, the store's plugin
-key), `format`, `uri`, `source` (the entry's `source` of section 3.6: every `.ttl` of an LV2 bundle, or the CLAP
+**The key record** `keys.json`, one per package, holds per plugin: `sha256` (the binary's key digest of section 3.1, the
+store's plugin key), `format`, `uri`, `source` (the entry's `source` of section 3.6: every `.ttl` of an LV2 bundle, or the CLAP
 descriptor, as installed when the file was staged), `rules` (the `OMX_PANEL_RULES_VERSION` the file was built with), and
 the SHA-256 of each staged file. A binary alone is too narrow a key: a GUI is generated from the description, whose
 inputs are the source and the rules, so a TTL-only update over the same binary, or a host with another rules version,
@@ -521,10 +566,10 @@ and desktop UI included. The entry's `fingerprint` is not used: it covers the la
 For a complement, `source` is the installed TTL's hash and is the same field.
 
 **Activation** is a step of `omx-modgui-sync` and `omx-complement-sync` (and of `omx-lv2ui-sync`), before they
-generate. For an installed plugin the sync finds the staged directory by the binary's SHA-256 and compares, for every kind, the record's triple with the
+generate. For an installed plugin the sync finds the staged directory by the binary's key digest and compares, for every kind, the record's triple with the
 store entry the host holds (read as in step 1 above, through the reader's `source` and `rules`):
 
-- the binary's SHA-256 with the record's `sha256`;
+- the binary's key digest with the record's `sha256`;
 - the host's `source` (computed from the installed files by `omx_panel_store_source`) with the record's `source`;
 - the reader's `OMX_PANEL_RULES_VERSION` with the record's `rules`.
 
@@ -558,7 +603,7 @@ plugin its bundle's TTL), running the same derivation per input. It follows the 
 `DELETE`, `page_size` 4096, `VACUUM`, `user_version` last, written to a temporary file and renamed only when complete;
 row-identical everywhere and byte-identical with the same SQLite; `built_from` from git or a substituted `BUILT_FROM.txt`
 file, refused as `built-from-unknown` when neither. The package `omx-panel-db-base` is noarch: a key carries its
-binary's hash, so one file serves every architecture. Its inputs (the reference sets' descriptors and TTL) live with the base package's build in omx-panel (section 14, 2).
+binary's digest, so one file serves every build whose keys it holds. Its inputs (the reference sets' descriptors and TTL) live with the base package's build in omx-panel (section 14, 2).
 
 Ruled with lane 5 (2026-11-24), the builder and the package:
 
@@ -568,8 +613,8 @@ Ruled with lane 5 (2026-11-24), the builder and the package:
   them as a JSON array on stdin (`[{ sha256, format, uri, entry }]`) and writes the base: a new file, `page_size` 4096,
   `journal_mode` `DELETE`, the entries in key order (`sha256`, `format`, `uri`), `VACUUM`, `user_version` last, written
   beside `<file>` and renamed only when complete. Every word is checked as a put checks it.
-- **An input** is a directory under `base/inputs/`: `key.json` (`{ sha256, format, uri }`, the key of the reference
-  set's binary), `descriptor.json`, and for an LV2 plugin `bundle/` (its manifest and TTL: the groups are the
+- **An input** is a directory under `base/inputs/`: `key.json` (`{ sha256: [..], format, uri }`, the keys of the reference
+  set's binary, one digest for each build of it), `descriptor.json`, and for an LV2 plugin `bundle/` (its manifest and TTL: the groups are the
   complement's verdict over it and the source its hash). Inputs are read in byte order of their names.
 - **`built_from`** is `base/BUILT_FROM.txt` when it holds 40 hex digits (`$Format:%H$`, substituted by `git archive` through
   `export-subst`), else `git rev-parse HEAD` of the inputs' tree, else the build is refused `built-from-unknown`.
@@ -580,10 +625,11 @@ Ruled with lane 5 (2026-11-24), the builder and the package:
 Ruled by the owner (2026-11-27), the base is real: a default install comes up with panels.
 
 - **The reference set `omx-plugins`, both formats.** `omx-panel base-inputs --set <name> --declarations
-  <contractdir>/<package>/plugins --base base [--lv2-path L] [--clap-path C]` writes a set's inputs from the set as
+  <contractdir>/<package>/plugins --base base [--lv2-path L] [--clap-path C] [--build <dir>]...` writes a set's inputs from the set as
   installed: for each declaration (its `plugin.uri` the LV2 URI, its `plugin.id` the CLAP id when its format is `clap`),
-  one input per installed format, `base/inputs/<set>-<format>-<name>/`, the key the installed binary's SHA-256 (the
-  LV2 bundle's `lv2:binary`; the CLAP file `omx-clap-scan` finds holding the id), `descriptor.json` the declaration's
+  one input per installed format, `base/inputs/<set>-<format>-<name>/`, the key the installed binary's key digest (the
+  LV2 bundle's `lv2:binary`; the CLAP file `omx-clap-scan` finds holding the id) and, for each `--build <dir>`, that of
+  the same file under `<dir>`, another build of the same version unpacked (next ruling), `descriptor.json` the declaration's
   bytes (so a CLAP entry's `source` is the one a host computes from the same installed declaration) and, for LV2,
   `bundle/` the bundle's `.ttl` files. It writes `base/sets/<set>.json` (`{ set, versions, plugins: [{ name, lv2?, clap? }] }`)
   and `base/contract.d/<package>/`, the package's own domain files beside its declarations (its role meanings among
@@ -598,9 +644,18 @@ Ruled by the owner (2026-11-27), the base is real: a default install comes up wi
 - **Made in CI, from the channel.** omx-panel builds with nothing of omx-plugins, so the inputs are committed, and the
   base workflow (`.github/workflows/base.yml`, dispatched) is where they are made: it installs the channel's
   `omx-plugins-lv2`, `omx-plugins-clap`, `omx-plugins-contract` and `omx-clap-host`, runs `base-inputs`, builds the base
-  held to the set, uploads what it wrote, and is red when that is not what is committed. The keys are binaries' hashes:
+  held to the set, uploads what it wrote, and is red when that is not what is committed. The keys are binaries' digests:
   a rebuilt omx-plugins is read from the base once its inputs are written again; until then each host derives its
   entries, as for any plugin the base lacks.
+- **The base meets the qualification base** (#64). Each distribution's and each architecture's build of one version is
+  another binary, with another digest and the same TTL and declarations. So one input holds the digests of every build of
+  its version the channels serve: the workflow installs one and unpacks the others (`base/other-builds.sh`), `base-inputs`
+  refuses a build that lacks a plugin or whose TTL is another, and the base holds one entry for each digest. And the
+  version a shipped qualification base was measured with is not always the newest one: its set stays committed beside it,
+  named with its version (`omx-plugins-0.22.11`), for as long as that qualification base ships. Two sets may hold one
+  binary with one source, stored once; two sources for one key are refused. The package's domain files are the newest
+  set's. `store/test/base.test.mjs` joins the base with an extract of the shipped qualification base by the statement of
+  section 3.7, and is red when no set is met whole.
 - **The package** `omx-panel-db-base` (RPM `BuildArch: noarch`, DEB `Architecture: all`) holds
   `/usr/share/omx/panel/panel.sqlite` and nothing else; `omx-panel-db` recommends it.
 
@@ -658,8 +713,10 @@ and nothing depends on them (section 14, 5).
   `PLANNER_COST_UNKNOWN`, as it does with no record today (`src/qualcost.h:20-22`), and uses its verdicts; the next scan
   with the engine idle replaces the record whole. No figure measured under load is read as a quiet one.
 - **The ask's toolkit files** (section 14, 6): after the two calls, the ask runs the three generators for THAT plugin
-  only (`omx-complement-sync --only <bundle>`, `docs/lv2-complement.md:9-11`, and the same `--only` for the MOD GUI and
-  the LV2 UI generators), under the same priority and confinement. Never another plugin.
+  only (`omx-complement-sync --only <bundle>`, and the same `--only` for the MOD GUI and the LV2 UI generators), under
+  the same priority and confinement. Never another plugin. The first of the three writes no bundle for now and removes
+  ours for the plugin's: plugin-hostd would refuse the plugin it asks for in a bundle written at that moment
+  (`docs/lv2-complement.md`, Open-Mixer/omx-panel#76).
 - **Meanwhile the plugin loads as today**: declared groups, the first-use pin, unknown cost. When the ask ends,
   plugin-hostd reads the entry again; the next `remote_pages` and `panel_get` answer from it, and a NEW event
   `description_changed <uri>` tells the clients, as `pin_changed_event` does for a pin (`src/supervisor.c:2182`).
@@ -814,7 +871,7 @@ store holds; it reacts to `description_changed`.
 | What | Owner domain | Producer | Changer | Readers |
 |---|---|---|---|---|
 | `store_info`, `store_domain`, `word_check`, `user_version`, the DDL | omx-panel | the writer | omx-panel | the reader |
-| `plugin`: `sha256`, `format`, `uri` | the bytes; the format words are plugin-db's (checked against plugin-db's own item, the qualification store's precondition 2) | the writer, from the caller's key or the binary, by plugin-qualify's rule | nobody | every reader; the qualification store by the triple |
+| `plugin`: `sha256`, `format`, `uri` | the digest and the format words are plugin-db's (`phd_pin_fd_digest`; the words checked against plugin-db's own item, the qualification store's precondition 2) | the writer, from the caller's key or the binary, by plugin-db's function | nobody | every reader; the qualification store by the triple |
 | `description` columns and `body` | the description schema (omx-panel), to agree with its owner | `tools/describe.mjs` through `describe --store`; a person for an edit (`edited` 1) | omx-panel | plugin-hostd, the console, Zynthian, the windows, the generators |
 | `family` | `panel` (`PANEL_FAMILIES`) | the derivation | omx-panel | as above |
 | `refused` | `panel` (`DESCRIBE_CODES`) | the derivation (`describe`'s refusal) | omx-panel | as above |
@@ -883,7 +940,7 @@ the run in the PR body, then the commits that turn it green.
     description differs from what `describe` derives, the engine draws the store's.
 13. **The console: served from the store.** Red: a fixture entry is served as stored, and no derivation runs for its key.
 14. **omx-panel: `omx-panel gui-stage`.** Proves: one deterministic builder. Red: two runs over the same set and base
-    give the same bytes; `keys.json` holds the binary's SHA-256, format, uri, `source`, `rules` and file hashes;
+    give the same bytes; `keys.json` holds the binary's key digest, format, uri, `source`, `rules` and file hashes;
     a `sha256` already in the installed `omx-plugins-gui` `keys.json` is refused when staging `omx-zynthian-gui`; the complement is omitted when the installed TTL has groups and for our own plugins
     (sabotage: writing it anyway turns that red); an input path that does not exist is refused by name.
 15. **omx-plugins: `omx-plugins-gui`.** Proves: the package stages generated MOD GUI and LV2 desktop UI, and no
@@ -926,10 +983,10 @@ The owner's answers to the questions this design raised (2026-11-19). The sectio
     shipped" (sections 1 and 6). Generated GUI formats are shipped for known plugin sets, in `omx-plugins-gui` (MOD GUI
     and LV2 desktop UI, built in the omx-plugins package build) and `omx-zynthian-gui` (MOD GUI, LV2 complement and LV2
     desktop UI, built from the base descriptions for Zynthian's default third-party set). They are STAGED: the host's
-    sync activates one only when the binary's SHA-256 (the store's plugin key) matches, and for a complement the
+    sync activates one only when the binary's key digest (the store's plugin key) matches, and for a complement the
     installed TTL's hash. A mismatch, a non-default look or an unknown plugin is generated locally, as before. Nothing
     generated is committed to git, and omx-plugins' committed MOD GUIs still go away. `omx-modgui-sync` and
     `omx-complement-sync` gain the staged-activation step. One builder, `omx-panel gui-stage`, run by omx-plugins' build
-    and by zynthian-sys's image or CI build (section 6). The key of a staged file is the triple (binary SHA-256, the
+    and by zynthian-sys's image or CI build (section 6). The key of a staged file is the triple (the binary's key digest, the
     entry's `source`, the rules version), because a GUI is generated from the description and a binary alone would
     activate a stale one after a TTL-only update; activation is a symbolic link only (section 6).

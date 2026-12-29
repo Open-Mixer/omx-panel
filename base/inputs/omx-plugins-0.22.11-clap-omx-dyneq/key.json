@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "16981e365a92235df5ca94b2438019b865b58a2241424d31cd1060c984a0074d",
+    "77fae2ea8e8943a9853c2ee408fc6ce60a47cf55246be9895e5f0d5047ceb36d",
+    "8442e1eae62f7f4ff2c6a29deaf0c83fede86d13f612524ae6d4a0faf1e0903d"
+  ],
+  "format": "clap",
+  "uri": "org.openmixer.dyneq"
+}

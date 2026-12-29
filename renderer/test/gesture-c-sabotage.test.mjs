@@ -14,13 +14,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { SCRIPTS } from '../../test/gesture-scripts.mjs';
-import { CASES, DRIVER, RENDERER, agree, fuzzCases, viaC, viaJs } from './gesture-c.mjs';
+import { CASES, DRIVER, RENDERER, agree, fuzzCases, tolerant, viaC, viaJs } from './gesture-c.mjs';
 import { tapWithNoTapCell, wheelForHiddenControl } from './gesture-c-doors.mjs';
 
 const SOURCE = readFileSync(join(RENDERER, 'src', 'gesture.c'), 'utf8');
 const CASES_ALL = [...CASES, ...fuzzCases(7, 600)];
 const REFERENCE = CASES_ALL.map((c) => viaJs(c));
-const tolerant = (c) => JSON.stringify(c.control).includes('"log"');
 const differing = (answers) => CASES_ALL.flatMap((c, i) => (agree(answers[i], REFERENCE[i], tolerant(c)) ? [] : [c.name]));
 
 /**
@@ -65,11 +64,17 @@ test('the untouched gesture.c agrees with the JS reference on every case the arm
   assert.equal(SCRIPTS.length, 20);
 });
 
+/** Where on_move says from which point a drag counts. */
+const CROSSING = 'crossing(p, d->drag_start_px, heard_x, heard_y, ev->x, ev->y);';
+
 /** [what the arm breaks, the text it replaces (once in gesture.c), what it puts there] */
 const ARMS = [
   ['the fine ratio is not 0.3', 'double ratio = ev->fine ? d->fine_ratio : 1;', 'double ratio = ev->fine ? 0.5 : 1;'],
   ['the drag threshold is not 10 px', 'if (hypot(ev->x - p->x0, ev->y - p->y0) <= d->drag_start_px) return;', 'if (hypot(ev->x - p->x0, ev->y - p->y0) <= 0) return;'],
-  ['dead travel: the value moves from the press, not from where the threshold was crossed', 'p->px = ev->x, p->py = ev->y;\n  }\n  gest *g', 'p->px = p->x0, p->py = p->y0;\n  }\n  gest *g'],
+  ['dead travel: the value moves from the press, not from where the threshold was crossed', CROSSING, 'p->px = p->x0, p->py = p->y0;'],
+  ['a drag counts from the first place heard past the threshold, not from the crossing', CROSSING, 'p->px = ev->x, p->py = ev->y;'],
+  ['the crossing is looked for from the press, not from the last heard place', CROSSING, 'crossing(p, d->drag_start_px, p->x0, p->y0, ev->x, ev->y);'],
+  ['the crossing is where the way enters the circle, not where it leaves it', 'double s = (sqrt(fmax(', 'double s = (-sqrt(fmax('],
   ['a coarse step is one step, not five', '(input == IN_WHEEL_COARSE || input == IN_DETENT_COARSE || input == IN_ARROW_COARSE ? d->coarse_steps : 1)', '(input == IN_WHEEL_COARSE || input == IN_DETENT_COARSE || input == IN_ARROW_COARSE ? 1 : 1)'],
   ['a step with no declared step is not 1% of the travel', 'return d->step_fraction;', 'return d->step_fraction * 2;'],
   ['a declared step is ignored', 'if (m->step > 0 && !m->log) return m->step / (m->max - m->min);', 'if (0) return m->step / (m->max - m->min);'],

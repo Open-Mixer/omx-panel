@@ -1,0 +1,9 @@
+{
+  "sha256": [
+    "73266c1810a6afc8bf7936a8a2741678bb0b0658dd038340b81f3620d25cf832",
+    "7acdc42ee658d1781e92e6b2480e83ebb8a1fdd257b938287633535666f9ddca",
+    "eef3d57f4c007f5ef60fe5c6eee86cf0eb388513adb5dcecbb0dd3403acc9fc9"
+  ],
+  "format": "lv2",
+  "uri": "urn:openmixer:chorus"
+}
